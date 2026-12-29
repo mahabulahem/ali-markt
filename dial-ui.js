@@ -43,6 +43,7 @@ const all = () => {
   for (const [k, n, i] of [['offer', t('عرض جديد'), 'tag'], ['sale', t('خصم جديد'), 'pct'], ['new', t('إعلان منتج جديد'), 'year'], ['info', t('إعلان للعملاء'), 'offers']]) a('o-' + k, 'off', n, i, () => goThen('offers', press(`[data-o="new:${k}"]`)), m);
   a('poster', 'off', t('ملصق مجموعة واتساب'), 'offers', () => goThen('offers', () => { const b = document.querySelector('[data-o="poster"]'); b?.closest('details')?.setAttribute('open', ''); b?.scrollIntoView({ block: 'center' }); }), m);
   a('up', 'file', t('رفع ملفات'), 'add', () => { st.upg = 'auto'; goThen('files', () => $('drop')?.scrollIntoView({ block: 'center' })); }, m);
+  a('folder', 'file', t('رفع مجلد'), 'files', () => X.go('folder'), m);
   a('send', 'file', t('إرسال إلى المستشار الضريبي'), 'share', () => goThen('files', press('[data-send]')), m);
   a('files', 'file', t('كل الملفات'), 'files', () => { st.fg = 'all'; X.repaint('files'); }, m);
   for (const [k, n, i] of [['purchase', t('ملفات المشتريات'), 'projects'], ['sale', t('ملفات المبيعات'), 'profit'], ['expense', t('ملفات المصاريف'), 'card'], ['doc', t('مستندات أخرى'), 'doc']]) a('f-' + k, 'file', n, i, () => { st.fg = k; X.repaint('files'); }, m);

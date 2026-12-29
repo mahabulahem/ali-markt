@@ -156,6 +156,13 @@
     }
     return parseText(text);
   }
+  // صفحات PDF للعرض بجانب بياناته
+  async function pages(file, max) {
+    const pdf = await import(here('pdf.js')); pdf.GlobalWorkerOptions.workerSrc = here('pdf.worker.js');
+    const doc = await pdf.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false }).promise, out = [];
+    for (let i = 1; i <= Math.min(max, doc.numPages); i++) { const p = await doc.getPage(i), w = p.getViewport({ scale: 1 }), v = p.getViewport({ scale: 1400 / w.width }), c = document.createElement('canvas'); c.width = v.width; c.height = v.height; await p.render({ canvasContext: c.getContext('2d'), viewport: v }).promise; out.push(c); }
+    doc.destroy(); return out;
+  }
   async function read(file, onProgress) {
     tell = onProgress || (() => {});
     const n = (file.name || '').toLowerCase();
@@ -163,5 +170,5 @@
     if (n.endsWith('.pdf') || file.type === 'application/pdf') return readPdf(file);
     return parseText(await readImage(await shrink(file)));
   }
-  root.Reader = { read, parseText, parseXml };
+  root.Reader = { read, pages, parseText, parseXml };
 })(typeof window === 'undefined' ? null : window);
