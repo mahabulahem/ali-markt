@@ -9,7 +9,7 @@ const M = [t('كانون الثاني'), t('شباط'), t('آذار'), t('نيس
 const WD = [t('الأحد'), t('الاثنين'), t('الثلاثاء'), t('الأربعاء'), t('الخميس'), t('الجمعة'), t('السبت')];
 const KIND = { sale: t('مبيعات'), purchase: t('مشتريات'), expense: t('مصروف') };
 const OTHER = 'أخرى', GOODS = 'مشتريات البضاعة', SALES = 'مبيعات إضافية'; /*raw*/
-const CATS = /*raw*/ ['إيجار', 'رواتب', 'كهرباء وماء', 'هاتف وإنترنت', 'تأمين', 'محاسب ضريبي', 'صيانة وتنظيف', 'أكياس وتغليف', 'سيارة ونقل', 'إعلانات', 'أخرى'];
+const CATS = /*raw*/ ['إيجار', 'رواتب', 'كهرباء وماء', 'هاتف وإنترنت', 'تأمين', 'محاسب ضريبي', 'صيانة وتنظيف', 'أكياس وتغليف', 'سيارة ونقل', 'إعلانات', 'إهلاك', 'أخرى'];
 const dm = s => `${+s.slice(8)}${Prefs.lang === 'de' ? '.' : ''} ${M[+s.slice(5, 7) - 1]}`, dfull = s => `${WD[C.day(s).getDay()]} ${dm(s)}`;
 const uid = () => Store.uuid();
 const parse = s => { // "1.234,56" أو "1234.56" أو أرقام عربية
@@ -42,7 +42,7 @@ const rblank = () => ({ id: '', dir: 'out', who: '', cat: '', g7: '', g19: '', g
 let st = { view: 'home', fg: 'all', up: [], upg: 'auto', twin: false, x: xblank(), rule: rblank(), unit: 'month', at: today(), pu: 'month', pat: today(), pa: '', pb: '', q: '', f: 'all', show: 60, draft: blank() };
 let photo = '', attach = null, attSrc = null, incoming = [], later = new Set(), keyAt, newKey = '', as = '', adm = null, pay = null, logs = null, reading = null, toastT, bk = null, depth = 0, shown = 0;
 // VERSION رقم داخلي للمقارنة فقط. ما يراه المستخدم: 1.01 ثم 1.02 وهكذا
-const VERSION = 31, SHOWN = '1.' + String(VERSION - 14).padStart(2, '0');
+const VERSION = 32, SHOWN = '1.' + String(VERSION - 14).padStart(2, '0');
 
 const ICON = {
   home: '<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/>', entries: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>', add: '<path d="M12 5v14M5 12h14"/>',
@@ -189,7 +189,7 @@ ${!tw && r.est && !C.avgRatio(p) ? `<p class="note">${t('لا يشمل الرب�
     const p = P(), T = today(), [a, b] = C.range(st.unit, st.at); if (st.twin) return twinHero(p, T, a, b);
     const r = C.profit(p, a, b, T), noSale = st.unit === 'day' && !C.pick(p, 'sale', a, b).length, loss = r.profit < 0 && !noSale, buy = C.pick(p, 'purchase', a, b < T ? b : T);
     const title = noSale && r.any ? t('لم تُسجَّل مبيعات هذا اليوم') : !r.any ? t('لا توجد حركات في هذه الفترة') : r.profit === 0 ? t('لا ربح ولا خسارة') : loss ? t('خسارة') : t('ربح');
-    return `<div class="stackv"><section class="hero"><div class="tag ${loss ? 'loss' : ''}">${SUN}<h1>${title}</h1>${price(noSale ? 0 : r.profit)}<p>${noSale && r.costs ? `${t('حصة اليوم من المصاريف')} ${eur(r.costs)}. ` : ''}${perName(st.unit, st.at)}${t('،')} ${b > T && a <= T ? t('حتى اليوم، ') : ''}${t('قبل ضريبة الدخل')}</p>${r.any ? delta(r.profit, (x, y) => { const o = C.profit(p, x, y, T); return o.any ? o.profit : null; }) : ''}</div>
+    return `<div class="stackv"><section class="hero"><div class="tag ${loss ? 'loss' : ''}">${SUN}<h1>${title}</h1>${price(noSale ? 0 : r.profit)}<p>${noSale && r.costs ? `${t('حصة اليوم من المصاريف')} ${eur(r.costs)}. ` : ''}${perName(st.unit, st.at)}${t('،')} ${b > T && a <= T ? t('حتى اليوم، ') : ''}${t('قبل ضريبة الدخل')}</p>${r.any ? delta(r.profit, (x, y) => { const o = C.profit(p, x, y, T); return o.any ? o.profit : null; }) : ''}${r.any ? `<p class="small">${t('النتيجة على طريقة Lexware (EÜR):')} <bdi>${eur(C.euer(p, a, b, T))}</bdi></p>` : ''}</div>
 ${flowOf(r, noSale)}
 ${buy.length ? `<div class="info"><dt>${t('مشتريات الفترة شاملةً الضريبة')} <bdi>(${buy.length})</bdi></dt><dd>${eur(C.sum(buy, C.gross))}</dd></div>` : ''}</dl></section>
 ${r.est && !C.avgRatio(p) ? `<p class="note">${t('لا يشمل الربح تكلفة البضاعة لعدم إدخال مشتريات.')}</p>` : r.est ? `<p class="note">${t('تكلفة البضاعة مقدّرة بنسبة')} <bdi>${(C.avgRatio(p) * 100).toFixed(1).replace('.', ',')} %</bdi> ${t('من المبيعات لعدم إدخال جرد نهاية الشهر.')}</p>` : ''}</div>`;
@@ -288,7 +288,7 @@ V.profit = () => {
   const cats = {}; C.pick(p, 'expense', a, b < T ? b : T).forEach(e => cats[e.cat || OTHER] = (cats[e.cat || OTHER] || 0) + C.net(e));
   const lastFull = T === C.range('month', T)[1] ? T.slice(0, 7) : C.addMonths(T.slice(0, 7), -1), sm = Array.from({ length: 6 }, (_, i) => C.addMonths(lastFull, -i));
   return `${spanBox()}${onPaper()}
-<section class="hero slim"><div class="tag ${loss ? 'loss' : ''}">${SUN}<h1>${!r.any ? t('لا توجد حركات في هذه الفترة') : r.profit === 0 ? t('لا ربح ولا خسارة') : loss ? t('خسارة') : t('ربح')}</h1>${price(r.profit)}<p>${spanName()}${t('،')} ${b > T && a <= T ? t('حتى اليوم، ') : ''}${t('قبل ضريبة الدخل')}</p>${r.any ? delta(r.profit, (x, y) => { const o = C.profit(p, x, y, T); return o.any ? o.profit : null; }, st.pu, st.pat) : ''}</div>
+<section class="hero slim"><div class="tag ${loss ? 'loss' : ''}">${SUN}<h1>${!r.any ? t('لا توجد حركات في هذه الفترة') : r.profit === 0 ? t('لا ربح ولا خسارة') : loss ? t('خسارة') : t('ربح')}</h1>${price(r.profit)}<p>${spanName()}${t('،')} ${b > T && a <= T ? t('حتى اليوم، ') : ''}${t('قبل ضريبة الدخل')}</p>${r.any ? delta(r.profit, (x, y) => { const o = C.profit(p, x, y, T); return o.any ? o.profit : null; }, st.pu, st.pat) : ''}${r.any ? `<p class="small">${t('النتيجة على طريقة Lexware (EÜR):')} <bdi>${eur(C.euer(p, a, b, T))}</bdi></p>` : ''}</div>
 ${flowOf(r)}</dl></section>
 ${spanTable([t('المبيعات'), t('تكلفة البضاعة'), t('المصاريف'), t('الربح')], line, [a, b])}
 <p class="small soft">${t('المبالغ دون ضريبة المبيعات وقبل ضريبة الدخل. * تكلفة البضاعة تقديرية.')}</p>

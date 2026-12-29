@@ -1,6 +1,8 @@
 // الترجمة: المفتاح هو النص العربي نفسه، ثم الألمانية والإنجليزية.
 {
 const D = {
+  "إهلاك": ["Abschreibung (AfA)","Depreciation"],
+  "النتيجة على طريقة Lexware (EÜR):": ["Ergebnis wie Lexware (EÜR):","Result as in Lexware (cash-basis):"],
   "كانون الثاني": ["Januar","January"],
   "شباط": ["Februar","February"],
   "آذار": ["März","March"],
