@@ -458,3 +458,4 @@ main{max-width:1400px;justify-self:center}
 .row.fo{padding-block:8px}#view .drop #fold{background:var(--paper)}
 @media(max-width:820px){.foend:not(.ready){position:static}}
 @media(max-width:1180px){[dir=ltr] #foform .seg.four{grid-template-columns:1fr 1fr}}
+@media(max-width:820px){#foform .g3 input{font-size:1rem;padding-inline:8px}#foform .g3{gap:8px}}
