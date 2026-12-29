@@ -31,7 +31,7 @@
     const o = [`*${titles(d).join(' | ')}*`], L = langs(d); if (d.text) o.push('', d.text); if (d.items.length) o.push('');
     for (const i of d.items) o.push(`• ${names(d, i).join(' | ')}: ${i.price ? `*${eur(i.price)}*` : ''}${off(i) ? ` ~${eur(i.old)}~` : ''}${unit(i) ? ` (${unit(i).replace(/ {2}/g, ' ')})` : ''}`.trim());
     const v = L.map(l => valid(d, l)).filter(Boolean); if (v.length) o.push('', ...v); if (d.stock) o.push(...L.map(l => W[l].stock));
-    const a = [shop.name, [shop.street, [shop.zip, shop.city].filter(Boolean).join(' ')].filter(Boolean).join(', '), shop.phone].filter(Boolean); o.push('', ...a); return o.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+    const a = [shop.name, shop.slogan, shop.address, ...shop.tel, ...shop.web, shop.hours].filter(Boolean); o.push('', ...a); return o.join('\n').replace(/\n{3,}/g, '\n\n').trim();
   }
   // كل قالب: ألوانه وشكله. l = شكل عرض المنتج الواحد
   const ST = {
@@ -76,11 +76,11 @@
     if (V.length) { const f = fit(V.join('     '), w - 2 * M - 60, 1, 34, 20, 600), m = V.map(s => x.measureText(s).width), g = 44, tw = m.reduce((a, b) => a + b, 0) + g * (V.length - 1) + 72; rr((w - tw) / 2, y, tw, 64, S.r, S.bar); let q = (w + tw) / 2 - 36; V.forEach((s, i) => { font(f.z, 600); put(s, q - m[i] / 2, y + 43, S.bink); if (i) { x.fillStyle = S.bink; x.globalAlpha = .35; x.fillRect(q + g / 2 - 1, y + 18, 3, 28); x.globalAlpha = 1; } q -= m[i] + g; }); y += 64; } y += 26;
 
     // التذييل: اسم المتجر وعنوانه
-    const fh = 118, fy = h - fh - (d.format === 'story' ? 120 : S.line ? 44 : 26), adr = [shop.street, [shop.zip, shop.city].filter(Boolean).join(' ')].filter(Boolean).join(', '); let lx = w - M;
-    if (logo) { const k = Math.min(210 / logo.width, 96 / logo.height), a = logo.width * k, b = logo.height * k; rr(w - M - a - 20, fy + (fh - b) / 2 - 10, a + 20, b + 20, Math.min(S.r, 18), '#fff'); x.drawImage(logo, w - M - a - 10, fy + (fh - b) / 2, a, b); lx -= a + 44; }
-    { const f = fit(shop.name || '', lx - M, 1, 46, 24, 800); put(f.l[0], lx, fy + 48, S.ink, 'right'); const g = fit([adr, shop.phone].filter(Boolean).join('  ·  '), lx - M, 1, 27, 17, 400); put(g.l[0], lx, fy + 104, S.ink, 'right'); }
-    if (d.stock) { const f = fit(L.map(l => W[l].stock).join('  ·  '), w - 2 * M, 1, 25, 16, 400); put(f.l[0], w / 2, fy - 4, S.ink); }
-    const bot = fy - (d.stock ? 46 : 10);
+    const info = [shop.address, [...shop.tel, ...shop.web].join('  ·  '), shop.hours, shop.slogan].filter(Boolean), big = info.length > 1, fh = big ? 72 + info.length * 40 : 118, fy = h - fh - (d.format === 'story' ? 120 : S.line ? 44 : 26); let lx = w - M;
+    if (logo) { const k = Math.min(250 / logo.width, (fh - 20) / logo.height, 150 / logo.height), a = logo.width * k, b = logo.height * k; rr(w - M - a - 20, fy + (fh - b) / 2 - 10, a + 20, b + 20, Math.min(S.r, 18), '#fff'); x.drawImage(logo, w - M - a - 10, fy + (fh - b) / 2, a, b); lx -= a + 44; }
+    { const f = fit(shop.name || '', lx - M, 1, 46, 24, 800); put(f.l[0], lx, fy + (info.length ? 48 : 74), S.ink, 'right'); info.forEach((s, i) => { const g = fit(s, lx - M, 1, 27, 17, 400); put(g.l[0], lx, fy + (big ? 98 + i * 40 : 104), S.ink, 'right'); }); }
+    if (d.stock) { const f = fit(L.map(l => W[l].stock).join('  ·  '), w - 2 * M, 1, 25, 16, 400); put(f.l[0], w / 2, fy - 18, S.ink); }
+    const bot = fy - (d.stock ? 60 : 10);
     if (d.text) { const all = !n, f = fit(d.text, w - 2 * M - 90, all ? 14 : 3, all ? 62 : 38, 22, 600), th = tall(f) + (all ? (f.l.length - 1) * f.z * .16 : 0); if (all) { const H = bot - y; soft(40, 14, .16, () => rr(M, y, w - 2 * M, H, S.r, S.card, S.line)); let q = y + (H - th) / 2; for (const l of f.l) { put(l, w / 2, q + f.z * 1, S.cink); q += th / f.l.length; } } else y = block(f, w / 2, y, S.ink) + 14; }
     if (!n) return cv;
 

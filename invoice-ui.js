@@ -5,14 +5,14 @@ const pq = s => { s = String(s ?? '').replace(/[٠-٩]/g, d => /*raw*/ '٠١٢٣
 const qs = q => String(q / 1000).replace('.', ','), nq = q => `<bdi>${q < 0 ? '−' : ''}${new Intl.NumberFormat('de-DE', { maximumFractionDigits: 3 }).format(Math.abs(q) / 1000)}</bdi>`;
 const UNITS = /*raw*/ { 'Stk.': t('قطعة'), kg: t('كيلو'), g: t('غرام'), l: t('لتر'), m: t('متر'), Karton: t('كرتونة'), Pkg: t('عبوة'), Kiste: t('صندوق بضاعة'), Palette: t('طبلية'), Std: t('ساعة') };
 const TN = { klassik: t('كلاسيكي'), modern: t('حديث'), seite: t('شريط جانبي'), schlicht: t('بسيط'), markt: t('المتجر') };
-const DEF = { name: '', owner: '', street: '', zip: '', city: '', phone: '', email: '', web: '', taxNo: '', vatId: '', register: '', bank: '', iban: '', bic: '', small: false, qr: true, logo: '', template: 'klassik', color: '#17140d', prefix: 'RE-', offerPrefix: 'AN-', start: '', days: '14', skPct: '', skDays: '', intro: '', outro: '', lang: 'de', gross: true };
+const DEF = { name: '', owner: '', street: '', zip: '', city: '', phone: '', email: '', web: '', kind: '', slogan: '', whatsapp: '', insta: '', fb: '', hours: '', taxNo: '', vatId: '', register: '', bank: '', iban: '', bic: '', small: false, qr: true, logo: '', template: 'klassik', color: '#17140d', prefix: 'RE-', offerPrefix: 'AN-', start: '', days: '14', skPct: '', skDays: '', intro: '', outro: '', lang: 'de', gross: true };
 const prof = () => ({ ...DEF, name: P().name, ...(B().profile || {}) });
 const SELL = ['name', 'owner', 'street', 'zip', 'city', 'phone', 'email', 'web', 'taxNo', 'vatId', 'register', 'bank', 'iban', 'bic', 'small', 'qr'];
 const KN = { invoice: t('فاتورة'), offer: t('عرض سعر'), cancel: t('فاتورة إلغاء') };
 const STAT = { draft: t('مسودة'), open: t('غير مدفوعة'), late: t('متأخرة'), paid: t('مدفوعة'), void: t('ملغاة'), cancel: t('إلغاء'), offer: t('ساري'), old: t('انتهت مدته') };
 const stat = i => !i.no ? 'draft' : i.kind === 'cancel' ? 'cancel' : i.kind === 'offer' ? (i.due && i.due < today() ? 'old' : 'offer') : i.cancelled_by ? 'void' : i.paid_at ? 'paid' : i.due && i.due < today() ? 'late' : 'open';
 const sum = i => i.g7 + i.g19 + i.g0, pill = i => { const s = stat(i); return `<span class="pill s-${s}">${STAT[s]}</span>`; };
-const TABS = [['invoices', t('الفواتير')], ['inv-customers', t('الزبائن')], ['inv-stock', t('المواد والمستودع')], ['inv-profile', t('بيانات الفاتورة')]];
+const TABS = [['invoices', t('الفواتير')], ['inv-customers', t('الزبائن')], ['inv-stock', t('المواد والمستودع')], ['inv-profile', t('إعدادات الفاتورة')]];
 const tabs = () => `<div class="chips tabs" role="navigation" aria-label="${t('أقسام الفواتير')}">${TABS.map(([v, x]) => `<a href="#${v}" ${st.view === v ? 'aria-current="page"' : ''}>${x}</a>`).join('')}</div>`;
 const by = id => B().invoices.find(i => i.id === id);
 const missing = p => [!p.name && t('الاسم'), !(p.street && p.zip && p.city) && t('العنوان'), !(p.taxNo || p.vatId) && t('الرقم الضريبي')].filter(Boolean);
@@ -23,7 +23,7 @@ V.invoices = () => {
   const l = all.filter(i => (f === 'all' || (f === 'open' ? /open|late/.test(stat(i)) : stat(i) === f)) && (!q || [i.who, i.no, back(Math.abs(sum(i)))].join(' ').toLowerCase().includes(q))).sort((a, b) => !!a.no - !!b.no || b.date.localeCompare(a.date) || String(b.no).localeCompare(String(a.no)));
   const miss = missing(prof()), show = st.show || 60;
   return `<div class="top"><h1>${t('فواتير البيع')}</h1><div class="acts"><button class="btn tagb" data-i="new:invoice">${t('فاتورة جديدة')}</button><button class="btn alt" data-i="new:offer">${t('عرض سعر جديد')}</button></div></div>${tabs()}
-${miss.length ? `<p class="note">${t('قبل إصدار أول فاتورة أكمل بيانات مشروعك. ينقص:')} ${miss.join(t('، '))}. <a class="btn alt" href="#inv-profile">${t('إكمال البيانات')}</a></p>` : ''}
+${miss.length ? `<p class="note">${t('قبل إصدار أول فاتورة أكمل بيانات مشروعك. ينقص:')} ${miss.join(t('، '))}. <a class="btn alt" href="#profile">${t('إكمال البيانات')}</a></p>` : ''}
 ${st.iv && !st.iv.saved && st.iv.items.some(x => !full(x)) ? `<p class="note">${t('لديك فاتورة لم تُحفظ')} <a class="btn alt" href="#inv-edit">${t('متابعة')}</a></p>` : ''}
 ${k === 'invoice' ? `<dl class="sums"><div><dt>${t('غير مدفوع')}</dt><dd>${eur(C.sum(open, sum))}</dd><small>${t('عدد الفواتير:')} <bdi>${open.length}</bdi></small></div><div><dt>${t('منه متأخر')}</dt><dd class="${late.length ? 'red' : ''}">${eur(C.sum(late, sum))}</dd><small>${t('عدد الفواتير:')} <bdi>${late.length}</bdi></small></div><div><dt>${t('صدر هذا الشهر')}</dt><dd>${eur(C.sum(all.filter(i => i.no && i.date.startsWith(m)), sum))}</dd><small>${t('بعد خصم الملغاة')}</small></div></dl>` : ''}
 <div class="filters"><input id="iq" type="search" placeholder="${t('ابحث باسم الزبون أو رقم الفاتورة أو المبلغ')}" aria-label="${t('بحث')}" value="${esc(st.iq || '')}"><div class="seg" role="group" aria-label="${t('النوع')}"><button data-i="tab:invoice" aria-pressed="${k === 'invoice'}">${t('الفواتير')}</button><button data-i="tab:offer" aria-pressed="${k === 'offer'}">${t('عروض الأسعار')}</button></div></div>
@@ -104,19 +104,21 @@ async function paint(el, d, type) {
   if (el.isConnected) { el.replaceChildren(...out); return true; }
 }
 const sample = v => { const d = today(), s = { ...DEF, ...v }; return { kind: 'invoice', no: `${s.prefix || 'RE-'}${d.slice(0, 4)}-0001`, date: d, from: d, due: C.addDays(d, +s.days || 14), gross: true, lang: s.lang, template: s.template, color: s.color, seller: s, customer: { no: 'K-0001', name: 'Restaurant Muster GmbH', street: 'Musterstraße 1', zip: '20095', city: 'Hamburg' }, intro: s.intro, outro: s.outro, items: [{ name: 'Tomaten', qty: 5000, unit: 'kg', price: 249, rate: 7, disc: 0 }, { name: 'Servietten', qty: 2000, unit: 'Pkg', price: 299, rate: 19, disc: 0 }] }; };
-function current() { if (st.view === 'inv-edit' && st.iv) { const r = rowOf(st.iv); if (r.data.items.some(x => Number.isNaN(I.line(x)))) return null; return doc({ ...r, no: null, paid_at: r.data.paidNow ? r.date : null }); } if (st.view === 'inv-doc') { const i = by(st.iid); return i && doc(i); } if (st.view === 'inv-profile' && st.pf) return sample(st.pf); return null; }
+function current() { if (st.view === 'inv-edit' && st.iv) { const r = rowOf(st.iv); if (r.data.items.some(x => Number.isNaN(I.line(x)))) return null; return doc({ ...r, no: null, paid_at: r.data.paidNow ? r.date : null }); } if (st.view === 'inv-doc') { const i = by(st.iid); return i && doc(i); } if (/^(inv-)?profile$/.test(st.view) && st.pf) return sample(st.pf); return null; }
+let ofT; // معاينة العرض في الملف التعريفي
 function live(wait = 700) {
+  if (st.view === 'profile' && st.pf) { clearTimeout(ofT); ofT = setTimeout(() => X.offerPic($('pfoffer'), st.pf), Math.min(wait, 300)); }
   clearTimeout(pvT); const el = $('ivprev'); if (!el || !el.offsetParent) return;
   const d = current(); if (!d) return; const key = JSON.stringify(d); if (key === pvKey && pvEl?.length) { if (!el.querySelector('canvas')) el.replaceChildren(...pvEl); return; }
   if (pvEl?.length && st.view === pvEl.view && !el.querySelector('canvas')) el.replaceChildren(...pvEl);
   pvT = setTimeout(() => paint(el, d).then(k => { if (k) { pvKey = key; pvEl = [...el.children]; pvEl.view = st.view; } }, e => { console.error(e); if (el.isConnected) el.innerHTML = `<p class="red">${t('تعذّرت المعاينة.')} ${why(e)}</p>`; }), wait);
 }
-const after = () => { if (st.view === 'inv-edit') sums(); if (/^inv-(edit|doc|profile)$/.test(st.view)) live(st.view === 'inv-doc' ? 30 : 250); if (st.mv && st.view === 'inv-stock') moves(); };
+const after = () => { if (st.view === 'inv-edit') sums(); if (/^(inv-(edit|doc|profile)|profile)$/.test(st.view)) live(st.view === 'inv-doc' ? 30 : 250); if (st.mv && st.view === 'inv-stock') moves(); };
 
 function check(e, r) {
   const bad = (id, x) => { const b = $('iverr'); b.innerHTML = x; b.hidden = false; const i = id && $(id); if (i) { i.closest('details')?.setAttribute('open', ''); i.setAttribute('aria-invalid', 'true'); i.focus(); } else b.scrollIntoView({ block: 'center' }); return false; };
   document.querySelectorAll('#ivform [aria-invalid]').forEach(i => i.removeAttribute('aria-invalid')); $('iverr').hidden = true;
-  const miss = missing(prof()); if (miss.length) return bad('', `${t('أكمل بيانات مشروعك أولاً. ينقص:')} ${miss.join(t('، '))}. <a href="#inv-profile">${t('إكمال البيانات')}</a>`);
+  const miss = missing(prof()); if (miss.length) return bad('', `${t('أكمل بيانات مشروعك أولاً. ينقص:')} ${miss.join(t('، '))}. <a href="#profile">${t('إكمال البيانات')}</a>`);
   for (const [n, x] of e.items.entries()) { if (full(x)) continue; const v = val(x); if (!v.name) return bad(`it-${n}-name`, t('اكتب اسم المادة.')); if (!(v.qty > 0)) return bad(`it-${n}-qty`, t('الكمية غير صحيحة.')); if (!(v.price >= 0) || !x.price) return bad(`it-${n}-price`, t('السعر غير صحيح.')); if (!(v.disc >= 0 && v.disc <= 100)) return bad(`it-${n}-disc`, t('الخصم يكون بين 0 و100.')); }
   if (!r.data.items.length || sum(r) <= 0) return bad('it-0-name', t('أضف مادة واحدة على الأقل مع سعرها.'));
   if (!e.date || e.date > today()) return bad('iv-date', t('اختر تاريخاً صحيحاً ليس في المستقبل.'));
@@ -218,35 +220,49 @@ function saveMove() {
 // بيانات المشروع على الفاتورة
 const ibanOk = s => { s = s.replace(/\s/g, '').toUpperCase(); if (!/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(s)) return false; let r = 0; for (const c of (s.slice(4) + s.slice(0, 4)).replace(/[A-Z]/g, x => x.charCodeAt(0) - 55)) r = (r * 10 + +c) % 97; return r === 1; };
 const nextNo = (p, k) => { const y = today().slice(0, 4), pre = (k === 'offer' ? p.offerPrefix : p.prefix), l = B().invoices.filter(i => i.no && (k === 'offer') === (i.kind === 'offer')), n = Math.max(0, ...l.map(i => i.no.match(/(\d{4})-(\d+)$/)).filter(m => m?.[1] === y).map(m => +m[2])); return `${pre}${y}-${String(n + 1 || 1).padStart(4, '0')}`.replace(/-0001$/, x => k !== 'offer' && !l.length && +p.start > 1 ? '-' + String(p.start).padStart(4, '0') : x); };
+// الملف التعريفي للمتجر: تُكتب المعلومات والشعار هنا مرة واحدة، وتأخذها الفواتير والعروض والتقارير
+const logoBox = p => `<div class="logo">${p.logo ? `<img src="${esc(p.logo)}" alt="${t('شعار المشروع')}">` : `<span class="soft">${t('لا يوجد شعار بعد')}</span>`}</div><div class="acts"><label class="btn ${p.logo ? 'alt' : 'tagb'}" for="logo" tabindex="0" role="button">${p.logo ? t('تغيير الشعار') : t('رفع الشعار')}</label><input id="logo" class="vh" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml">${p.logo ? `<button type="button" class="btn no" data-i="nologo">${t('إزالة')}</button>` : ''}</div>`;
+const NEED = [['logo', t('الشعار')], ['street', t('العنوان')], ['phone', t('الهاتف')], ['taxNo', t('الرقم الضريبي')], ['iban', 'IBAN']], lacks = p => NEED.filter(([k]) => !(k === 'taxNo' ? p.taxNo || p.vatId : k === 'street' ? p.street && p.zip && p.city : p[k]));
+V.profile = () => {
+  const p = st.pf ||= { ...prof() }, f = (k, l, o = {}) => inp(k, l, { w: 'pf', v: p[k], ...o }), no = lacks(prof());
+  return `${head(t('الملف التعريفي للمتجر'), t('اكتب معلومات متجرك وأضف شعاره مرة واحدة. تأخذها الفواتير وتصميم العروض والتقارير من هنا تلقائياً.'))}
+${no.length ? `<p class="note">${t('ينقص الملف:')} ${no.map(x => x[1]).join(t('، '))}.</p>` : ''}
+<div class="two wide"><form id="pfform" novalidate>
+<fieldset><legend>${t('الشعار')}</legend>${logoBox(p)}</fieldset>
+<fieldset><legend>${t('المتجر')}</legend>${f('name', t('اسم المشروع أو الشركة'))}<div class="g2">${f('kind', t('نوع النشاط'), { ph: t('سوبر ماركت'), len: 60 })}${f('owner', t('اسم المالك'))}</div>${f('slogan', t('جملة تعريفية قصيرة'), { ph: t('طازج كل يوم'), len: 80 })}</fieldset>
+<fieldset><legend>${t('العنوان')}</legend>${f('street', t('الشارع والرقم'))}<div class="g2">${f('zip', t('الرمز البريدي'), { len: 12, dir: 'ltr' })}${f('city', t('المدينة'))}</div><label>${t('أوقات الدوام')}<textarea data-pf="hours" id="pf-hours" dir="auto" rows="2" maxlength="160" placeholder="Mo–Sa 8–20 Uhr">${esc(p.hours)}</textarea></label></fieldset>
+<fieldset><legend>${t('التواصل')}</legend><div class="g2">${f('phone', t('الهاتف'), { type: 'tel', dir: 'ltr', len: 40 })}${f('whatsapp', t('رقم الواتساب'), { type: 'tel', dir: 'ltr', len: 40 })}${f('email', t('البريد الإلكتروني'), { type: 'email', dir: 'ltr' })}${f('web', t('الموقع الإلكتروني'), { dir: 'ltr' })}${f('insta', 'Instagram', { dir: 'ltr', ph: '@name', len: 60 })}${f('fb', 'Facebook', { dir: 'ltr', len: 60 })}</div></fieldset>
+<fieldset><legend>${t('الضريبة')}</legend><p class="small soft">${t('يلزم أحد الرقمين على كل فاتورة.')}</p><div class="g2">${f('taxNo', t('الرقم الضريبي (Steuernummer)'), { dir: 'ltr' })}${f('vatId', 'USt-IdNr.', { dir: 'ltr' })}</div>${f('register', t('السجل التجاري، إن وُجد'), { ph: 'HRB 12345 Kiel' })}<label class="check"><input type="checkbox" data-pf="small" ${p.small ? 'checked' : ''}><span>${t('منشأة صغيرة دون ضريبة مبيعات')}<br><small>Kleinunternehmer, § 19 UStG</small></span></label></fieldset>
+<fieldset><legend>${t('الحساب البنكي')}</legend>${f('iban', 'IBAN', { dir: 'ltr', len: 42 })}<div class="g2">${f('bank', t('اسم البنك'))}${f('bic', 'BIC', { dir: 'ltr', len: 11 })}</div></fieldset>
+<div class="acts"><button class="btn">${t('حفظ الملف')}</button></div></form>
+<section class="pv always"><h2>${t('هكذا يظهر في العروض')}</h2><canvas id="pfoffer" class="pfoffer" width="1080" height="1350" role="img" aria-label="${t('معاينة')}"></canvas><p class="small soft">${t('الرقم الضريبي والحساب البنكي يظهران على الفواتير فقط، ولا يظهران في العروض.')}</p><h2>${t('وعلى الفاتورة')}</h2><div id="ivprev" class="paper"><div class="skel"></div></div></section></div>`;
+};
 V['inv-profile'] = () => {
   const p = st.pf ||= { ...prof() }, f = (k, l, o = {}) => inp(k, l, { w: 'pf', v: p[k], ...o }), any = B().invoices.some(i => i.no && i.kind !== 'offer');
-  return `<div class="top"><h1>${t('بيانات الفاتورة')}</h1><p class="soft" style="width:100%">${t('تظهر هذه البيانات على كل فاتورة وعرض سعر.')}</p></div>${tabs()}
+  return `<div class="top"><h1>${t('إعدادات الفاتورة')}</h1></div>${tabs()}
+<section class="pcard">${p.logo ? `<img src="${esc(p.logo)}" alt="">` : `<i aria-hidden="true">${esc((p.name || '?')[0])}</i>`}<span><b>${esc(p.name)}</b><small>${t('الاسم والعنوان والشعار والرقم الضريبي والبنك تأتي من الملف التعريفي.')}</small></span><a class="btn alt" href="#profile">${t('تعديل الملف')}</a></section>
 <div class="two wide"><form id="pfform" novalidate>
-<fieldset><legend>${t('الشعار')}</legend><div class="logo">${p.logo ? `<img src="${esc(p.logo)}" alt="${t('شعار المشروع')}">` : `<span class="soft">${t('لا يوجد شعار بعد')}</span>`}</div><div class="acts"><label class="btn alt" for="logo" tabindex="0" role="button">${p.logo ? t('تغيير الشعار') : t('رفع الشعار')}</label><input id="logo" class="vh" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml">${p.logo ? `<button type="button" class="btn no" data-i="nologo">${t('إزالة')}</button>` : ''}</div></fieldset>
-<fieldset><legend>${t('المشروع')}</legend>${f('name', t('اسم المشروع أو الشركة'))}${f('owner', t('اسم المالك'))}${f('street', t('الشارع والرقم'))}<div class="g2">${f('zip', t('الرمز البريدي'), { len: 12, dir: 'ltr' })}${f('city', t('المدينة'))}${f('phone', t('الهاتف'), { type: 'tel', dir: 'ltr' })}${f('email', t('البريد الإلكتروني'), { type: 'email', dir: 'ltr' })}</div>${f('web', t('الموقع الإلكتروني'), { dir: 'ltr' })}</fieldset>
-<fieldset><legend>${t('الضريبة')}</legend><p class="small soft">${t('يلزم أحد الرقمين على كل فاتورة.')}</p><div class="g2">${f('taxNo', t('الرقم الضريبي (Steuernummer)'), { dir: 'ltr' })}${f('vatId', 'USt-IdNr.', { dir: 'ltr' })}</div>${f('register', t('السجل التجاري، إن وُجد'), { ph: 'HRB 12345 Kiel' })}<label class="check"><input type="checkbox" data-pf="small" ${p.small ? 'checked' : ''}><span>${t('منشأة صغيرة دون ضريبة مبيعات')}<br><small>Kleinunternehmer, § 19 UStG</small></span></label></fieldset>
-<fieldset><legend>${t('الحساب البنكي')}</legend>${f('iban', 'IBAN', { dir: 'ltr', len: 42 })}<div class="g2">${f('bank', t('اسم البنك'))}${f('bic', 'BIC', { dir: 'ltr', len: 11 })}</div><label class="check"><input type="checkbox" data-pf="qr" ${p.qr ? 'checked' : ''}><span>${t('رمز دفع على الفاتورة')}<br><small>${t('يمسحه الزبون بتطبيق البنك فتُعبّأ الحوالة تلقائياً.')}</small></span></label></fieldset>
-<fieldset><legend>${t('القالب واللون')}</legend>${look(p, 'pf')}${langs(p.lang, 'pf')}</fieldset>
+<fieldset><legend>${t('القالب واللون')}</legend>${look(p, 'pf')}${langs(p.lang, 'pf')}<label class="check"><input type="checkbox" data-pf="qr" ${p.qr ? 'checked' : ''}><span>${t('رمز دفع على الفاتورة')}<br><small>${t('يمسحه الزبون بتطبيق البنك فتُعبّأ الحوالة تلقائياً.')}</small></span></label></fieldset>
 <fieldset><legend>${t('الترقيم')}</legend><div class="g2">${f('prefix', t('بداية رقم الفاتورة'), { dir: 'ltr', len: 12 })}${f('offerPrefix', t('بداية رقم العرض'), { dir: 'ltr', len: 12 })}</div>${any ? '' : f('start', t('أول رقم'), { dir: 'ltr', mode: 'numeric', len: 6, ph: '1', sm: t('إن كنت أصدرت فواتير هذه السنة في برنامج آخر، فاكتب الرقم التالي لها.') })}<p class="soft">${t('الرقم التالي:')} <b id="nextno"><bdi>${esc(nextNo(p, 'invoice'))}</bdi></b></p></fieldset>
 <fieldset><legend>${t('القيم المعتادة')}</legend><div class="g3">${f('days', t('مهلة الدفع بالأيام'), { dir: 'ltr', mode: 'numeric', len: 3 })}${f('skPct', t('خصم الدفع المبكر %'), { mode: 'decimal', len: 5 })}${f('skDays', t('خلال كم يوم'), { dir: 'ltr', mode: 'numeric', len: 3 })}</div>${area('intro', t('نص قبل المواد'), p.intro, 'pf')}${area('outro', t('نص في النهاية'), p.outro, 'pf')}</fieldset>
 <div class="acts"><button class="btn">${t('حفظ البيانات')}</button><button class="btn alt monly" type="button" data-i="preview">${t('معاينة')}</button></div></form>
 <section class="pv"><h2>${t('معاينة')}</h2><div id="ivprev" class="paper"><div class="skel"></div></div></section></div>`;
 };
 function saveProf() {
-  const d = st.pf, p = P(), bad = (id, x) => { $(id)?.setAttribute('aria-invalid', 'true'); $(id)?.focus(); toast(x); }; document.querySelectorAll('#pfform [aria-invalid]').forEach(i => i.removeAttribute('aria-invalid'));
+  const d = st.pf, p = P(), bad = (id, x) => { if (!$(id)) { const v = st.view === 'profile' ? 'inv-profile' : 'profile'; go(v); setTimeout(() => $(id)?.focus(), 150); return toast(x); } $(id)?.setAttribute('aria-invalid', 'true'); $(id)?.focus(); toast(x); }; document.querySelectorAll('#pfform [aria-invalid]').forEach(i => i.removeAttribute('aria-invalid'));
   for (const k of Object.keys(d)) if (typeof d[k] === 'string' && k !== 'logo') d[k] = d[k].trim();
   if (!d.name) return bad('pf-name', t('اكتب اسم المشروع.')); if (d.iban && !ibanOk(d.iban)) return bad('pf-iban', t('رقم IBAN غير صحيح. راجعه.'));
   if (d.vatId && !/^[A-Z]{2}[A-Z0-9 ]{2,14}$/i.test(d.vatId)) return bad('pf-vatId', t('رقم USt-IdNr. غير صحيح. يبدأ في ألمانيا بـ DE.'));
   for (const k of ['prefix', 'offerPrefix']) if (!/^[A-Za-z0-9/_-]{1,12}$/.test(d[k])) return bad('pf-' + k, t('استخدم أحرفاً لاتينية وأرقاماً وشرطة فقط.')); if (d.prefix === d.offerPrefix) return bad('pf-offerPrefix', t('يجب أن تختلف بداية رقم العرض عن بداية رقم الفاتورة.'));
   if (d.start && !/^[1-9]\d{0,5}$/.test(d.start)) return bad('pf-start', t('اكتب رقماً صحيحاً.')); if (!/^\d{0,3}$/.test(d.days)) return bad('pf-days', t('اكتب رقماً صحيحاً.'));
-  act(async () => { await Store.putProfile(p.id, d); p.inv.profile = { ...d }; }, () => { st.pf = null; render(); toast(t('تم حفظ بيانات الفاتورة'), null, OK); });
+  act(async () => { await Store.putProfile(p.id, d); p.inv.profile = { ...d }; }, () => { st.pf = null; render(); toast(t('تم الحفظ'), null, OK); });
 }
 async function setLogo(f) {
   const u = URL.createObjectURL(f);
   try {
     const im = new Image(); im.src = u; await im.decode(); const w = im.naturalWidth || 600, h = im.naturalHeight || 300, k = Math.min(1, 640 / Math.max(w, h)) * (/svg/.test(f.type) ? Math.max(1, 640 / Math.max(w, h)) : 1), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k)); const x = c.getContext('2d'); x.drawImage(im, 0, 0, c.width, c.height);
     let s = c.toDataURL('image/png'); if (s.length > 200e3) { x.globalCompositeOperation = 'destination-over'; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); s = c.toDataURL('image/jpeg', .88); }
-    st.pf.logo = s; render(); toast(t('أُضيف الشعار. احفظ البيانات لتثبيته.'), null, OK);
+    (st.pf ||= { ...prof() }).logo = s; render(); toast(t('أُضيف الشعار. احفظ البيانات لتثبيته.'), null, OK);
   } catch (e) { console.error(e); toast(t('تعذّر فتح الصورة. استخدم PNG أو JPG.')); } finally { URL.revokeObjectURL(u); }
 }
 
@@ -297,5 +313,5 @@ document.addEventListener('input', ev => {
 document.addEventListener('change', ev => { if (ev.target.id === 'logo' && ev.target.files[0]) setLogo(ev.target.files[0]); });
 document.addEventListener('submit', ev => { ({ ivform: issue, cuform: saveCust, arform: saveArt, mvform: saveMove, pfform: saveProf })[ev.target.id]?.(); });
 addEventListener('resize', () => live(300));
-return { after, late: () => B().invoices.filter(i => stat(i) === 'late').map(i => ({ id: i.id, who: i.who, no: i.no, due: i.due, sum: sum(i) })), reset() { Object.assign(st, { iv: null, iid: '', cu: null, ar: null, pf: null, mv: '', mw: 'in', iq: '', cq: '', aq: '', itab: 'invoice', ifl: 'all', alow: false }); pvKey = ''; pvEl = null; }, open: id => ACT.open(id), has: id => !!by(id)?.no };
+return { after, prof, late: () => B().invoices.filter(i => stat(i) === 'late').map(i => ({ id: i.id, who: i.who, no: i.no, due: i.due, sum: sum(i) })), reset() { Object.assign(st, { iv: null, iid: '', cu: null, ar: null, pf: null, mv: '', mw: 'in', iq: '', cq: '', aq: '', itab: 'invoice', ifl: 'all', alow: false }); pvKey = ''; pvEl = null; }, open: id => ACT.open(id), has: id => !!by(id)?.no };
 };
