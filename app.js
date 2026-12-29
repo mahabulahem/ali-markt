@@ -42,7 +42,7 @@ const rblank = () => ({ id: '', dir: 'out', who: '', cat: '', g7: '', g19: '', g
 let st = { view: 'home', fg: 'all', up: [], upg: 'auto', twin: false, x: xblank(), rule: rblank(), unit: 'month', at: today(), pu: 'month', pat: today(), pa: '', pb: '', q: '', f: 'all', show: 60, draft: blank() };
 let photo = '', attach = null, attSrc = null, incoming = [], later = new Set(), keyAt, newKey = '', as = '', adm = null, pay = null, logs = null, reading = null, toastT, bk = null, depth = 0, shown = 0;
 // VERSION رقم داخلي للمقارنة فقط. ما يراه المستخدم: 1.01 ثم 1.02 وهكذا
-const VERSION = 26, SHOWN = '1.' + String(VERSION - 14).padStart(2, '0');
+const VERSION = 27, SHOWN = '1.' + String(VERSION - 14).padStart(2, '0');
 
 const ICON = {
   home: '<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/>', entries: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>', add: '<path d="M12 5v14M5 12h14"/>',
@@ -164,26 +164,28 @@ function flowOf(r, noSale) {
 <div><dt>${t('المصاريف')}</dt><dd>${eur(-r.costs)}</dd><span class="track"><i class="gap" style="width:${pc(r.sales - r.goods - r.costs)}"></i><i style="width:${pc(r.costs)}"></i></span></div>
 <div><dt><b>${loss ? t('الخسارة') : t('الربح')}</b></dt><dd>${eur(r.profit)}</dd><span class="track"><i class="${loss ? 'r' : 'y'}" style="width:${pc(abs)}"></i></span></div>`;
 }
-V.home = () => {
-  const p = P(), T = today(), [a, b] = C.range(st.unit, st.at), r = C.profit(p, a, b, T), noSale = st.unit === 'day' && !C.pick(p, 'sale', a, b).length, loss = r.profit < 0 && !noSale;
-  const title = noSale && r.any ? t('لم تُسجَّل مبيعات هذا اليوم') : !r.any ? t('لا توجد حركات في هذه الفترة') : r.profit === 0 ? t('لا ربح ولا خسارة') : loss ? t('خسارة') : t('ربح');
-  const [qa, qb] = C.range('quarter', st.at), q = vat(p, qa, qb);
-  const ym = st.at.slice(0, 7), chart = Array.from({ length: 12 }, (_, i) => C.addMonths(ym > T.slice(0, 7) ? T.slice(0, 7) : ym, i - 11)).map(m => ({ m, ...C.profit(p, ...C.range('month', m + '-01'), T) }));
-  const missing = []; for (let d = C.addDays(T, -1), i = 0; i < 14; i++, d = C.addDays(d, -1)) if (C.day(d).getDay() && p.entries.some(e => e.kind === 'sale' && e.date < d) && !p.entries.some(e => e.kind === 'sale' && e.date === d)) missing.push(d);
-  const last = [...p.entries].filter(e => e.date <= T).sort((x, y) => y.date.localeCompare(x.date)).slice(0, 5);
-  const buy = C.pick(p, 'purchase', a, b < T ? b : T);
-  return `<div class="top">${picker()}</div>${Off.note()}
-${C.pick(p, 'sale', a, b).length + C.pick(p, 'purchase', a, b).length + C.pick(p, 'expense', a, b).length ? '' : elsewhere(p.entries)}
-<section class="hero"><div class="tag ${loss ? 'loss' : ''}">${SUN}<h1>${title}</h1>${price(noSale ? 0 : r.profit)}<p>${noSale && r.costs ? `${t('حصة اليوم من المصاريف')} ${eur(r.costs)}. ` : ''}${perName(st.unit, st.at)}${t('،')} ${b > T && a <= T ? t('حتى اليوم، ') : ''}${t('قبل ضريبة الدخل')}</p>${r.any ? delta(r.profit, (x, y) => { const o = C.profit(p, x, y, T); return o.any ? o.profit : null; }) : ''}</div>
+const edBtn = () => `<a class="lnk now" href="#hedit">${t('تعديل النوافذ')}</a>`;
+const Hw = {
+  hero() {
+    const p = P(), T = today(), [a, b] = C.range(st.unit, st.at); if (st.twin) return twinHero(p, T, a, b);
+    const r = C.profit(p, a, b, T), noSale = st.unit === 'day' && !C.pick(p, 'sale', a, b).length, loss = r.profit < 0 && !noSale, buy = C.pick(p, 'purchase', a, b < T ? b : T);
+    const title = noSale && r.any ? t('لم تُسجَّل مبيعات هذا اليوم') : !r.any ? t('لا توجد حركات في هذه الفترة') : r.profit === 0 ? t('لا ربح ولا خسارة') : loss ? t('خسارة') : t('ربح');
+    return `<div class="stackv"><section class="hero"><div class="tag ${loss ? 'loss' : ''}">${SUN}<h1>${title}</h1>${price(noSale ? 0 : r.profit)}<p>${noSale && r.costs ? `${t('حصة اليوم من المصاريف')} ${eur(r.costs)}. ` : ''}${perName(st.unit, st.at)}${t('،')} ${b > T && a <= T ? t('حتى اليوم، ') : ''}${t('قبل ضريبة الدخل')}</p>${r.any ? delta(r.profit, (x, y) => { const o = C.profit(p, x, y, T); return o.any ? o.profit : null; }) : ''}</div>
 ${flowOf(r, noSale)}
 ${buy.length ? `<div class="info"><dt>${t('للعلم: مشتريات هذه الفترة شاملةً الضريبة')} <bdi>(${buy.length})</bdi></dt><dd>${eur(C.sum(buy, C.gross))}</dd></div>` : ''}</dl></section>
-${r.est && !C.avgRatio(p) ? `<p class="note">${t('لم تُدخل مشتريات بعد، لذلك لا يشمل هذا الربح تكلفة البضاعة.')}</p>` : r.est ? `<p class="note">${t('تكلفة البضاعة مقدّرة بنسبة')} <bdi>${(C.avgRatio(p) * 100).toFixed(1).replace('.', ',')} %</bdi> ${t('من المبيعات، لأن جرد نهاية الشهر لم يُدخل بعد. أدخله في صفحة الأرباح ليصبح الرقم دقيقاً.')}</p>` : ''}
+${r.est && !C.avgRatio(p) ? `<p class="note">${t('لم تُدخل مشتريات بعد، لذلك لا يشمل هذا الربح تكلفة البضاعة.')}</p>` : r.est ? `<p class="note">${t('تكلفة البضاعة مقدّرة بنسبة')} <bdi>${(C.avgRatio(p) * 100).toFixed(1).replace('.', ',')} %</bdi> ${t('من المبيعات، لأن جرد نهاية الشهر لم يُدخل بعد. أدخله في صفحة الأرباح ليصبح الرقم دقيقاً.')}</p>` : ''}</div>`;
+  },
+  links: () => `<div class="tiles" role="navigation" aria-label="${t('اختصارات')}"><a class="tile broad" href="#offers">${svg('offers')}<span><b>${t('عروض الواتساب')}</b><small>${t('صورة وسعران، والتصميم جاهز للمشاركة')}</small></span></a>${[['invoices', t('فواتير البيع')], ['files', t('الملفات')], ['dates', t('المواعيد')], ['fixed', t('المصاريف الثابتة')]].map(([k, x]) => `<a class="tile" href="#${k}">${svg(k)}<span>${x}</span></a>`).join('')}</div>`,
+  vatBox() { const T = today(), [qa, qb] = C.range('quarter', st.at), q = vat(P(), qa, qb); return `<section class="fin"><h2>${q.due < 0 ? t('مستحق لك من مصلحة الضرائب') : t('مستحق عليك لمصلحة الضرائب')}</h2><p class="big">${eur(Math.abs(q.due))}</p><p class="soft">${perName('quarter', st.at)}${qb >= T ? t(' حتى اليوم') : ''}${t('، آخر موعد')} ${dfull(C.dueDate(qb))} <bdi>${C.dueDate(qb).slice(0, 4)}</bdi></p><p style="margin-top:14px"><a class="btn alt" href="#tax">${t('تفاصيل الضريبة')}</a></p></section>`; },
+  lastBox() { const T = today(), p = P(), l = st.twin ? twinList(p).slice(0, 6).map(trow) : [...p.entries].filter(e => e.date <= T).sort((x, y) => y.date.localeCompare(x.date)).slice(0, 5).map(row); return `<section class="fin"><h2>${t('آخر الحركات')}</h2>${l.length ? `<ul class="list">${l.join('')}</ul>` : `<p class="soft">${st.twin ? t('لا توجد حركات بعد.') : t('لا توجد حركات بعد. ابدأ بإدخال تقرير الصندوق لهذا اليوم.')}</p>`}</section>`; },
+  monthBox() { const p = P(), T = today(), now = T.slice(0, 7), ym = st.at.slice(0, 7), chart = Array.from({ length: 12 }, (_, i) => C.addMonths(ym > now ? now : ym, i - 11)).map(m => st.twin ? { m, profit: C.flow(p, p.all, ...C.range('month', m + '-01'), T).net } : { m, ...C.profit(p, ...C.range('month', m + '-01'), T) }); return `<section class="fin"><h2>${t('الربح والخسارة، حسب الأشهر')}</h2>${bars(chart, ym)}<p class="small soft" style="margin-top:8px">${t('الأرقام تحت الأعمدة هي أرقام الأشهر. اضغط على شهر لعرضه.')}</p></section>`; }
+};
+V.home = () => {
+  const p = P(), T = today(), [a, b] = C.range(st.unit, st.at), missing = []; for (let d = C.addDays(T, -1), i = 0; i < 14; i++, d = C.addDays(d, -1)) if (C.day(d).getDay() && p.entries.some(e => e.kind === 'sale' && e.date < d) && !p.entries.some(e => e.kind === 'sale' && e.date === d)) missing.push(d);
+  return `<div class="top">${picker()}${edBtn()}</div>${Off.note()}
+${C.pick(p, 'sale', a, b).length + C.pick(p, 'purchase', a, b).length + C.pick(p, 'expense', a, b).length ? '' : elsewhere(p.entries)}
 ${missing.length ? `<p class="note">${t('لم يُدخل تقرير الصندوق ليوم')} ${missing.slice(0, 3).map(dfull).join(t('، '))}${missing.length > 3 ? `${t('، وأيام أخرى عددها')} ${missing.length - 3}` : ''}. <button class="btn alt" data-fill="${missing[0]}">${t('إدخاله الآن')}</button></p>` : ''}
-<div class="tiles" role="navigation" aria-label="${t('اختصارات')}"><a class="tile broad" href="#offers">${svg('offers')}<span><b>${t('عروض الواتساب')}</b><small>${t('صورة وسعران، والتصميم جاهز للمشاركة')}</small></span></a>${[['invoices', t('فواتير البيع')], ['files', t('الملفات')], ['dates', t('المواعيد')], ['fixed', t('المصاريف الثابتة')]].map(([k, x]) => `<a class="tile" href="#${k}">${svg(k)}<span>${x}</span></a>`).join('')}</div>
-${Dt.box()}
-<div class="two"><section class="fin"><h2>${q.due < 0 ? t('مستحق لك من مصلحة الضرائب') : t('مستحق عليك لمصلحة الضرائب')}</h2><p class="big">${eur(Math.abs(q.due))}</p><p class="soft">${perName('quarter', st.at)}${qb >= T ? t(' حتى اليوم') : ''}${t('، آخر موعد')} ${dfull(C.dueDate(qb))} <bdi>${C.dueDate(qb).slice(0, 4)}</bdi></p><p style="margin-top:14px"><a class="btn alt" href="#tax">${t('تفاصيل الضريبة')}</a></p></section>
-<section class="fin"><h2>${t('آخر الحركات')}</h2>${last.length ? `<ul class="list">${last.map(row).join('')}</ul>` : `<p class="soft">${t('لا توجد حركات بعد. ابدأ بإدخال تقرير الصندوق لهذا اليوم.')}</p>`}</section></div>
-<section><h2>${t('الربح والخسارة، حسب الأشهر')}</h2>${bars(chart, ym)}<p class="small soft" style="margin-top:8px">${t('الأرقام تحت الأعمدة هي أرقام الأشهر. اضغط على شهر لعرضه.')}</p></section>`;
+${Hm.grid()}`;
 };
 const row = e => `<li><button class="row" ${e.rule ? `data-rule="${esc(e.rule)}"` : `data-edit="${esc(e.id)}"`}><span><b>${esc(e.kind === 'sale' ? Inv.has(e.id) ? e.who || t('فاتورة بيع') : t('مبيعات الصندوق') : e.who || L(e.cat) || KIND[e.kind])}</b><small>${dm(e.date)}${e.kind === 'expense' && e.cat ? t('، ') + esc(L(e.cat)) : ''}${e.rule ? t('، شهري ثابت') : ''}${e.no ? `${t('،')} <bdi>` + esc(e.no) + '</bdi>' : ''}</small></span><span class="amt">${eur(e.kind === 'sale' ? C.gross(e) : -C.gross(e))}<small>${t('ضريبة')} ${eur(C.tax(e))}</small></span></button></li>`;
 
@@ -316,16 +318,11 @@ function flowTwin(p, a, b, r) {
   return `<dl class="flow"><div><dt><b>${t('الداخل')}</b></dt><dd>${eur(r.in)}</dd><span class="track"><i class="y" style="width:${pc(r.in)}"></i></span></div>${line(t('مبيعات المتجر'), r.sales)}${line(t(SALES), xs)}${line(t('دخل آخر'), r.other - xs)}
 <div><dt><b>${t('الخارج')}</b></dt><dd>${eur(r.out)}</dd><span class="track"><i style="width:${pc(r.out)}"></i></span></div>${line(t('مشتريات البضاعة'), r.goods)}${line(t('مشتريات إضافية'), xg)}${line(t('مصاريف المتجر'), r.costs)}${line(t('ضريبة المبيعات'), r.vat)}${line(t('مصاريف إضافية'), r.extra - xg)}</dl>`;
 }
-TV.home = () => {
-  const p = P(), T = today(), [a, b] = C.range(st.unit, st.at), r = C.flow(p, p.all, a, b, T), loss = r.net < 0;
-  const ym = st.at.slice(0, 7), chart = Array.from({ length: 12 }, (_, i) => C.addMonths(ym, i - 11)).map(m => ({ m, profit: C.flow(p, p.all, ...C.range('month', m + '-01'), T).net }));
-  return `<div class="top">${picker()}</div>
-<section class="hero"><div class="tag ${loss ? 'loss' : ''}"><h1>${!r.in && !r.out ? t('لا توجد حركات في هذه الفترة') : r.net === 0 ? t('لا ربح ولا خسارة') : loss ? t('خسارة') : t('ربح')}</h1>${price(r.net)}<p>${t('الداخل ناقص الخارج،')} ${perName(st.unit, st.at)}${b > T && a <= T ? t(' حتى اليوم') : ''}</p>${r.in || r.out ? delta(r.net, (x, y) => { const o = C.flow(p, p.all, x, y, T); return o.in || o.out ? o.net : null; }) : ''}</div>
+TV.home = () => `<div class="top">${picker()}${edBtn()}</div>${Hm.grid()}`;
+const twinHero = (p, T, a, b) => { const r = C.flow(p, p.all, a, b, T), loss = r.net < 0;
+  return `<div class="stackv"><section class="hero"><div class="tag ${loss ? 'loss' : ''}"><h1>${!r.in && !r.out ? t('لا توجد حركات في هذه الفترة') : r.net === 0 ? t('لا ربح ولا خسارة') : loss ? t('خسارة') : t('ربح')}</h1>${price(r.net)}<p>${t('الداخل ناقص الخارج،')} ${perName(st.unit, st.at)}${b > T && a <= T ? t(' حتى اليوم') : ''}</p>${r.in || r.out ? delta(r.net, (x, y) => { const o = C.flow(p, p.all, x, y, T); return o.in || o.out ? o.net : null; }) : ''}</div>
 ${flowTwin(p, a, b, r)}</section>
-<p class="note">${t('يأخذ هذا الحساب بيانات المتجر تلقائياً من الحساب الأساسي بأرقامها الإجمالية، ويضيف إليها ما تُدخله هنا. تُحتسب البضاعة عند شرائها، لذلك قد يختلف الناتج عن ربح الحساب الأساسي.')}</p>
-<section><h2>${t('الربح والخسارة، حسب الأشهر')}</h2>${bars(chart, ym)}</section>
-<section class="fin"><h2>${t('آخر الحركات')}</h2><ul class="list">${twinList(p).slice(0, 6).map(trow).join('') || `<li class="soft">${t('لا توجد حركات بعد.')}</li>`}</ul></section>`;
-};
+<p class="note">${t('يأخذ هذا الحساب بيانات المتجر تلقائياً من الحساب الأساسي بأرقامها الإجمالية، ويضيف إليها ما تُدخله هنا. تُحتسب البضاعة عند شرائها، لذلك قد يختلف الناتج عن ربح الحساب الأساسي.')}</p></div>`; };
 const twinList = p => [...p.entries.map(e => ({ id: e.id, main: true, dir: e.kind === 'sale' ? 'in' : 'out', date: e.date, who: e.kind === 'sale' ? t('مبيعات المتجر') : e.who || L(e.cat) || KIND[e.kind], cat: e.kind === 'purchase' ? GOODS : e.cat, amount: C.gross(e) })), ...p.all].filter(e => e.date <= today()).sort((a, b) => b.date.localeCompare(a.date));
 const trow = e => { const h = `<span><b>${esc(e.who || L(e.cat))}</b><small>${dm(e.date)}${e.cat ? t('، ') + esc(L(e.cat)) : ''}${e.main ? t('، من الحساب الأساسي') : e.rule ? t('، شهري ثابت') : ''}</small></span><span class="amt">${eur(e.dir === 'in' ? e.amount : -e.amount)}</span>`; return e.main ? `<li>${h}</li>` : `<li><button class="row" ${e.rule ? `data-rule="${esc(e.rule)}"` : `data-xedit="${esc(e.id)}"`}>${h}</button></li>`; };
 const TF = { all: t('الكل'), in: t('الداخل'), out: t('الخارج'), mine: t('الإضافية') };
@@ -1150,6 +1147,7 @@ const Adm = AdminUI({ C, $, esc, eur, back, parse, st, V, render, redraw: () => 
 const Kd = CardUI({ $, esc, P, st, V, render, act, ask, toast, OK, head, today, download, why, prof: () => Inv.prof() });
 const Off = OffersUI({ C, $, esc, nf, parse, back, uid, P, st, V, render, redraw: () => redraw(), go: v => go(v), act, ask, toast, OK, head, svg, dfull, today, download, why, prof: () => Inv.prof() });
 const Dt = DatesUI({ C, $, esc, eur, parse, back, uid, P, st, V, render, redraw: () => redraw(), act, ask, toast, OK, head, dfull, dlong, today, download, ics: Off.ics, late: Inv.late, go: v => go(v) });
+const Hm = HomeUI({ C, $, esc, eur, nf, n0, L, KIND, WD, M, dm, dfull, today, perName, plain, P, st, V, TV, render, act, toast, OK, head, svg, Inv, Dt, twinList: p => twinList(p), short: i => Prefs.lang === 'ar' ? WD[i].replace(/^ال/, '') : WD[i].slice(0, 2), ...Hw });
 navigator.serviceWorker?.register('sw.js').catch(e => console.warn(e));
 (async () => {
   if (!Store.demo && top !== self) { $('view').textContent = t('افتح البرنامج من رابطه المباشر.'); return; }

@@ -102,6 +102,7 @@ const Cloud = () => {
     async setAdvisor(b, advisor) { ok(await sb.from('businesses').update({ advisor }).eq('id', b)); },
     async accounts() { return ok(await sb.rpc('list_accounts')); },
     async setSub(u, plan, until, paid) { ok(await sb.rpc('set_subscription', { p_user: u, p_plan: plan, p_until: until, p_paid: paid })); },
+    async setHome(d) { ok(await sb.rpc('set_home', { p_data: d })); access.home = d; },
     async setLang(l) { if (user && access.lang !== l) { ok(await sb.rpc('set_lang', { p_lang: l })); access.lang = l; } },
     async payLink() { return ok(await sb.from('app_settings').select('value').eq('key', 'pay_link').maybeSingle())?.value || ''; },
     async setPayLink(l) { ok(await sb.rpc('set_pay_link', { p_link: l })); },
