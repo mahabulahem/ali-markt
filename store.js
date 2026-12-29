@@ -88,6 +88,12 @@ const Cloud = () => {
     async issueInvoice(id) { return ok(await sb.rpc('issue_invoice', { p_id: id })); },
     async cancelInvoice(id) { return ok(await sb.rpc('cancel_invoice', { p_id: id })); },
     async markInvoice(id, x) { ok(await sb.from('invoices').update(x).eq('id', id)); },
+    async posts(b) { return ok(await sb.from('posts').select('id,title,at,posted_at,thumb:data->>thumb,kind:data->>kind,weekly:data->weekly').eq('business_id', b).order('created_at', { ascending: false }).limit(300)); },
+    async post(b, id) { return ok(await sb.from('posts').select('id,at,posted_at,data').eq('business_id', b).eq('id', id).single()); },
+    async putPost(b, p) { ok(await sb.from('posts').upsert({ ...p, business_id: b })); },
+    async delPost(b, id) { ok(await sb.from('posts').delete().eq('business_id', b).eq('id', id)); },
+    async wa(b) { return ok(await sb.from('wa_groups').select('data').eq('business_id', b).maybeSingle())?.data || {}; },
+    async putWa(b, data) { ok(await sb.from('wa_groups').upsert({ business_id: b, data })); },
     async setAdvisor(b, advisor) { ok(await sb.from('businesses').update({ advisor }).eq('id', b)); },
     async accounts() { return ok(await sb.rpc('list_accounts')); },
     async setSub(u, plan, until, paid) { ok(await sb.rpc('set_subscription', { p_user: u, p_plan: plan, p_until: until, p_paid: paid })); },
@@ -100,7 +106,7 @@ const Cloud = () => {
     async removeMember(b, u) { ok(await sb.rpc('remove_member', { p_business: b, p_user: u })); }
   };
   // القاعدة ترفض الكتابة بلا اشتراك سارٍ، لكن الحذف والتعديل يمران فيها بصمت. لذلك يُمنع هنا أيضاً ليظهر السبب
-  for (const k of ['put', 'putMany', 'del', 'putRules', 'delRule', 'putExtras', 'delExtra', 'setTwin', 'setStock', 'makeBackup', 'restoreBackup', 'restoreFile', 'addShop', 'putFile', 'setFile', 'delFile', 'setAdvisor', 'putProfile', 'putCustomer', 'delCustomer', 'putArticle', 'delArticle', 'moveStock', 'putInvoice', 'delInvoice', 'issueInvoice', 'cancelInvoice', 'markInvoice']) { const f = api[k]; api[k] = async (...a) => { if (!access.active) throw Object.assign(new Error('subscription'), { code: 'sub' }); return f(...a); }; }
+  for (const k of ['put', 'putMany', 'del', 'putRules', 'delRule', 'putExtras', 'delExtra', 'setTwin', 'setStock', 'makeBackup', 'restoreBackup', 'restoreFile', 'addShop', 'putFile', 'setFile', 'delFile', 'setAdvisor', 'putProfile', 'putCustomer', 'delCustomer', 'putArticle', 'delArticle', 'moveStock', 'putInvoice', 'delInvoice', 'issueInvoice', 'cancelInvoice', 'markInvoice', 'putPost', 'delPost', 'putWa']) { const f = api[k]; api[k] = async (...a) => { if (!access.active) throw Object.assign(new Error('subscription'), { code: 'sub' }); return f(...a); }; }
   return api;
 };
 
@@ -138,6 +144,8 @@ const Demo = () => {
     async restoreBackup(id) { const s = db.find(s => s.backups?.some(x => x.id === id)); await this.restoreFile(s.id, s.backups.find(x => x.id === id).data); },
     async delBackup(id) { for (const s of db) if (s.backups) s.backups = s.backups.filter(x => x.id !== id); save(); },
     async putProfile(b, d) { S(b).inv.profile = copy(d); save(); },
+    async posts(b) { return copy((S(b).posts || []).map(p => ({ id: p.id, title: p.title, at: p.at, posted_at: p.posted_at, thumb: p.data.thumb, kind: p.data.kind, weekly: p.data.weekly }))); }, async post(b, id) { return copy(S(b).posts.find(p => p.id === id)); },
+    async putPost(b, p) { up(S(b).posts ||= [], [p]); }, async delPost(b, id) { S(b).posts = S(b).posts.filter(p => p.id !== id); save(); }, async wa(b) { return copy(S(b).wa || {}); }, async putWa(b, d) { S(b).wa = copy(d); save(); },
     async putCustomer(b, c) { const l = S(b).inv.customers, o = l.find(x => x.id === c.id), n = { ...c, no: o?.no || Math.max(0, ...l.map(x => x.no)) + 1 }; up(l, [n]); return copy(n); },
     async delCustomer(b, id) { const v = S(b).inv; v.customers = v.customers.filter(x => x.id !== id); save(); },
     async putArticle(b, a) { up(S(b).inv.articles, [a]); }, async delArticle(b, id) { const v = S(b).inv; v.articles = v.articles.filter(x => x.id !== id); save(); },
