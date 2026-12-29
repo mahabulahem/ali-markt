@@ -4,12 +4,12 @@ const { C, $, esc, st, V, TV, P, L, act, toast, why, head, today, go, goThen, pr
 const NS = 'http://www.w3.org/2000/svg', SLOTS = 7, STEP = 180 / SLOTS, R = 300, R0 = 64, MAX = 40;
 
 // كل ما يمكن اختصاره. الحقول: المفتاح، المجموعة، الاسم، الأيقونة، ما يحدث، ثم كلمات إضافية للبحث. m: للحساب الأساسي فقط
-const G = { add: t('إدخال جديد'), rep: t('الأرباح والتقارير'), list: t('الحركات'), inv: t('الفواتير والزبائن'), off: t('عروض الواتساب'), file: t('الملفات والمحاسب'), date: t('المواعيد'), card: t('المتجر والبطاقة'), data: t('النسخ والبيانات'), look: t('المظهر واللغة'), acc: t('الحساب والمشاريع'), adm: t('أدوات المدير') };
+const G = { add: t('إدخال جديد'), rep: t('الأرباح والتقارير'), list: t('الحركات'), inv: t('الفواتير والعملاء'), off: t('عروض واتساب'), file: t('الملفات والمستشار الضريبي'), date: t('المواعيد'), card: t('المتجر والبطاقة'), data: t('النسخ والبيانات'), look: t('المظهر واللغة'), acc: t('الحساب والمشاريع'), adm: t('أدوات المدير') };
 const all = () => {
   const l = [], a = (id, g, n, i, f, o = {}) => l.push({ id, g, n, i, f, w: '', ...o }), m = { m: 1 }, tw = f => () => st.twin ? f[1]() : f[0](), page = v => () => go(v), set = (k, v) => () => setPref(k, v);
-  a('add', 'add', t('إدخال مبيع'), 'profit', tw([() => addKind('sale'), () => addX('sale')]), { w: t('مبيعات الصندوق') });
-  a('buy', 'add', t('إدخال شراء'), 'projects', tw([() => addKind('purchase'), () => addX('purchase')]), { w: t('مشتريات البضاعة') });
-  a('exp', 'add', t('إدخال مصروف'), 'card', tw([() => addKind('expense'), () => addX('expense')]));
+  a('add', 'add', t('إدخال المبيعات'), 'profit', tw([() => addKind('sale'), () => addX('sale')]), { w: t('مبيعات الصندوق') });
+  a('buy', 'add', t('إدخال المشتريات'), 'projects', tw([() => addKind('purchase'), () => addX('purchase')]), { w: t('مشتريات البضاعة') });
+  a('exp', 'add', t('إدخال المصاريف'), 'card', tw([() => addKind('expense'), () => addX('expense')]));
   a('doc', 'add', t('حفظ مستند'), 'doc', () => addKind('doc'), m);
   a('fixnew', 'add', t('مصروف ثابت جديد'), 'fixed', X.newRule);
   a('fixed', 'add', t('المصاريف الثابتة'), 'fixed', page('fixed'));
@@ -33,26 +33,26 @@ const all = () => {
   a('invopen', 'inv', t('فواتير غير مدفوعة'), 'invoices', () => { st.itab = 'invoice'; st.ifl = 'open'; X.repaint('invoices'); }, m);
   a('invlate', 'inv', t('فواتير متأخرة'), 'dates', () => { st.itab = 'invoice'; st.ifl = 'late'; X.repaint('invoices'); }, m);
   a('quotes', 'inv', t('عروض الأسعار'), 'doc', () => { st.itab = 'offer'; st.ifl = 'all'; X.repaint('invoices'); }, m);
-  a('cust', 'inv', t('الزبائن'), 'users', page('inv-customers'), m); a('custnew', 'inv', t('زبون جديد'), 'users', () => goThen('inv-customers', () => { st.cu = null; X.render(); $('cu-name')?.focus(); }), m);
+  a('cust', 'inv', t('العملاء'), 'users', page('inv-customers'), m); a('custnew', 'inv', t('عميل جديد'), 'users', () => goThen('inv-customers', () => { st.cu = null; X.render(); $('cu-name')?.focus(); }), m);
   a('stock', 'inv', t('المستودع'), 'projects', page('inv-stock'), m); a('artnew', 'inv', t('مادة جديدة'), 'projects', () => goThen('inv-stock', () => { st.ar = null; st.mv = ''; X.render(); $('ar-name')?.focus(); }), m);
   a('low', 'inv', t('مواد أوشكت على النفاد'), 'projects', () => { st.alow = true; X.repaint('inv-stock'); }, m); a('invset', 'inv', t('شكل الفواتير وترقيمها'), 'look', page('inv-profile'), m);
-  a('offers', 'off', t('عروض الواتساب'), 'offers', page('offers'), m);
-  for (const [k, n, i] of [['offer', t('عرض جديد'), 'tag'], ['sale', t('خصم جديد'), 'pct'], ['new', t('إعلان منتج جديد'), 'year'], ['info', t('إعلان للزبائن'), 'offers']]) a('o-' + k, 'off', n, i, () => goThen('offers', press(`[data-o="new:${k}"]`)), m);
-  a('poster', 'off', t('ملصق مجموعة الواتساب'), 'offers', () => goThen('offers', () => { const b = document.querySelector('[data-o="poster"]'); b?.closest('details')?.setAttribute('open', ''); b?.scrollIntoView({ block: 'center' }); }), m);
+  a('offers', 'off', t('عروض واتساب'), 'offers', page('offers'), m);
+  for (const [k, n, i] of [['offer', t('عرض جديد'), 'tag'], ['sale', t('خصم جديد'), 'pct'], ['new', t('إعلان منتج جديد'), 'year'], ['info', t('إعلان للعملاء'), 'offers']]) a('o-' + k, 'off', n, i, () => goThen('offers', press(`[data-o="new:${k}"]`)), m);
+  a('poster', 'off', t('ملصق مجموعة واتساب'), 'offers', () => goThen('offers', () => { const b = document.querySelector('[data-o="poster"]'); b?.closest('details')?.setAttribute('open', ''); b?.scrollIntoView({ block: 'center' }); }), m);
   a('up', 'file', t('رفع ملفات'), 'add', () => { st.upg = 'auto'; goThen('files', () => $('drop')?.scrollIntoView({ block: 'center' })); }, m);
-  a('send', 'file', t('إرسال للمحاسب'), 'share', () => goThen('files', press('[data-send]')), m);
+  a('send', 'file', t('إرسال إلى المستشار الضريبي'), 'share', () => goThen('files', press('[data-send]')), m);
   a('files', 'file', t('كل الملفات'), 'files', () => { st.fg = 'all'; X.repaint('files'); }, m);
   for (const [k, n, i] of [['purchase', t('ملفات المشتريات'), 'projects'], ['sale', t('ملفات المبيعات'), 'profit'], ['expense', t('ملفات المصاريف'), 'card'], ['doc', t('مستندات أخرى'), 'doc']]) a('f-' + k, 'file', n, i, () => { st.fg = k; X.repaint('files'); }, m);
-  if (Store.access.archive) a('space', 'file', t('رفع إلى السيرفر'), 'data', page('s-space'), m);
+  if (Store.access.archive) a('space', 'file', t('رفع إلى الخادم'), 'data', page('s-space'), m);
   a('share', 'file', t('المشاركة من الهاتف'), 'share', page('s-share'));
   a('dates', 'date', t('كل المواعيد'), 'dates', page('dates'), m);
   for (const [k, n, i] of [['bill', t('فاتورة يجب دفعها'), 'card'], ['contract', t('عقد جديد'), 'doc'], ['other', t('موعد جديد'), 'day']]) a('d-' + k, 'date', n, i, () => goThen('dates', press(`[data-d="new:${k}"]`)), m);
-  a('info', 'card', t('إرسال معلومات فاتورة'), 'share', () => X.info(), { ...m, w: t('إرسال معلومات فاتورة: لمورد أو لزبون') });
+  a('info', 'card', t('إرسال معلومات فاتورة'), 'share', () => X.info(), { ...m, w: t('إرسال معلومات فاتورة: لمورد أو لعميل') });
   a('card', 'card', t('البطاقة الإلكترونية'), 'card', page('card'), { ...m, w: 'QR' }); a('profile', 'card', t('الملف التعريفي للمتجر'), 'store', page('profile'), m);
   a('backup', 'data', t('تنزيل نسخة احتياطية'), 'data', () => goThen('s-data', press('[data-backup]'))); a('bmake', 'data', t('إنشاء نسخة الآن'), 'data', () => goThen('s-data', press('[data-bmake]'))); a('datas', 'data', t('النسخ الاحتياطي والبيانات'), 'data', page('s-data'));
-  a('dark', 'look', t('تبديل فاتح أو داكن'), 'moon', () => { setPref('theme', matchDark() ? 'light' : 'dark'); }, { w: t('داكن') }); a('look', 'look', t('المظهر واللغة'), 'look', page('s-look'));
+  a('dark', 'look', t('تبديل المظهر الفاتح والداكن'), 'moon', () => { setPref('theme', matchDark() ? 'light' : 'dark'); }, { w: t('داكن') }); a('look', 'look', t('المظهر واللغة'), 'look', page('s-look'));
   for (const [k, n] of [['ar', /*raw*/ 'العربية'], ['de', /*raw*/ 'Deutsch'], ['en', /*raw*/ 'English']]) a('lang-' + k, 'look', `${t('اللغة:')} ${n}`, 'look', set('lang', k), { w: n });
-  a('big', 'look', t('خط أكبر أو عادي'), 'look', () => setPref('size', /^(l|xl)$/.test(Prefs.size) ? 'm' : 'l'));
+  a('big', 'look', t('تبديل حجم الخط'), 'look', () => setPref('size', /^(l|xl)$/.test(Prefs.size) ? 'm' : 'l'));
   for (const s of shops()) { a('shop:' + s.id, 'acc', `${t('فتح:')} ${s.name}`, 'store', () => change(s.id, 'home'), { own: 1 }); if (s.twin) a('twin:' + s.id, 'acc', `${t('التوأم:')} ${s.name}`, 'twin', () => change(s.id, 'home', true), { own: 1 }); }
   a('switch', 'acc', t('تبديل المشروع'), 'projects', () => $('shop').click()); a('projects', 'acc', t('المشاريع'), 'projects', page('s-projects')); a('twin', 'acc', t('الحساب التوأم'), 'twin', page('s-twin'));
   a('refresh', 'acc', t('تحديث البيانات'), 'refresh', () => $('refresh').click()); a('set', 'acc', t('الإعدادات'), 'business', page('business')); a('about', 'acc', t('حول البرنامج'), 'about', page('s-about')); a('keys', 'acc', t('تعديل الاختصارات'), 'wheel', page('keys'));
@@ -96,16 +96,16 @@ function place() {
   d.rays.setAttribute('transform', `rotate(${(-d.off * STEP).toFixed(2)})`);
 }
 const items = () => [...d.nodes.values()].sort((a, b) => a.v - b.v);
-function glide(to) { const s = d; cancelAnimationFrame(s.raf); s.to = to; if (still()) { s.off = to; return place(); } let last = performance.now(); const f = now => { if (d !== s) return; const dt = Math.min(40, now - last); last = now; s.off += (s.to - s.off) * (1 - Math.exp(-dt / 70)); if (Math.abs(s.to - s.off) < .002) { s.off = s.to; return place(); } place(); s.raf = requestAnimationFrame(f); }; s.raf = requestAnimationFrame(f); }
+function glide(to) { const s = d; cancelAnimationFrame(s.raf); s.to = to; if (still()) { s.off = to; return place(); } let last = performance.now(); const f = now => { if (d !== s) return; const dt = Math.min(40, now - last); last = now; s.off += (s.to - s.off) * (1 - Math.exp(-dt / 88)); if (Math.abs(s.to - s.off) < .002) { s.off = s.to; return place(); } place(); s.raf = requestAnimationFrame(f); }; s.raf = requestAnimationFrame(f); }
 const spin = n => { if (d && d.list.length > SLOTS) glide(Math.round(d.to ?? d.off) + n); };
-function size() { if (!d) return; const s = Math.min(1.15, (innerHeight - 40) / (2 * R + 16), (innerWidth - 18) / (R + 44)), w = (R + 60) * s, h = (2 * R + 40) * s; d.s = s; d.svg.style.cssText = `width:${w}px;height:${h}px;left:0;top:${(innerHeight - h) / 2}px`; }
+function size() { if (!d) return; const s = .8 * Math.min(1.15, (innerHeight - 40) / (2 * R + 16), (innerWidth - 18) / (R + 44)), w = (R + 60) * s, h = (2 * R + 40) * s; d.s = s; d.svg.style.cssText = `width:${w}px;height:${h}px;left:0;top:${(innerHeight - h) / 2}px`; }
 const alive = (e, k, o) => still() ? null : e.animate(k, { easing: 'cubic-bezier(.3,1.35,.5,1)', fill: 'backwards', ...o });
 function open() {
-  if (d || !P()) return; const box = document.createElement('div'); box.id = 'dial'; box.dir = 'ltr'; box.setAttribute('role', 'menu'); box.setAttribute('aria-label', t('دولاب الاختصارات')); box.tabIndex = -1;
+  if (d || !P()) return; const box = document.createElement('div'); box.id = 'dial'; box.dir = 'ltr'; box.setAttribute('role', 'menu'); box.setAttribute('aria-label', t('عجلة الاختصارات')); box.tabIndex = -1;
   d = { box, list: mine(), nodes: new Map(), off: 0, to: 0 }; const turn = d.list.length > SLOTS;
   const s = d.svg = el('svg', { viewBox: `-40 ${-R - 20} ${R + 60} ${2 * R + 40}` }); box.append(s); d.wheel = el('g', { class: 'whl' }, s);
   const hub = d.hub = el('g', { class: 'dhub', role: 'menuitem', tabindex: '0', 'aria-label': t('إغلاق') }, s); el('circle', { r: 46, class: 'hit' }, hub); const hh = el('g', {}, hub); d.rays = el('g', { class: 'rays' }, hh); for (let i = 0; i < 14; i++) el('path', { d: `M0 -37V${i % 2 ? -43 : -48}`, transform: `rotate(${i * 360 / 14})` }, d.rays); el('circle', { r: 31, class: 'core' }, hh); el('path', { class: 'x', d: 'M-8 -8L8 8M8 -8L-8 8' }, hh);
-  box.insertAdjacentHTML('beforeend', `<div class="dbar" dir="${document.documentElement.dir}">${turn ? `<button type="button" data-dial="-1" aria-label="${t('السابق')}">▲</button><button type="button" data-dial="1" aria-label="${t('التالي')}">▼</button><span><bdi>${d.list.length}</bdi> ${t('اختصاراً. اسحب الدولاب أو دوّره')}</span>` : ''}<button type="button" class="ed" data-dial="edit">${t('تعديل الاختصارات')}</button></div>`);
+  box.insertAdjacentHTML('beforeend', `<div class="dbar" dir="${document.documentElement.dir}">${turn ? `<button type="button" data-dial="-1" aria-label="${t('السابق')}">▲</button><button type="button" data-dial="1" aria-label="${t('التالي')}">▼</button><span><bdi>${d.list.length}</bdi> ${t('اختصاراً')}</span>` : ''}<button type="button" class="ed" data-dial="edit">${t('تعديل الاختصارات')}</button></div>`);
   document.body.append(box); size(); place(); tab.classList.add('away'); bind(box, s);
   alive(box, [{ backgroundColor: '#0000' }, {}], { duration: 220, easing: 'ease-out' }); alive(hh, [{ transform: 'translateX(-90px) rotate(-300deg) scale(.4)' }, { transform: 'none' }], { duration: 460 });
   // القطع تخرج من المركز واحدة بعد الأخرى وتفرش نفسها كالمروحة
@@ -124,10 +124,10 @@ const choose = g => g.x ? shut(g, () => run(g.x)) : shut(null, () => go('keys'))
 function bind(box, s) {
   let p = null, acc = 0, wt; const ang = e => { const r = s.getBoundingClientRect(); return Math.atan2(e.clientY - (r.top + r.height / 2), Math.max(8, e.clientX - (r.left + 40 * d.s))) * 180 / Math.PI; }, turn = () => d.list.length > SLOTS;
   box.addEventListener('pointerdown', e => { if (!d || !e.isPrimary || e.button || e.target.closest('.dbar')) return; p = { id: e.pointerId, a: ang(e), off: d.off, x: e.clientX, y: e.clientY, t: e.target, v: 0, at: performance.now(), last: d.off }; cancelAnimationFrame(d.raf); });
-  box.addEventListener('pointermove', e => { if (!d || !p || e.pointerId !== p.id) return; if (!p.on) { if (Math.hypot(e.clientX - p.x, e.clientY - p.y) < 8) return; p.on = true; if (turn()) { box.classList.add('drag'); box.setPointerCapture(p.id); } } if (!turn()) return; const now = performance.now(); d.off = d.to = p.off - (ang(e) - p.a) / STEP; p.v = .7 * p.v + .3 * (d.off - p.last) / Math.max(1, now - p.at); p.last = d.off; p.at = now; place(); });
+  box.addEventListener('pointermove', e => { if (!d || !p || e.pointerId !== p.id) return; if (!p.on) { if (Math.hypot(e.clientX - p.x, e.clientY - p.y) < 8) return; p.on = true; if (turn()) { box.classList.add('drag'); box.setPointerCapture(p.id); } } if (!turn()) return; const now = performance.now(); d.off = d.to = p.off - .8 * (ang(e) - p.a) / STEP; p.v = .7 * p.v + .3 * (d.off - p.last) / Math.max(1, now - p.at); p.last = d.off; p.at = now; place(); });
   const up = e => { if (!d || !p) return; const q = p; p = null; box.classList.remove('drag'); if (q.on) { if (turn()) glide(Math.round(d.off + (performance.now() - q.at < 80 ? q.v * 170 : 0))); return; } if (d.off % 1) glide(Math.round(d.off)); if (e.type === 'pointercancel') return; const g = q.t.closest?.('.dw'); if (g) choose(g); else shut(); };
   box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
-  box.addEventListener('wheel', e => { e.preventDefault(); if (!d || !turn()) return; acc += e.deltaMode ? e.deltaY * 30 : e.deltaY; const n = Math.trunc(acc / 50); if (n) { acc -= n * 50; spin(n); } clearTimeout(wt); wt = setTimeout(() => { acc = 0; }, 160); }, { passive: false });
+  box.addEventListener('wheel', e => { e.preventDefault(); if (!d || !turn()) return; acc += e.deltaMode ? e.deltaY * 30 : e.deltaY; const n = Math.trunc(acc / 62); if (n) { acc -= n * 62; spin(n); } clearTimeout(wt); wt = setTimeout(() => { acc = 0; }, 160); }, { passive: false });
   box.addEventListener('click', e => { const b = e.target.closest('[data-dial]'); if (!b) return; if (b.dataset.dial === 'edit') shut(null, () => go('keys')); else spin(+b.dataset.dial); });
 }
 let num = '', nt; document.addEventListener('keydown', e => {
@@ -144,15 +144,15 @@ const sync = on => { tab.hidden = !on; tab.setAttribute('aria-label', t('الا�
 const norm = s => s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f\u064b-\u0652\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/ß/g, 'ss');
 const text = x => norm([x.n, x.w, G[x.g]].filter(Boolean).flatMap(s => [s, ...tall(s)]).join(' ')), hits = q => { const w = norm(q).split(/\s+/).filter(Boolean); return x => { const s = text(x); return w.every(y => s.includes(y) || y.startsWith('ال') && y.length > 4 && s.includes(y.slice(2))); }; };
 const ico = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${X.icon(k)}</svg>`;
-const chosen = () => { const l = mine(), b = (a, x, n, y, off) => `<button class="ib" data-kw="${a}:${esc(x.id)}" aria-label="${n}: ${esc(x.n)}" ${off ? 'disabled' : ''}>${y}</button>`; return `<h2>${t('اختصاراتك')} <bdi>(${l.length})</bdi></h2><p class="soft small">${l.length > SLOTS ? t('أكثر من 7: يدور الدولاب بسحبه إلى الأعلى أو الأسفل.') : t('تظهر 7 اختصارات معاً. إذا أضفت أكثر يصبح الدولاب قابلاً للدوران.')}</p><ol class="hw kw">${l.map((x, i) => `<li><span class="kn ${i % 2 ? 'b' : 'y'}">${i + 1}</span>${ico(x.i)}<span class="kt"><b dir="auto">${esc(x.n)}</b></span><span class="hbt">${b('up', x, t('إلى الأعلى'), '↑', !i)}${b('down', x, t('إلى الأسفل'), '↓', i === l.length - 1)}${b('off', x, t('إزالة'), '✕')}</span></li>`).join('') || `<li class="soft">${t('لم تختر أي اختصار بعد.')}</li>`}</ol><div class="acts" style="margin-top:16px"><button class="btn" data-kw="try">${t('فتح الدولاب')}</button><button class="btn alt" data-kw="reset">${t('الاختيار الأصلي')}</button></div>`; };
-const found = () => { const on = new Set(ids()), l = all().filter(hits(st.kq || '')); return `<p class="soft small" role="status">${t('عدد الأدوات:')} <bdi>${l.length}</bdi></p>${Object.entries(G).map(([g, n]) => { const r = l.filter(x => x.g === g); return r.length ? `<h3>${n}</h3><ul class="kl">${r.map(x => `<li><button type="button" data-kw="flip:${esc(x.id)}" aria-pressed="${on.has(x.id)}">${ico(x.i)}<span dir="auto">${esc(x.n)}</span><i aria-hidden="true">${on.has(x.id) ? '✓' : '+'}</i></button></li>`).join('')}</ul>` : ''; }).join('') || `<p class="soft">${t('لا توجد أداة بهذا الاسم. جرّب كلمة أخرى.')}</p>`}`; };
-V.keys = TV.keys = () => `${head(t('اختصارات الدولاب'), t('الزر الصغير على يسار الشاشة يفتح دولاباً فيه أدواتك المفضلة. اخترها من كل أدوات البرنامج.'))}
+const chosen = () => { const l = mine(), b = (a, x, n, y, off) => `<button class="ib" data-kw="${a}:${esc(x.id)}" aria-label="${n}: ${esc(x.n)}" ${off ? 'disabled' : ''}>${y}</button>`; return `<h2>${t('اختصاراتك')} <bdi>(${l.length})</bdi></h2><ol class="hw kw">${l.map((x, i) => `<li><span class="kn ${i % 2 ? 'b' : 'y'}">${i + 1}</span>${ico(x.i)}<span class="kt"><b dir="auto">${esc(x.n)}</b></span><span class="hbt">${b('up', x, t('إلى الأعلى'), '↑', !i)}${b('down', x, t('إلى الأسفل'), '↓', i === l.length - 1)}${b('off', x, t('إزالة'), '✕')}</span></li>`).join('') || `<li class="soft">${t('لا توجد اختصارات.')}</li>`}</ol><div class="acts" style="margin-top:16px"><button class="btn" data-kw="try">${t('فتح العجلة')}</button><button class="btn alt" data-kw="reset">${t('الاختيار الأصلي')}</button></div>`; };
+const found = () => { const on = new Set(ids()), l = all().filter(hits(st.kq || '')); return `<p class="soft small" role="status">${t('عدد الأدوات:')} <bdi>${l.length}</bdi></p>${Object.entries(G).map(([g, n]) => { const r = l.filter(x => x.g === g); return r.length ? `<h3>${n}</h3><ul class="kl">${r.map(x => `<li><button type="button" data-kw="flip:${esc(x.id)}" aria-pressed="${on.has(x.id)}">${ico(x.i)}<span dir="auto">${esc(x.n)}</span><i aria-hidden="true">${on.has(x.id) ? '✓' : '+'}</i></button></li>`).join('')}</ul>` : ''; }).join('') || `<p class="soft">${t('لا توجد نتائج.')}</p>`}`; };
+V.keys = TV.keys = () => `${head(t('عجلة الاختصارات'), '')}
 <div class="two"><section class="fin" id="kmine">${chosen()}</section><section class="fin"><h2>${t('كل أدوات البرنامج')}</h2><input id="kq" type="search" autocomplete="off" aria-label="${t('بحث')}" placeholder="${t('اكتب اسم الزر أو الأداة')}" value="${esc(st.kq || '')}"><div id="kall">${found()}</div></section></div>`;
 const paint = () => { if (!$('kmine')) return; $('kmine').innerHTML = chosen(); $('kall').innerHTML = found(); };
 document.addEventListener('input', e => { if (e.target.id !== 'kq') return; st.kq = e.target.value; $('kall').innerHTML = found(); });
 document.addEventListener('click', ev => {
   const s = ev.target.closest('[data-kw]')?.dataset.kw; if (!s) return; const i = s.indexOf(':'), a = i < 0 ? s : s.slice(0, i), k = s.slice(i + 1); if (a === 'try') return open();
-  let l = mine().map(x => x.id); const j = l.indexOf(k); if (a === 'reset') l = DEF; else if (a === 'flip') { if (j >= 0) l.splice(j, 1); else if (l.length >= MAX) return toast(t('وصلت إلى 40 اختصاراً. أزل واحداً لتضيف غيره.')); else l.push(k); } else if (a === 'off') l.splice(j, 1); else { const n = a === 'up' ? j - 1 : j + 1; if (!l[n]) return; [l[j], l[n]] = [l[n], l[j]]; }
+  let l = mine().map(x => x.id); const j = l.indexOf(k); if (a === 'reset') l = DEF; else if (a === 'flip') { if (j >= 0) l.splice(j, 1); else if (l.length >= MAX) return toast(t('الحد الأقصى 40 اختصاراً.')); else l.push(k); } else if (a === 'off') l.splice(j, 1); else { const n = a === 'up' ? j - 1 : j + 1; if (!l[n]) return; [l[j], l[n]] = [l[n], l[j]]; }
   save(l); paint(); const f = [...document.querySelectorAll('[data-kw]')].find(b => b.dataset.kw === s && !b.disabled); f?.focus({ preventScroll: true });
 });
 return { sync, open };
