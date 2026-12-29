@@ -8,7 +8,7 @@ const Cloud = () => {
   let sb, admin = false, user = null, access = {};
   const BOX = 'belege', path = (b, f) => `${b}/${f.id}.${f.ext}`;
   const inFile = (b, f) => ({ id: f.id, business_id: b, grp: f.grp, date: f.date, who: f.who, no: f.no, cat: f.cat, amount: f.amount, ext: f.ext, size: f.size, entry_id: f.entry || null });
-  const outFile = r => ({ id: r.id, grp: r.grp, date: r.date, who: r.who, no: r.no, cat: r.cat, amount: r.amount, ext: r.ext, size: r.size, entry: r.entry_id });
+  const outFile = r => ({ id: r.id, grp: r.grp, date: r.date, who: r.who, no: r.no, cat: r.cat, amount: r.amount, ext: r.ext, size: r.size, entry: r.entry_id, up: !!r.cloud });
   const ok = ({ data, error }) => { if (error) throw error; return data; };
   // القاعدة تعيد ألف صف كحد أقصى في الطلب الواحد
   async function all(make) { const r = []; for (let i = 0; ; i += 1000) { const d = ok(await make().range(i, i + 999)); r.push(...d); if (d.length < 1000) return r; } }
@@ -40,7 +40,7 @@ const Cloud = () => {
     async signOut() { await sb.auth.signOut({ scope: 'local' }); },
     async shops() { return ok(await sb.from('businesses').select('id,name,kind,twin,advisor').order('created_at')); },
     async load(b) {
-      const [inv, m, x, e, s, fs] = await Promise.all([loadInv(b), all(() => sb.from('monthly').select('*').eq('business_id', b).order('from_month').order('id')), all(() => sb.from('extras').select('id,dir,date,who,cat,amount').eq('business_id', b).order('date').order('id')), all(() => sb.from('entries').select('id,kind,date,who,no,cat,note,fixed,card,g7,g19,g0').eq('business_id', b).order('date').order('id')), all(() => sb.from('stock').select('month,value').eq('business_id', b).order('month')), all(() => sb.from('files').select('id,grp,date,who,no,cat,amount,ext,size,entry_id').eq('business_id', b).order('date').order('id'))]);
+      const [inv, m, x, e, s, fs] = await Promise.all([loadInv(b), all(() => sb.from('monthly').select('*').eq('business_id', b).order('from_month').order('id')), all(() => sb.from('extras').select('id,dir,date,who,cat,amount').eq('business_id', b).order('date').order('id')), all(() => sb.from('entries').select('id,kind,date,who,no,cat,note,fixed,card,g7,g19,g0').eq('business_id', b).order('date').order('id')), all(() => sb.from('stock').select('month,value').eq('business_id', b).order('month')), all(() => sb.from('files').select('id,grp,date,who,no,cat,amount,ext,size,entry_id,cloud').eq('business_id', b).order('date').order('id'))]);
       return { inv, raw: e.map(outRow), rules: m.map(outRule), extras: x, files: fs.map(outFile), stock: Object.fromEntries(s.map(x => [x.month, x.value])) };
     },
     async put(b, e) { ok(await sb.from('entries').upsert(inRow(b, e))); },
@@ -66,7 +66,8 @@ const Cloud = () => {
     },
     async setFile(b, f) { const { grp, date, who, no, cat, amount, entry_id } = inFile(b, f); ok(await sb.from('files').update({ grp, date, who, no, cat, amount, entry_id }).eq('business_id', b).eq('id', f.id)); },
     async delFile(b, f) { if (await inCloud(f)) return void await cloud('del', { id: f.id }); ok(await sb.storage.from(BOX).remove([path(b, f)])); ok(await sb.from('files').delete().eq('business_id', b).eq('id', f.id)); },
-    async fileBlob(b, f) { const r = await sb.storage.from(BOX).download(path(b, f)); return r.error && await inCloud(f) ? cloud('get', { id: f.id }) : ok(r); },
+    async space(b) { return ok(await sb.rpc('my_space', { p_business: b })) || 0; },
+    async fileBlob(b, f) { if (f.up) return cloud('get', { id: f.id }); const r = await sb.storage.from(BOX).download(path(b, f)); return r.error && await inCloud(f) ? cloud('get', { id: f.id }) : ok(r); },
     // ملفات وصلت من اختصار الآيفون وتنتظر اختيار نوعها
     async inbox() { return ok(await sb.from('inbox').select('id,ext,size,at').order('at')); },
     async inboxBlob(x) { return ok(await sb.storage.from('eingang').download(`${user.id}/${x.id}.${x.ext}`)); },
@@ -120,7 +121,7 @@ const Demo = () => {
     async passkeys() { return []; }, async members() { return []; }, async signOut() {},
     async shops() { return db.map(({ id, name, kind, twin, advisor = '' }) => ({ id, name, kind, twin, advisor })); },
     async load(b) { return copy({ raw: S(b).entries, stock: S(b).stock, rules: S(b).rules, extras: S(b).extras, files: S(b).files || [], inv: S(b).inv ||= demoInv(S(b)) }); },
-    async putFile(b, f, blob) { blobs.set(f.id, blob); up(S(b).files ||= [], [f]); }, async setFile(b, f) { up(S(b).files, [f]); }, async delFile(b, f) { S(b).files = S(b).files.filter(x => x.id !== f.id); save(); },
+    async putFile(b, f, blob) { blobs.set(f.id, blob); up(S(b).files ||= [], [f]); }, async space(b) { return S(b).files.reduce((s, f) => s + f.size, 0); }, async setFile(b, f) { up(S(b).files, [f]); }, async delFile(b, f) { S(b).files = S(b).files.filter(x => x.id !== f.id); save(); },
     async inbox() { return []; }, inboxUrl: '',
     async fileBlob(b, f) { return blobs.get(f.id) || (await fetch('rechnung.png')).blob(); }, async setAdvisor(b, v) { S(b).advisor = v; save(); },
     async put(b, e) { const l = S(b).entries, i = l.findIndex(x => x.id === e.id); i < 0 ? l.push(copy(e)) : l[i] = copy(e); save(); },

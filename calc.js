@@ -48,13 +48,14 @@
     if (today && b > today) b = today;
     const r = { sales: 0, goods: 0, costs: 0, profit: 0, est: false, any: false };
     if (b < a) return r;
-    const avg = avgRatio(p);
+    const avg = avgRatio(p), none = !avg && !Object.keys(p.stock).length && !p.entries.some(e => e.kind === 'sale'); // لا مبيعات بعد: المشتريات نفسها هي الكلفة
     for (const ym of months(a, b)) {
       const [ma, mb] = range('month', ym + '-01'), x = a > ma ? a : ma, y = b < mb ? b : mb;
       const s = sum(pick(p, 'sale', x, y), net), c = counted(p, ym), n = dim(ym);
       r.sales += s;
       if (c && x === ma && y === mb) r.goods += c.cost;
       else if (c && c.sales > 0) r.goods += Math.round(s * c.cost / c.sales);
+      else if (none) r.goods += sum(pick(p, 'purchase', x, y), net);
       else { r.goods += Math.round(s * avg); if (s) r.est = true; }
       for (const e of pick(p, 'expense', ma, mb)) {
         if (!e.fixed) { if (e.date >= x && e.date <= y) r.costs += net(e); continue; }
