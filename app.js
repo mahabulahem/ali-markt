@@ -38,10 +38,10 @@ const recall = () => { try { return localStorage.getItem('ali-markt-shop'); } ca
 const blank = (kind = 'sale') => ({ id: '', kind, date: today(), who: '', no: '', cat: '', note: '', fixed: false, monthly: false, card: '', g7: '', g19: '', g0: '', msg: '' });
 const xblank = (dir = 'out') => ({ id: '', dir, date: today(), who: '', cat: '', amount: '', monthly: false });
 const rblank = () => ({ id: '', dir: 'out', who: '', cat: '', g7: '', g19: '', g0: '', day: '1', from: today().slice(0, 7), to: '' });
-let st = { view: 'home', fg: 'all', up: [], upg: 'purchase', twin: false, x: xblank(), rule: rblank(), unit: 'month', at: today(), year: +today().slice(0, 4), q: '', f: 'all', show: 60, draft: blank() };
+let st = { view: 'home', fg: 'all', up: [], upg: 'auto', twin: false, x: xblank(), rule: rblank(), unit: 'month', at: today(), year: +today().slice(0, 4), q: '', f: 'all', show: 60, draft: blank() };
 let photo = '', attach = null, attSrc = null, incoming = [], later = new Set(), keyAt, newKey = '', as = '', adm = null, pay = null, reading = null, toastT, bk = null, depth = 0, shown = 0;
 // VERSION رقم داخلي للمقارنة فقط. ما يراه المستخدم: 1.01 ثم 1.02 وهكذا
-const VERSION = 16, SHOWN = '1.' + String(VERSION - 14).padStart(2, '0');
+const VERSION = 17, SHOWN = '1.' + String(VERSION - 14).padStart(2, '0');
 
 const ICON = {
   home: '<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/>', entries: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>', add: '<path d="M12 5v14M5 12h14"/>',
@@ -114,11 +114,15 @@ ${missing.length ? `<p class="note">${t('لم يُدخل تقرير الصندو
 const row = e => `<li><button class="row" ${e.rule ? `data-rule="${esc(e.rule)}"` : `data-edit="${esc(e.id)}"`}><span><b>${esc(e.kind === 'sale' ? t('مبيعات الصندوق') : e.who || L(e.cat) || KIND[e.kind])}</b><small>${dm(e.date)}${e.kind === 'expense' && e.cat ? t('، ') + esc(L(e.cat)) : ''}${e.rule ? t('، شهري ثابت') : ''}${e.no ? `${t('،')} <bdi>` + esc(e.no) + '</bdi>' : ''}</small></span><span class="amt">${eur(e.kind === 'sale' ? C.gross(e) : -C.gross(e))}<small>${t('ضريبة')} ${eur(C.tax(e))}</small></span></button></li>`;
 
 V.entries = () => {
-  const q = st.q.trim().toLowerCase(), all = P().entries.filter(e => e.date <= today() && (st.f === 'all' || e.kind === st.f) && (!q || [e.who, e.no, L(e.cat), e.note, KIND[e.kind], dfull(e.date), back(C.gross(e))].join(' ').toLowerCase().includes(q))).sort((a, b) => b.date.localeCompare(a.date));
+  const q = st.q.trim().toLowerCase(), [pa, pb] = C.range(st.unit, st.at), all = P().entries.filter(e => e.date <= today() && (q || e.date >= pa && e.date <= pb) && (st.f === 'all' || e.kind === st.f) && (!q || [e.who, e.no, L(e.cat), e.note, KIND[e.kind], dfull(e.date), back(C.gross(e))].join(' ').toLowerCase().includes(q))).sort((a, b) => b.date.localeCompare(a.date));
   let d = '';
-  return `<div class="top"><h1>${t('الحركات')}</h1><p class="soft">${t('عدد الحركات:')} <bdi>${all.length}</bdi></p></div>
-<a class="btn alt tofiles" href="#files">${svg('files')}${t('الملفات والفواتير المحفوظة')}</a>
+  const TN = { sale: t('مجموع المبيعات'), purchase: t('مجموع المشتريات'), expense: t('مجموع المصاريف') }, kinds = st.f === 'all' ? Object.keys(TN) : [st.f];
+  const sums = `<dl class="sums ${kinds.length === 1 ? 'one' : ''}">${kinds.map(k => { const l = all.filter(e => e.kind === k); return `<div data-sum="${k}"><dt>${TN[k]}</dt><dd>${eur(C.sum(l, C.gross))}</dd><small>${t('منها ضريبة')} ${eur(C.sum(l, C.tax))}</small></div>`; }).join('')}</dl>`;
+  return `<div class="top"><h1>${t('الحركات')}</h1>${q ? `<p class="soft">${t('يشمل البحث كل الفترات.')}</p>` : picker()}</div>
 <div class="filters"><input id="q" type="search" placeholder="${t('ابحث باسم المورّد أو الرقم أو المبلغ')}" aria-label="${t('بحث')}" value="${esc(st.q)}"><div class="seg" role="group" aria-label="${t('النوع')}">${[['all', t('الكل')], ...Object.entries(KIND)].map(([k, x]) => `<button data-f="${k}" aria-pressed="${st.f === k}">${x}</button>`).join('')}</div></div>
+${sums}
+<a class="btn alt tofiles" href="#files">${svg('files')}${t('الملفات والفواتير المحفوظة')}</a>
+<p class="soft">${t('عدد الحركات:')} <bdi>${all.length}</bdi></p>
 <ul class="list">${all.slice(0, st.show).map(e => (e.date !== d ? `<li class="day">${dfull(d = e.date)} <bdi>${e.date.slice(0, 4)}</bdi></li>` : '') + row(e)).join('') || `<li class="soft">${t('لا توجد نتائج. جرّب كلمة أخرى.')}</li>`}</ul>
 ${all.length > st.show ? `<div><button class="btn alt" data-more>${t('عرض المزيد')}</button></div>` : ''}`;
 };
@@ -342,24 +346,27 @@ V.files = () => {
   return `<div class="top"><h1>${t('الملفات والفواتير')}</h1>${picker()}</div>
 <section class="send"><div><h2>${t('للمحاسب الضريبي')}</h2><p class="soft">${t('كل ملفات الفترة مفروزة في مجلدات، ومعها جدول Excel بالحركات.')}</p></div><button class="btn tagb" data-send>${t('إرسال للمحاسب الضريبي')}</button></section>
 <div class="two"><section class="fin"><h2>${t('الملفات المحفوظة')} <bdi>(${l.length})</bdi></h2><div class="chips" role="group" aria-label="${t('المجموعة')}">${[['all', t('الكل')], ...Object.entries(FG)].map(([k, x]) => `<button data-fg="${k}" aria-pressed="${st.fg === k}">${x} <bdi>${k === 'all' ? l.length : l.filter(f => f.grp === k).length}</bdi></button>`).join('')}</div>
-${show.map(g => { const x = l.filter(f => f.grp === g); return x.length || st.fg !== 'all' ? `<h3>${FG[g]}</h3><ul class="list">${x.map(fileRow).join('') || `<li class="soft">${g === 'doc' ? t('لا توجد مستندات بعد.') : t('لا توجد ملفات في هذه المجموعة ضمن هذه الفترة.')}</li>`}</ul>` : ''; }).join('') || `<p class="soft" style="margin-top:14px">${t('لا توجد ملفات في هذه الفترة. ارفع أول ملف، أو أرفقه عند إدخال الحركة.')}</p>`}</section>
+${show.map(g => { const x = l.filter(f => f.grp === g); return x.length || st.fg !== 'all' ? `<h3 class="sumh"><span>${FG[g]} <bdi>(${x.length})</bdi></span>${g === 'doc' ? '' : `<span>${t('المجموع')} ${eur(C.sum(x, f => f.amount))}</span>`}</h3><ul class="list">${x.map(fileRow).join('') || `<li class="soft">${g === 'doc' ? t('لا توجد مستندات بعد.') : t('لا توجد ملفات في هذه المجموعة ضمن هذه الفترة.')}</li>`}</ul>` : ''; }).join('') || `<p class="soft" style="margin-top:14px">${t('لا توجد ملفات في هذه الفترة. ارفع أول ملف، أو أرفقه عند إدخال الحركة.')}</p>`}</section>
 <section class="drop" id="drop"><h2 style="margin:0">${t('رفع ملفات')}</h2><p class="soft">${t('اختر المجموعة أولاً. يقرأ البرنامج كل ملف على جهازك ويقترح له اسماً، وتراجعه أنت قبل الحفظ.')}</p>
-<div class="chips col" role="group" aria-label="${t('المجموعة')}">${Object.entries(FG).map(([k, x]) => `<button data-upg="${k}" aria-pressed="${st.upg === k}">${x}</button>`).join('')}</div>${st.upg === 'doc' ? `<p class="small soft">${t('للعقود والكهرباء والتأمين وكل ما ليس فاتورة. تظهر هنا دائماً مهما كانت الفترة، ولا تُرسل للمحاسب الضريبي.')}</p>` : ''}
+<div class="chips col" role="group" aria-label="${t('المجموعة')}">${[['auto', t('رفع كامل')], ...Object.entries(FG)].map(([k, x]) => `<button data-upg="${k}" aria-pressed="${st.upg === k}">${x}</button>`).join('')}</div>${st.upg === 'auto' ? `<p class="small soft">${t('كل الملفات معاً. يقرأ البرنامج كل ملف ويقترح مجموعته، وتصححها أنت إن لزم.')}</p>` : st.upg === 'doc' ? `<p class="small soft">${t('للعقود والكهرباء والتأمين وكل ما ليس فاتورة. تظهر هنا دائماً مهما كانت الفترة، ولا تُرسل للمحاسب الضريبي.')}</p>` : ''}
 <div class="acts"><label class="btn" for="ups" tabindex="0" role="button">${t('اختيار ملفات')}</label><input id="ups" type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf,.pdf,.xml"></div>
-${st.up.map(x => `<div class="up"><div class="uph"><b dir="auto">${esc(x.file.name)}</b><button class="btn alt" data-updrop="${x.id}">${t('إزالة')}</button></div>${x.wait ? `<p class="soft">${t('جارٍ قراءة الفاتورة…')}</p><div class="skel"></div>` : `${fFields(x, k => `data-up="${x.id}:${k}" id="u-${x.id}-${k}"`)}<p class="small nm"><span class="soft">${t('الاسم عند الحفظ:')}</span><br><span id="un-${x.id}">${upName(x)}</span></p>`}</div>`).join('')}
+${st.up.map(x => `<div class="up"><div class="uph"><b dir="auto">${esc(x.file.name)}</b><button class="btn alt" data-updrop="${x.id}">${t('إزالة')}</button></div>${x.wait ? `<p class="soft">${t('جارٍ قراءة الفاتورة…')}</p><div class="skel"></div>` : `<label>${t('المجموعة')}<select data-upgrp="${x.id}">${Object.entries(FG).map(([k, n]) => `<option value="${k}" ${k === x.grp ? 'selected' : ''}>${n}</option>`).join('')}</select></label>${fFields(x, k => `data-up="${x.id}:${k}" id="u-${x.id}-${k}"`)}<p class="small nm"><span class="soft">${t('الاسم عند الحفظ:')}</span><br><span id="un-${x.id}">${upName(x)}</span></p>`}</div>`).join('')}
 ${st.up.length ? `<button class="btn" data-upsave ${st.up.some(x => x.wait) ? 'disabled' : ''}>${t('حفظ الملفات')} <bdi>(${st.up.length})</bdi></button>` : ''}
-<p class="small soft">${t('الرفع هنا يحفظ الملف فقط. لتُحسب الفاتورة في الأرباح والضريبة أدخلها من صفحة الإدخال، ويُحفظ ملفها هنا تلقائياً.')}</p>${Store.access.archive ? `<p class="small soft">${t('تُنقل ملفات الأشهر المنتهية إلى أرشيف مدير البرنامج في OneDrive، وتبقى متاحة لك هنا كالمعتاد.')}</p>` : ''}</section></div>`;
+<p class="small soft">${t('الرفع هنا يحفظ الملف فقط. لتُحسب الفاتورة في الأرباح والضريبة أدخلها من صفحة الإدخال، ويُحفظ ملفها هنا تلقائياً.')}</p>${Store.access.archive ? `<p class="small soft">${t('تُرفع ملفات الأشهر المنتهية إلى أرشيف السيرفر، وتبقى متاحة لك هنا كالمعتاد.')}</p>` : ''}</section></div>`;
 };
 // إعادة الرسم مع بقاء المؤشر في مكانه
 function redraw() { const a = document.activeElement, id = a?.id, at = a?.type === 'date' ? null : a?.selectionStart; render(); if (id && $(id)) { $(id).focus(); if (at != null) try { $(id).setSelectionRange(at, at); } catch {} } }
+// الرفع الكامل: المجموعة تُقترح من سجل المورّد أولاً، ثم من كلمات الملف نفسه
+const sort = (x, r) => r.kind === 'sale' ? 'sale' : P().entries.filter(e => e.kind !== 'sale' && e.who && e.who === r.who).pop()?.kind || r.kind || (r.total || r.g[7] + r.g[19] + r.g[0] ? 'purchase' : 'doc');
 let qBusy = false;
 async function queue(files, src) {
   const good = files.filter(f => extOf(f) && f.size <= 40 * 1048576); if (good.length < files.length) toast(t('بعض الملفات غير مدعومة. استخدم صورة أو PDF أو XML، حتى 20 ميغابايت.'));
   st.up.push(...good.map(file => ({ id: uid(), file, ext: extOf(file), grp: st.upg, date: today(), who: '', no: '', cat: '', amount: '', wait: true, src }))); render();
   if (qBusy) return; qBusy = true; const shop = cur?.id;
   for (let x; cur?.id === shop && (x = st.up.find(u => u.wait));) {
+    const auto = x.grp === 'auto';
     const doc = x.grp === 'doc'; if (doc) Object.assign(x, { no: x.file.name.replace(/\.\w+$/, '').slice(0, 100), who: '', cat: '', amount: '' });
-    else try { const r = await Reader.read(x.file); if (x.grp === 'doc') continue; Object.assign(x, { date: r.date && r.date <= today() ? r.date : x.date, who: x.grp === 'sale' ? '' : r.who, no: r.no, amount: back(r.total || r.g[7] + r.g[19] + r.g[0]) }); if (x.grp === 'expense') x.cat = P().entries.filter(e => e.who === x.who && e.cat).pop()?.cat || ''; } catch (e) { console.warn(e); }
+    else try { const r = await Reader.read(x.file); if (x.grp === 'doc') continue; if (auto) x.grp = sort(x, r); Object.assign(x, { date: r.date && r.date <= today() ? r.date : x.date, who: x.grp === 'sale' ? '' : r.who, no: r.no, amount: back(r.total || r.g[7] + r.g[19] + r.g[0]) }); if (x.grp === 'doc') Object.assign(x, { no: x.file.name.replace(/\.\w+$/, '').slice(0, 100), amount: '' }); if (x.grp === 'expense') x.cat = P().entries.filter(e => e.who === x.who && e.cat).pop()?.cat || r.cat || ''; } catch (e) { console.warn(e); if (auto) x.grp = 'purchase'; }
     x.wait = false; if (st.view === 'files' && cur?.id === shop) redraw();
   }
   qBusy = false; if (st.up.some(u => u.wait)) queue([]);
@@ -429,7 +436,7 @@ const subLine = a => !a.plan ? t('الاشتراك غير مفعّل') : a.plan 
 const daysLeft = a => Math.round((C.day(a.until) - C.day(today())) / 864e5);
 function notice() {
   if (Store.demo) return ''; const a = Store.access;
-  const bad = st.view !== 's-accounts' && Store.access.admin && (Store.access.cloud_error ? t('توقف نقل الملفات إلى OneDrive.') : Store.access.full ? t('امتلأ أكثر من 70% من مساحة الملفات.') : '');
+  const bad = st.view !== 's-accounts' && Store.access.admin && (Store.access.cloud_error ? t('توقف رفع الملفات إلى السيرفر.') : Store.access.full ? t('امتلأ أكثر من 70% من مساحة الملفات.') : '');
   if (bad && !as) return `<div class="bar2 stop"><span>${bad}</span><a class="btn alt" href="#s-accounts">${t('التفاصيل')}</a></div>`;
   if (Store.admin) return as ? `<div class="bar2"><span>${t('أنت داخل حساب')} <bdi>${esc(as)}</bdi></span><button class="btn alt" data-leaveas>${t('العودة إلى الحسابات')}</button></div>` : '';
   if (st.view === 's-sub' || a.active && (!a.until || daysLeft(a) > 3)) return '';
@@ -445,27 +452,27 @@ V['s-accounts'] = () => Store.demo || !Store.admin ? V.business() : `${head(t('�
 <section class="fin"><h2>${t('رابط الدفع')}</h2><p class="soft" style="margin-bottom:14px">${t('يظهر للمستخدمين في صفحة اشتراكهم. اتركه فارغاً لإخفائه.')}</p><form id="payform" novalidate><label for="plink">PayPal<input id="plink" type="url" dir="ltr" autocomplete="off" maxlength="300" placeholder="https://www.paypal.com/…" value="${esc(pay || '')}"></label><div><button class="btn">${t('حفظ')}</button></div></form></section>
 <section class="fin"><h2>${t('مساحة الملفات')}</h2>${adm ? `<p>${size(adm.bytes)} ${t('من أصل')} <bdi>1 GB</bdi></p><div class="meter"><i style="width:${Math.min(100, adm.bytes / 1073741824 * 100).toFixed(1)}%"></i></div><p class="small soft" style="margin-top:8px">${t('لكل الحسابات معاً، وبحد أقصى 400 MB لكل مشروع.')}</p>` : '<div class="skel"></div>'}</section>
 ${cloudBox()}</div></div>`;
-// نقل ملفات الأشهر المنتهية إلى OneDrive الخاص بالمدير
+// رفع ملفات الأشهر المنتهية إلى الأرشيف (الاسم المعروض للجميع: السيرفر)
 let cl, clCode = 0;
-const CLE = { link: t('انتهت صلاحية الربط مع مايكروسوفت. اربط OneDrive من جديد.'), full: t('مساحة OneDrive ممتلئة.'), check: t('لم تتطابق إحدى النسخ مع الأصل، فبقي الأصل في مكانه.'), client: t('رقم التطبيق غير صحيح، أو أن التطبيق لا يقبل الحسابات الشخصية.'), public: t('لم تقبل مايكروسوفت الربط. فعّل خيار Allow public client flows في صفحة التطبيق ثم أعد المحاولة.'), expired: t('انتهت مدة الرمز. ابدأ الربط من جديد.'), busy: t('النقل يعمل الآن. حاول بعد ثلاث دقائق.'), gone: t('الملف غير موجود في مجلد OneDrive.'), off: t('الأرشيف غير مربوط الآن. تواصل مع المدير.'), ms: t('لم تستجب مايكروسوفت. حاول لاحقاً.') };
+const CLE = { link: t('انتهت صلاحية ربط السيرفر. اربطه من جديد.'), full: t('مساحة السيرفر ممتلئة.'), check: t('لم تتطابق إحدى النسخ مع الأصل، فبقي الأصل في مكانه.'), client: t('رقم التطبيق غير صحيح، أو أن التطبيق لا يقبل الحسابات الشخصية.'), public: t('لم تقبل مايكروسوفت الربط. فعّل خيار Allow public client flows في صفحة التطبيق ثم أعد المحاولة.'), expired: t('انتهت مدة الرمز. ابدأ الربط من جديد.'), busy: t('الرفع يعمل الآن. حاول بعد ثلاث دقائق.'), gone: t('الملف غير موجود على السيرفر.'), off: t('الأرشيف غير مربوط الآن. تواصل مع المدير.'), ms: t('لم يستجب السيرفر. حاول لاحقاً.') };
 function cloudBox() {
-  const h = x => `<section class="fin" id="cloud"><h2>${t('نقل الملفات إلى OneDrive')}</h2>${x}</section>`; if (cl === undefined) return h('<div class="skel"></div>'); if (!cl) return h(`<p class="red">${t('تعذّر التحميل')}</p>`);
+  const h = x => `<section class="fin" id="cloud"><h2>${t('رفع الملفات إلى السيرفر')}</h2>${x}</section>`; if (cl === undefined) return h('<div class="skel"></div>'); if (!cl) return h(`<p class="red">${t('تعذّر التحميل')}</p>`);
   const e = cl.error ? `<p class="note" style="margin-bottom:14px">${CLE[cl.error] || CLE.ms}</p>` : '';
-  return h(e + (cl.linked ? `<p class="soft" style="margin-bottom:12px">${t('تُنقل ملفات كل شهر بعد انتهائه تلقائياً. لا يُحذف أي ملف من المساحة المؤقتة قبل التأكد من وصوله كاملاً.')}</p><dl class="kv"><div><dt>${t('نُقل حتى الآن')}</dt><dd><bdi>${cl.done}</bdi> (${size(cl.bytes)})</dd></div><div><dt>${t('ينتظر النقل')}</dt><dd><bdi>${cl.due}</bdi></dd></div>${cl.run ? `<div><dt>${t('آخر محاولة')}</dt><dd>${stamp(cl.run)}</dd></div>` : ''}</dl><div class="acts" style="margin-top:14px"><button class="btn" data-clrun>${t('نقل الآن')}</button>${cl.url ? `<a class="btn alt" href="${esc(cl.url)}" target="_blank" rel="noopener noreferrer">${t('فتح المجلد')}</a>` : ''}<button class="btn no" data-cloff>${t('فصل')}</button></div><p class="small soft" style="margin-top:12px">${t('لا تحذف الملفات من المجلد ولا تنقلها منه، وإلا لن تُفتح من البرنامج.')}</p>` : '')
-    + (!cl.linked || cl.error === 'link' ? `<form id="clform" novalidate style="margin-top:12px"><p class="soft">${t('يصل البرنامج إلى مجلده الخاص فقط، ولا يرى بقية ملفاتك.')}</p><label for="clid">${t('رقم التطبيق')}<small class="soft">Application (client) ID</small><input id="clid" dir="ltr" autocomplete="off" spellcheck="false" maxlength="36" placeholder="00000000-0000-0000-0000-000000000000" value="${esc(cl.client || '')}"></label><div><button class="btn">${t('ربط OneDrive')}</button></div></form>` : ''));
+  return h(e + (cl.linked ? `<p class="soft" style="margin-bottom:12px">${t('تُرفع ملفات كل شهر بعد انتهائه تلقائياً. لا يُحذف أي ملف من المساحة المؤقتة قبل التأكد من وصوله كاملاً.')}</p><dl class="kv"><div><dt>${t('رُفع حتى الآن')}</dt><dd><bdi>${cl.done}</bdi> (${size(cl.bytes)})</dd></div><div><dt>${t('ينتظر الرفع')}</dt><dd><bdi>${cl.due}</bdi></dd></div>${cl.run ? `<div><dt>${t('آخر محاولة')}</dt><dd>${stamp(cl.run)}</dd></div>` : ''}</dl><div class="acts" style="margin-top:14px"><button class="btn" data-clrun>${t('الرفع الآن')}</button>${cl.url ? `<a class="btn alt" href="${esc(cl.url)}" target="_blank" rel="noopener noreferrer">${t('فتح المجلد')}</a>` : ''}<button class="btn no" data-cloff>${t('فصل')}</button></div><p class="small soft" style="margin-top:12px">${t('لا تحذف الملفات من المجلد ولا تنقلها منه، وإلا لن تُفتح من البرنامج.')}</p>` : '')
+    + (!cl.linked || cl.error === 'link' ? `<form id="clform" novalidate style="margin-top:12px"><p class="soft">${t('يصل البرنامج إلى مجلده الخاص فقط، ولا يرى بقية ملفاتك.')}</p><label for="clid">${t('رقم التطبيق')}<small class="soft">Application (client) ID</small><input id="clid" dir="ltr" autocomplete="off" spellcheck="false" maxlength="36" placeholder="00000000-0000-0000-0000-000000000000" value="${esc(cl.client || '')}"></label><div><button class="btn">${t('ربط السيرفر')}</button></div></form>` : ''));
 }
 async function linkCloud() {
   const client = $('clid').value.trim(); if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(client)) { $('clid').focus(); return toast(CLE.client); }
   let x; await act(async () => { x = await Store.cloud('link', { client }); }); if (!x) return; const me = ++clCode;
-  $('dlg').innerHTML = `<h2>${t('ربط OneDrive')}</h2><ol class="steps"><li>${t('انسخ هذا الرمز.')}<br><code class="key" id="clcode">${esc(x.code)}</code></li><li>${t('افتح صفحة مايكروسوفت، والصق الرمز، وادخل بحسابك ووافق.')}</li><li>${t('ارجع إلى هنا. يكتمل الربط وحده.')}</li></ol><p class="soft" id="clst" role="status">${t('بانتظار موافقتك…')}</p><div class="acts"><button class="btn" data-clcopy>${t('نسخ الرمز')}</button><a class="btn alt" href="${/^https:\/\/[a-z.]*microsoft\.com\//.test(x.url) ? esc(x.url) : 'https://www.microsoft.com/link'}" target="_blank" rel="noopener noreferrer">${t('فتح صفحة مايكروسوفت')}</a><button class="btn alt" data-close>${t('إلغاء')}</button></div>`; $('dlg').showModal();
+  $('dlg').innerHTML = `<h2>${t('ربط السيرفر')}</h2><ol class="steps"><li>${t('انسخ هذا الرمز.')}<br><code class="key" id="clcode">${esc(x.code)}</code></li><li>${t('افتح صفحة مايكروسوفت، والصق الرمز، وادخل بحسابك ووافق.')}</li><li>${t('ارجع إلى هنا. يكتمل الربط وحده.')}</li></ol><p class="soft" id="clst" role="status">${t('بانتظار موافقتك…')}</p><div class="acts"><button class="btn" data-clcopy>${t('نسخ الرمز')}</button><a class="btn alt" href="${/^https:\/\/[a-z.]*microsoft\.com\//.test(x.url) ? esc(x.url) : 'https://www.microsoft.com/link'}" target="_blank" rel="noopener noreferrer">${t('فتح صفحة مايكروسوفت')}</a><button class="btn alt" data-close>${t('إلغاء')}</button></div>`; $('dlg').showModal();
   while (me === clCode && $('clst') && $('dlg').open) {
     await new Promise(ok => setTimeout(ok, x.wait * 1000)); if (me !== clCode || !$('clst') || !$('dlg').open) return;
-    try { const r = await Store.cloud('poll'); if (r.wait) continue; cl = r; Store.access.cloud_error = null; Store.access.archive = true; $('dlg').close(); render(); toast(t('تم ربط OneDrive'), null, OK); return runCloud(); }
+    try { const r = await Store.cloud('poll'); if (r.wait) continue; cl = r; Store.access.cloud_error = null; Store.access.archive = true; $('dlg').close(); render(); toast(t('تم ربط السيرفر'), null, OK); return runCloud(); }
     catch (e) { if (/^cloud-/.test(e.code || '')) { if ($('clst')) $('clst').innerHTML = `<span class="red">${why(e)}</span>`; return; } }
   }
 }
 async function runCloud() {
-  let n = 0, r; await act(async () => { do { r = await Store.cloud('run'); n += r.moved; } while (r.moved && r.due && !r.error); cl = await Store.cloud('state'); Store.access.cloud_error = cl.error; }, () => { if (st.view === 's-accounts') render(); toast(r.error ? CLE[r.error] || CLE.ms : n ? `${t('تم نقل الملفات. العدد:')} ${n}` : t('لا توجد ملفات تنتظر النقل.'), null, r.error ? null : OK); });
+  let n = 0, r; await act(async () => { do { r = await Store.cloud('run'); n += r.moved; } while (r.moved && r.due && !r.error); cl = await Store.cloud('state'); Store.access.cloud_error = cl.error; }, () => { if (st.view === 's-accounts') render(); toast(r.error ? CLE[r.error] || CLE.ms : n ? `${t('تم رفع الملفات. العدد:')} ${n}` : t('لا توجد ملفات تنتظر الرفع.'), null, r.error ? null : OK); });
 }
 async function loadAdm() {
   if (Store.demo) return; const v = st.view;
@@ -530,7 +537,7 @@ V['s-share'] = () => {
 function fileClick(el, s) {
   if (s.file) { const f = P().files.find(x => x.id === s.file); if (f) showFile(f); }
   else if (s.fg) { st.fg = s.fg; render(); }
-  else if (s.upg) { st.upg = s.upg; st.up.forEach(x => { if ((x.grp === 'doc') !== (s.upg === 'doc')) x.wait = true; x.grp = s.upg; }); render(); if (!qBusy && st.up.some(x => x.wait)) queue([]); }
+  else if (s.upg) { st.upg = s.upg; render(); }
   else if (s.updrop) { st.up = st.up.filter(x => x.id !== s.updrop); render(); }
   else if ('upsave' in s) saveUps();
   else if ('unattach' in s) { clearPhoto(); render(); }
@@ -538,7 +545,7 @@ function fileClick(el, s) {
   else if ('fdel' in s) { const p = P(), f = openF; ask(t('حذف هذا الملف؟'), `<bdi dir="ltr">${esc(fname(f))}</bdi><br>${t('يُحذف الملف نهائياً، وتبقى الحركة كما هي. يُلزم القانون بحفظ الفواتير سنوات عدة، فتأكد أن الأصل عندك.')}`, t('حذف نهائي'), () => act(() => delFile(p, f), () => { render(); toast(t('تم حذف الملف'), null, OK); }), true); }
   else if ('clrun' in s) runCloud();
   else if ('clcopy' in s) navigator.clipboard.writeText($('clcode').textContent).then(() => toast(t('تم نسخ الرمز'), null, OK), () => toast(t('تعذّر النسخ. حدّد الرمز وانسخه يدوياً.')));
-  else if ('cloff' in s) ask(t('فصل OneDrive؟'), t('تبقى الملفات المنقولة في مجلدك، لكنها لا تُفتح من البرنامج حتى تعيد الربط بالحساب نفسه.'), t('فصل'), () => act(async () => { cl = await Store.cloud('unlink'); }, () => { render(); toast(t('تم الفصل'), null, OK); }), true);
+  else if ('cloff' in s) ask(t('فصل السيرفر؟'), t('تبقى الملفات المرفوعة في مجلدها، لكنها لا تُفتح من البرنامج حتى تعيد الربط بالحساب نفسه.'), t('فصل'), () => act(async () => { cl = await Store.cloud('unlink'); }, () => { render(); toast(t('تم الفصل'), null, OK); }), true);
   else if ('send' in s) askSend();
   else if ('share' in s) share();
   else if ('zipdown' in s) { download(ready.file.name, ready.file, 'application/zip'); toast(t('تم تنزيل الملف'), null, OK); }
@@ -785,6 +792,7 @@ document.addEventListener('input', ev => {
   if (i.id === 'q') { st.q = i.value; st.show = 60; const at = i.selectionStart; render(); const q = $('q'); q.focus(); q.setSelectionRange(at, at); }
   else if (i.form?.id === 'rform') { const k = i.id.replace(/^r/, ''); if (k in st.rule) st.rule[k] = i.value; }
   else if (i.form?.id === 'xform') { const k = i.id.slice(1); if (k in st.x) st.x[k] = i.type === 'checkbox' ? i.checked : i.value; }
+  else if (i.dataset.upgrp) { const x = st.up.find(u => u.id === i.dataset.upgrp); if (x) { if ((x.grp === 'doc') !== (i.value === 'doc')) x.wait = true; x.grp = i.value; render(); if (x.wait && !qBusy) queue([]); } }
   else if (i.dataset.up) { const [id, k] = i.dataset.up.split(':'), x = st.up.find(u => u.id === id); if (x) { x[k] = i.value; const n = $('un-' + id); if (n) n.innerHTML = upName(x); } }
   else if (i.form?.id === 'form' && i.id in st.draft) { st.draft[i.id] = i.type === 'checkbox' ? i.checked : i.value; sumup(); }
 });

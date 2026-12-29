@@ -14,6 +14,8 @@
     return y + '-' + m.padStart(2, '0') + '-' + d.padStart(2, '0');
   };
 
+  // كلمات واضحة فقط. ما لا يُعرف يُقترح كفاتورة شراء ويراجعه المستخدم
+  const COST = /*raw*/ [['كهرباء وماء', /stadtwerke|strom(rechnung|lieferung|verbrauch)|\bkwh\b|vattenfall|abwasser|trinkwasser|gasrechnung/i], ['هاتف وإنترنت', /telekom|vodafone|telef[oó]nica|\b1&1\b|mobilfunk|internetanschluss|festnetz/i], ['تأمين', /versicherungsbeitrag|versicherungs(-| )?ag|beitragsrechnung|haftpflicht/i], ['محاسب ضريبي', /steuerberat/i], ['إيجار', /\b(kalt|warm)?miete\b|nebenkostenabrechnung|pachtzins/i], ['سيارة ونقل', /tankstelle|\bsuper e(5|10)\b|\bdiesel\b/i], ['صيانة وتنظيف', /reparatur|wartung|gebäudereinigung|schornsteinfeger/i], ['إعلانات', /werbeanzeige|google ads|meta platforms|druckerei/i], ['أكياس وتغليف', /tragetaschen|verpackungsmaterial|knotenbeutel/i]];
   function parseText(text) {
     const lines = text.split(/\n/).map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
     const r = { who: '', no: '', date: '', g: { 7: 0, 19: 0, 0: 0 }, total: 0, sure: false };
@@ -66,6 +68,11 @@
       else if (r.total - s > 5) r.g[0] = r.total - s; // جزء بلا ضريبة
       r.sure = s > 0 && r.total - s >= -5 && r.g[0] === 0;
     }
+    // نوع الملف، للرفع الكامل
+    const has = re => lines.some(l => re.test(l));
+    if (has(/\bz[- ]?(bon|bericht|abschlag|abschluss)|kassenbericht|tagesabschluss|tagesbericht|finanzbericht/i)) r.kind = 'sale';
+    else if (has(/mietvertrag|arbeitsvertrag|versicherungsschein|vertragsbestätigung|kündigung|bescheid\b|vollmacht/i) && !has(/rechnungs?[- ]?(nummer|nr)|rechnungsbetrag/i)) r.kind = 'doc';
+    else for (const [c, re] of COST) if (has(re)) { r.kind = 'expense'; r.cat = c; break; }
     return r;
   }
 
