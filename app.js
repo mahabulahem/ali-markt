@@ -41,11 +41,12 @@ const rblank = () => ({ id: '', dir: 'out', who: '', cat: '', g7: '', g19: '', g
 let st = { view: 'home', fg: 'all', up: [], upg: 'auto', twin: false, x: xblank(), rule: rblank(), unit: 'month', at: today(), year: +today().slice(0, 4), q: '', f: 'all', show: 60, draft: blank() };
 let photo = '', attach = null, attSrc = null, incoming = [], later = new Set(), keyAt, newKey = '', as = '', adm = null, pay = null, reading = null, toastT, bk = null, depth = 0, shown = 0;
 // VERSION رقم داخلي للمقارنة فقط. ما يراه المستخدم: 1.01 ثم 1.02 وهكذا
-const VERSION = 18, SHOWN = '1.' + String(VERSION - 14).padStart(2, '0');
+const VERSION = 19, SHOWN = '1.' + String(VERSION - 14).padStart(2, '0');
 
 const ICON = {
   home: '<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/>', entries: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>', add: '<path d="M12 5v14M5 12h14"/>',
   profit: '<path d="M4 20h16M7 16v-5M12 16V5M17 16v-8"/>', tax: '<path d="M6 18L18 6"/><circle cx="7.5" cy="7.5" r="2.5"/><circle cx="16.5" cy="16.5" r="2.5"/>', fixed: '<path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2"/><path d="M20 4v5h-5M4 20v-5h5"/>', business: '<circle cx="12" cy="12" r="3.2"/><path d="M12 3.5v2.6M12 17.9v2.6M3.5 12h2.6M17.9 12h2.6M6 6l1.8 1.8M16.2 16.2L18 18M6 18l1.8-1.8M16.2 7.8L18 6"/>',
+  invoices: '<path d="M6 3h8.500L19 7.500V21H6z"/><path d="M14 3v5h5M9 12.500h6.500M9 16.500h4"/>',
   back: '<path d="M9 5l7 7-7 7"/>', refresh: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3L20 9.2"/><path d="M20 4.2v5h-5"/>',
   projects: '<path d="M4 9l2-5h12l2 5M5 9v11h14V9M4 9h16"/>', twin: '<rect x="4" y="4" width="11" height="11" rx="1.5"/><path d="M9 18.5V20h11V9h-1.5"/>', data: '<path d="M4 7c0-2 3.6-3 8-3s8 1 8 3-3.6 3-8 3-8-1-8-3z"/><path d="M4 7v10c0 2 3.6 3 8 3s8-1 8-3V7M4 12c0 2 3.6 3 8 3s8-1 8-3"/>',
   files: '<path d="M3.500 7.500V18a1.500 1.500 0 0 0 1.500 1.500h14a1.500 1.500 0 0 0 1.500-1.500V9a1.500 1.500 0 0 0-1.500-1.500h-7L10 5H5a1.500 1.500 0 0 0-1.500 1.500z"/><path d="M8 12h8M8 15.500h5"/>', card: '<rect x="3.500" y="6" width="17" height="12.500" rx="1.500"/><path d="M3.500 10h17M7 15h4"/>',
@@ -53,7 +54,7 @@ const ICON = {
   look: '<path d="M12 4a8 8 0 1 0 0 16c1.6 0 2-1 1.6-2.2-.5-1.5.4-2.8 2-2.8H18c1.300 0 2-1 2-2.500C20 7.500 16.400 4 12 4z"/><circle cx="8" cy="11" r=".6"/><circle cx="11" cy="8" r=".6"/><circle cx="15" cy="8.500" r=".6"/>', lock: '<rect x="5" y="11" width="14" height="9" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   users: '<circle cx="9" cy="8.500" r="3.500"/><path d="M3 20c0-3.500 2.700-5.500 6-5.500s6 2 6 5.500M16 5.300a3.500 3.500 0 0 1 0 6.400M18 14.900c1.900.8 3 2.600 3 5.100"/>', about: '<circle cx="12" cy="12" r="8.500"/><path d="M12 11v5.500M12 7.500v.1"/>'
 };
-const NAV = [['home', t('الرئيسية')], ['entries', t('الحركات')], ['add', t('إدخال')], ['profit', t('الأرباح')], ['tax', t('الضريبة')], ['files', t('الملفات')], ['fixed', t('المبالغ الثابتة')], ['business', t('الإعدادات')]];
+const NAV = [['home', t('الرئيسية')], ['entries', t('الحركات')], ['add', t('إدخال')], ['profit', t('الأرباح')], ['tax', t('الضريبة')], ['invoices', t('فواتير البيع')], ['files', t('الملفات')], ['fixed', t('المبالغ الثابتة')], ['business', t('الإعدادات')]];
 const svg = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
 const WORD = /*raw*/ '<svg class="wm" aria-hidden="true" viewBox="-7.0 -70.0 416.0 104.0"><g transform="translate(-26 0)"><g fill="none" stroke="currentColor" stroke-width="16"><g transform="translate(164 -145) rotate(90)"><path d="M128 0V-25a17 17 0 0 1 34 0V0"/></g></g></g><g transform="translate(-31 0)"><g fill="none" stroke="currentColor" stroke-width="16"><path d="M92 -25V4a22 22 0 0 1 -22 22H54a22 22 0 0 1 -22 -22V-12"/><circle cx="75" cy="-25" r="17"/><circle cx="135" cy="-25" r="17"/><path d="M152 -25V9a17 17 0 0 1 -17 17H115"/></g><circle cx="65" cy="-62" r="7.5" fill="currentColor"/><circle cx="85" cy="-62" r="7.5" fill="currentColor"/></g><g fill="none" stroke="currentColor" stroke-width="16"><path d="M268.500 -25V-3.500a34 34 0 0 1 -68 0V-25" stroke-width="8"/><path d="M267 -8H384a17 17 0 0 0 0 -34H350a17 17 0 0 0 -17 17V-8M304 -8V-34"/></g><circle class="c" cx="234.5" cy="-37" r="9" fill="none" stroke="currentColor" stroke-width="5.500"/><path d="M218.5 -37.0L215.5 -37.0" fill="none" stroke="currentColor" stroke-width="5.500"/><path d="M220.6 -45.0L216.7 -47.3" fill="none" stroke="currentColor" stroke-width="5.500"/><path d="M226.5 -50.9L223.4 -56.2" fill="none" stroke="currentColor" stroke-width="5.500"/><path d="M234.5 -53.0L234.5 -60.8" fill="none" stroke="currentColor" stroke-width="5.500"/><path d="M242.5 -50.9L247.2 -59.0" fill="none" stroke="currentColor" stroke-width="5.500"/><path d="M248.4 -45.0L257.9 -50.5" fill="none" stroke="currentColor" stroke-width="5.500"/><path d="M250.5 -37.0L263.1 -37.0" fill="none" stroke="currentColor" stroke-width="5.500"/></svg>';
 const WL = '<svg class="lt" aria-hidden="true" viewBox="0 -70 421 109"><g fill="none" stroke="currentColor" stroke-width="16"><path d="M44 -62H21.500a13.500 13.500 0 0 0 0 27H28.500a13.500 13.500 0 0 1 0 27H4"/><path d="M68 -50V-25a17 17 0 0 0 34 0V-50"/><path d="M128 0V-25a17 17 0 0 1 34 0V0"/><path d="M188 0V-62H205a27 27 0 0 1 0 54H188"/><g stroke-width="8"><circle cx="273" cy="-25" r="21"/><circle cx="331" cy="-25" r="21"/></g><path d="M374 -70V0M374 -35H396a17 17 0 0 0 17 -17V-70M396 -35a17 17 0 0 1 17 17V0"/></g><path class="sm" d="M267.7 22Q302 46 336.3 22" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round"/><path d="M261.2 -53.1L258.3 -60.0" fill="none" stroke="currentColor" stroke-width="5.500"/><path d="M273.0 -55.5L273.0 -63.0" fill="none" stroke="currentColor" stroke-width="5.500"/><path d="M284.8 -53.1L287.7 -60.0" fill="none" stroke="currentColor" stroke-width="5.500"/><path d="M319.2 -53.1L316.3 -60.0" fill="none" stroke="currentColor" stroke-width="5.500"/><path d="M331.0 -55.5L331.0 -63.0" fill="none" stroke="currentColor" stroke-width="5.500"/><path d="M342.8 -53.1L345.7 -60.0" fill="none" stroke="currentColor" stroke-width="5.500"/></svg>';
@@ -67,7 +68,7 @@ function chrome() {
   $('gear').toggleAttribute('aria-current', st.view === 'business' || isSet());
   $('nav').setAttribute('aria-label', t('القائمة'));
   document.body.classList.toggle('twin', st.twin);
-  $('nav').innerHTML = NAV.filter(([v]) => !st.twin || v !== 'tax' && v !== 'files').map(([v, x]) => `<a href="#${v}" class="${v === 'add' ? 'add' : v === 'business' || v === 'files' || v === 'fixed' && !st.twin ? 'biz' : ''}" ${st.view === v || v === 'business' && isSet() ? 'aria-current="page"' : ''}>${svg(v)}${x}</a>`).join('');
+  $('nav').innerHTML = NAV.filter(([v]) => !st.twin || !/^(tax|files|invoices)$/.test(v)).map(([v, x]) => `<a href="#${v}" class="${v === 'add' ? 'add' : v === 'business' || v === 'files' || v === 'invoices' || v === 'fixed' && !st.twin ? 'biz' : ''}" ${st.view === v || v === 'business' && isSet() || v === 'invoices' && st.view.startsWith('inv-') ? 'aria-current="page"' : ''}>${svg(v)}${x}</a>`).join('');
 }
 const UN = { day: t('يوم'), month: t('شهر'), quarter: t('ربع'), year: t('سنة') };
 function perName(u, d) {
@@ -111,7 +112,7 @@ ${missing.length ? `<p class="note">${t('لم يُدخل تقرير الصندو
 <section class="fin"><h2>${t('آخر الحركات')}</h2>${last.length ? `<ul class="list">${last.map(row).join('')}</ul>` : `<p class="soft">${t('لا توجد حركات بعد. ابدأ بإدخال تقرير الصندوق لهذا اليوم.')}</p>`}</section></div>
 <section><h2>${t('الربح والخسارة، حسب الأشهر')}</h2>${bars(chart, ym)}<p class="small soft" style="margin-top:8px">${t('الأرقام تحت الأعمدة هي أرقام الأشهر. اضغط على شهر لعرضه.')}</p></section>`;
 };
-const row = e => `<li><button class="row" ${e.rule ? `data-rule="${esc(e.rule)}"` : `data-edit="${esc(e.id)}"`}><span><b>${esc(e.kind === 'sale' ? t('مبيعات الصندوق') : e.who || L(e.cat) || KIND[e.kind])}</b><small>${dm(e.date)}${e.kind === 'expense' && e.cat ? t('، ') + esc(L(e.cat)) : ''}${e.rule ? t('، شهري ثابت') : ''}${e.no ? `${t('،')} <bdi>` + esc(e.no) + '</bdi>' : ''}</small></span><span class="amt">${eur(e.kind === 'sale' ? C.gross(e) : -C.gross(e))}<small>${t('ضريبة')} ${eur(C.tax(e))}</small></span></button></li>`;
+const row = e => `<li><button class="row" ${e.rule ? `data-rule="${esc(e.rule)}"` : `data-edit="${esc(e.id)}"`}><span><b>${esc(e.kind === 'sale' ? Inv.has(e.id) ? e.who || t('فاتورة بيع') : t('مبيعات الصندوق') : e.who || L(e.cat) || KIND[e.kind])}</b><small>${dm(e.date)}${e.kind === 'expense' && e.cat ? t('، ') + esc(L(e.cat)) : ''}${e.rule ? t('، شهري ثابت') : ''}${e.no ? `${t('،')} <bdi>` + esc(e.no) + '</bdi>' : ''}</small></span><span class="amt">${eur(e.kind === 'sale' ? C.gross(e) : -C.gross(e))}<small>${t('ضريبة')} ${eur(C.tax(e))}</small></span></button></li>`;
 
 V.entries = () => {
   const q = st.q.trim().toLowerCase(), [pa, pb] = C.range(st.unit, st.at), all = P().entries.filter(e => e.date <= today() && (q || e.date >= pa && e.date <= pb) && (st.f === 'all' || e.kind === st.f) && (!q || [e.who, e.no, L(e.cat), e.note, KIND[e.kind], dfull(e.date), back(C.gross(e))].join(' ').toLowerCase().includes(q))).sort((a, b) => b.date.localeCompare(a.date));
@@ -121,7 +122,7 @@ V.entries = () => {
   return `<div class="top"><h1>${t('الحركات')}</h1>${q ? `<p class="soft">${t('يشمل البحث كل الفترات.')}</p>` : picker()}</div>
 <div class="filters"><input id="q" type="search" placeholder="${t('ابحث باسم المورّد أو الرقم أو المبلغ')}" aria-label="${t('بحث')}" value="${esc(st.q)}"><div class="seg" role="group" aria-label="${t('النوع')}">${[['all', t('الكل')], ...Object.entries(KIND)].map(([k, x]) => `<button data-f="${k}" aria-pressed="${st.f === k}">${x}</button>`).join('')}</div></div>
 ${sums}
-<a class="btn alt tofiles" href="#files">${svg('files')}${t('الملفات والفواتير المحفوظة')}</a>
+<div class="acts"><a class="btn alt tofiles" href="#invoices">${svg('invoices')}${t('فواتير البيع')}</a><a class="btn alt tofiles" href="#files">${svg('files')}${t('الملفات والفواتير المحفوظة')}</a></div>
 <p class="soft">${t('عدد الحركات:')} <bdi>${all.length}</bdi></p>
 <ul class="list">${all.slice(0, st.show).map(e => (e.date !== d ? `<li class="day">${dfull(d = e.date)} <bdi>${e.date.slice(0, 4)}</bdi></li>` : '') + row(e)).join('') || `<li class="soft">${t('لا توجد نتائج. جرّب كلمة أخرى.')}</li>`}</ul>
 ${all.length > st.show ? `<div><button class="btn alt" data-more>${t('عرض المزيد')}</button></div>` : ''}`;
@@ -133,7 +134,7 @@ V.add = () => {
   return `<div class="top"><h1>${d.id ? t('تعديل حركة') : t('إدخال جديد')}</h1>${d.id ? `<button class="btn alt" data-new>${t('إلغاء التعديل')}</button>` : ''}</div>
 <div class="two"><form id="form" novalidate>
 <div class="seg full" role="group" aria-label="${t('نوع الحركة')}">${[['sale', t('مبيعات')], ['purchase', t('مشتريات')], ['expense', t('مصروف')]].map(([k, x]) => `<button type="button" data-kind="${k}" aria-pressed="${d.kind === k}">${x}</button>`).join('')}</div>
-${d.msg ? `<p class="note">${esc(d.msg)}</p>` : ''}
+${sale && !d.id ? `<p><a class="btn alt tofiles" href="#invoices">${svg('invoices')}${t('إنشاء فاتورة لزبون')}</a></p>` : ''}${d.msg ? `<p class="note">${esc(d.msg)}</p>` : ''}
 <div class="g2"><label for="date">${t('التاريخ')}<input id="date" type="date" value="${d.date}" max="${today()}"></label><label for="no">${sale ? t('رقم Z-Bon') : t('رقم الفاتورة')}<input id="no" dir="auto" autocomplete="off" value="${esc(d.no)}"></label></div>
 ${sale ? '' : `<label for="who">${d.kind === 'purchase' ? t('المورّد') : t('الجهة المدفوع لها')}<input id="who" dir="auto" list="names" autocomplete="off" value="${esc(d.who)}"></label><datalist id="names">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist>`}
 ${d.kind === 'expense' ? `<label for="cat">${t('نوع المصروف')}<select id="cat"><option value="">${t('اختر')}</option>${CATS.map(c => `<option value="${c}" ${c === d.cat ? 'selected' : ''}>${L(c)}</option>`).join('')}</select></label>` : ''}
@@ -264,6 +265,7 @@ const head = (title, sub = '') => `<div class="top"><h1>${title}</h1>${sub ? `<p
 V.business = () => { const n = esc(P().name); return `${head(t('الإعدادات'))}
 <div class="two groups"><section><h2>${t('المشروع «')}${n}»</h2><ul class="list card">
 ${setRow('s-data', 'data', t('النسخ الاحتياطي والبيانات'), bk ? (bkLast() ? `${t('آخر نسخة:')} ${stamp(bkLast().at)}` : t('لا توجد نسخ بعد')) : t('نسخ تلقائي كل ليلة، واستعادة'))}
+${setRow('invoices', 'invoices', t('فواتير البيع'), t('إنشاء الفواتير، الزبائن، والمستودع'))}
 ${setRow('files', 'files', t('الملفات والمحاسب الضريبي'), `${t('عدد الملفات:')} <bdi>${P().files.length}</bdi>`)}
 ${setRow('fixed', 'fixed', t('المبالغ الشهرية الثابتة'), t('الإيجار والاشتراكات وما يتكرر كل شهر'))}
 ${setRow('s-twin', 'twin', t('الحساب التوأم'), P().twin ? t('مفعّل') : t('غير مفعّل'))}
@@ -581,11 +583,11 @@ function render(top, move = top) {
   document.body.classList.toggle('out', !signedIn);
   if (!signedIn) { $('view').innerHTML = gate(); return; }
   if (!cur) { document.body.classList.add('out'); $('view').innerHTML = Store.access.active ? `<form class="gate" id="newshop"><h1>${t('المشروع الأول')}</h1><label for="nname">${t('اسم المشروع')}<input id="nname" maxlength="40"></label><label for="nkind">${t('نوع المشروع')}<input id="nkind" maxlength="40" placeholder="${t('سوبر ماركت')}"></label><button class="btn">${t('إنشاء')}</button></form>` : `<div class="gate"><h1>${t('لا توجد مشاريع')}</h1><p>${subLine(Store.access)}</p><p>${t('تواصل مع المدير لتفعيل حسابك.')}</p><button class="btn" data-out>${t('تسجيل الخروج')}</button></div>`; return; }
-  chrome(); if (cur.mixed !== today()) mix(cur); $('view').innerHTML = notice() + (st.twin ? TV : V)[st.view](); sumup(); status(); count(); if (top) scrollTo(0, 0);
+  chrome(); if (cur.mixed !== today()) mix(cur); $('view').innerHTML = notice() + (st.twin ? TV : V)[st.view](); sumup(); status(); count(); if (!st.twin) Inv.after(); if (top) scrollTo(0, 0);
   // مستمع مباشر: قد يُعاد رسم الصفحة ونافذة اختيار الملف مفتوحة
   $('restore')?.addEventListener('change', e => e.target.files[0] && restore(e.target.files[0]));
 }
-const why = e => { console.error(e); const c = e?.code || '', m = String(e?.message || ''); return /fetch|network|load/i.test(m) ? t('لا يوجد اتصال بالإنترنت أو بقاعدة البيانات.') : c === 'invalid_credentials' ? t('البريد أو كلمة المرور غير صحيحة.') : /rate/.test(c) ? t('محاولات كثيرة. انتظر قليلاً ثم حاول مجدداً.') : /^cloud-/.test(c) ? CLE[c.slice(6)] || CLE.ms : c === 'sub' ? t('الاشتراك غير سارٍ. يمكنك القراءة والتنزيل فقط.') : c === '42501' ? t('لا تملك صلاحية لهذا الإجراء.') : /weak/.test(c) ? t('كلمة المرور ضعيفة. اختر كلمة أطول.') : c === 'passkey_disabled' ? t('الدخول بالبصمة غير مفعّل في إعدادات قاعدة البيانات.') : c === 'same_password' ? t('اختر كلمة مرور مختلفة عن الحالية.') : e?.name === 'NotAllowedError' || /ceremony|not allowed|cancel/i.test(c + m) ? t('أُلغيت العملية أو لا توجد بصمة مفعّلة على هذا الجهاز.') : t('حدث خطأ غير متوقع. حاول مرة أخرى.'); };
+const why = e => { console.error(e); const c = e?.code || '', m = String(e?.message || ''); return /fetch|network|load/i.test(m) ? t('لا يوجد اتصال بالإنترنت أو بقاعدة البيانات.') : c === 'invalid_credentials' ? t('البريد أو كلمة المرور غير صحيحة.') : /rate/.test(c) ? t('محاولات كثيرة. انتظر قليلاً ثم حاول مجدداً.') : /^cloud-/.test(c) ? CLE[c.slice(6)] || CLE.ms : c === 'sub' ? t('الاشتراك غير سارٍ. يمكنك القراءة والتنزيل فقط.') : c === 'P0INV' ? t('هذه الحركة من فاتورة بيع. افتح الفاتورة لتغييرها.') : c === '42501' ? t('لا تملك صلاحية لهذا الإجراء.') : /weak/.test(c) ? t('كلمة المرور ضعيفة. اختر كلمة أطول.') : c === 'passkey_disabled' ? t('الدخول بالبصمة غير مفعّل في إعدادات قاعدة البيانات.') : c === 'same_password' ? t('اختر كلمة مرور مختلفة عن الحالية.') : e?.name === 'NotAllowedError' || /ceremony|not allowed|cancel/i.test(c + m) ? t('أُلغيت العملية أو لا توجد بصمة مفعّلة على هذا الجهاز.') : t('حدث خطأ غير متوقع. حاول مرة أخرى.'); };
 // ينفّذ عملية حفظ واحدة في كل مرة، ولا يغيّر الشاشة إلا بعد نجاحها
 const working = on => document.body.classList.toggle('busy', on);
 async function act(f, done) {
@@ -628,12 +630,12 @@ async function openShop(id, view = 'home', twin = false) {
   try {
     const x = shops.find(s => s.id === id) || shops[0], d = x && await Store.load(x.id);
     if (!signedIn) return;
-    cur = x ? mix({ ...x, ...d }) : null; as = ''; st.up = []; st.fg = 'all'; st.twin = !!(x?.twin && twin); loadedAt = Date.now(); extra = null; bk = null; if (x) remember(x.id + (st.twin ? '|t' : ''));
+    cur = x ? mix({ ...x, ...d }) : null; as = ''; st.up = []; st.fg = 'all'; Inv.reset(); st.twin = !!(x?.twin && twin); loadedAt = Date.now(); extra = null; bk = null; if (x) remember(x.id + (st.twin ? '|t' : ''));
     clearPhoto(); Object.assign(st, { draft: blank(), x: xblank(), rule: rblank(), q: '', f: 'all', show: 60, at: today(), year: +today().slice(0, 4) }); $('dlg').close(); if (cur) go(view); else render(1);
   } catch (e) { if (cur) toast(t('تعذّر فتح المشروع. ') + why(e)); else $('view').innerHTML = `<div class="gate"><h1>${t('تعذّر التحميل')}</h1><p>${why(e)}</p><button class="btn" data-again>${t('إعادة المحاولة')}</button></div>`; } finally { working(false); }
 }
 async function enter() { signedIn = true; touch(); Store.setLang(Prefs.lang).catch(why); try { shops = await Store.shops(); } catch (e) { cur = null; document.body.classList.add('out'); $('view').innerHTML = `<div class="gate"><h1>${t('تعذّر التحميل')}</h1><p>${why(e)}</p><button class="btn" data-again>${t('إعادة المحاولة')}</button></div>`; return; } const [id, tw] = (recall() || '').split('|'); await openShop(id, V[location.hash.slice(1)] ? location.hash.slice(1) : 'home', !!tw); checkIn(); }
-function leave() { signedIn = false; history.replaceState(null, '', location.pathname); shops = []; cur = null; incoming = []; later.clear(); keyAt = undefined; newKey = ''; as = ''; adm = null; pay = null; st.up = []; extra = null; bk = null; depth = 0; shown = 0; working(false); clearPhoto(); st.draft = blank(); st.x = xblank(); st.rule = rblank(); st.twin = false; document.body.classList.remove('twin'); st.q = ''; $('toast').hidden = true; $('dlg').close(); render(1); }
+function leave() { signedIn = false; history.replaceState(null, '', location.pathname); shops = []; cur = null; incoming = []; later.clear(); keyAt = undefined; newKey = ''; as = ''; adm = null; pay = null; st.up = []; extra = null; bk = null; depth = 0; shown = 0; working(false); clearPhoto(); st.draft = blank(); st.x = xblank(); st.rule = rblank(); Inv.reset(); st.twin = false; document.body.classList.remove('twin'); st.q = ''; $('toast').hidden = true; $('dlg').close(); render(1); }
 async function loadExtra() {
   if (Store.demo || !cur) return; const id = cur.id;
   try { const [members, keys] = await Promise.all([Store.admin ? Store.members(id) : [], Store.passkeys().catch(e => { why(e); return []; })]); if (cur?.id !== id) return; extra = { members, keys };
@@ -646,14 +648,14 @@ function download(name, text, type) { const a = document.createElement('a'); a.h
 async function restore(file) {
   let d; try { d = JSON.parse(await file.text()); } catch {}
   const okN = n => Number.isInteger(n) && n >= 0;
-  if (d?.format !== 'ali-markt-1' || !Array.isArray(d.entries) || !d.entries.every(e => KIND[e.kind] && /^\d{4}-\d\d-\d\d$/.test(e.date) && e.g && [e.g[7], e.g[19], e.g[0], e.card].every(okN))) return toast(t('هذا الملف ليس نسخة احتياطية صالحة.'));
+  if (d?.format !== 'ali-markt-1' || !Array.isArray(d.entries) || !d.entries.every(e => KIND[e.kind] && /^\d{4}-\d\d-\d\d$/.test(e.date) && e.g && [e.g[7], e.g[19], e.g[0], e.card].every(n => okN(n) || e.kind === 'sale' && e.no && Number.isInteger(n)))) return toast(t('هذا الملف ليس نسخة احتياطية صالحة.'));
   const es = d.entries.map(e => ({ id: uid(), kind: e.kind, date: e.date, who: String(e.who || ''), no: String(e.no || ''), cat: String(e.cat || ''), note: String(e.note || ''), fixed: !!e.fixed, card: e.card, g: { 7: e.g[7], 19: e.g[19], 0: e.g[0] } })), id = cur.id;
   const mo = /^20\d\d-(0[1-9]|1[0-2])$/, dr = x => x === 'in' ? 'in' : 'out';
   const rs = (d.rules || []).filter(m => m.g && [m.g[7], m.g[19], m.g[0]].every(okN) && mo.test(m.from) && (!m.to || mo.test(m.to)) && m.day >= 1 && m.day <= 31).map(m => ({ id: uid(), twin: !!m.twin, dir: dr(m.dir), who: String(m.who || ''), cat: String(m.cat || ''), g: { 7: m.g[7], 19: m.g[19], 0: m.g[0] }, day: m.day, from: m.from, to: m.to || null }));
   const xs = (d.extras || []).filter(x => okN(x.amount) && x.amount && /^\d{4}-\d\d-\d\d$/.test(x.date)).map(x => ({ id: uid(), dir: dr(x.dir), date: x.date, who: String(x.who || ''), cat: String(x.cat || ''), amount: x.amount }));
   if (rs.length !== (d.rules || []).length || xs.length !== (d.extras || []).length) return toast(t('هذا الملف ليس نسخة احتياطية صالحة.'));
   const stock = Object.fromEntries(Object.entries(d.stock || {}).filter(([m, v]) => mo.test(m) && okN(v)));
-  const run = () => act(async () => { await Store.restoreFile(id, { format: d.format, twin: !!d.twin, entries: es, rules: rs, extras: xs, stock }); shops = await Store.shops(); }, restored);
+  const run = () => act(async () => { await Store.restoreFile(id, { format: d.format, twin: !!d.twin, entries: es, rules: rs, extras: xs, stock, ...(Array.isArray(d.customers) ? { customers: d.customers } : {}), ...(Array.isArray(d.articles) ? { articles: d.articles } : {}), ...(d.profile ? { profile: d.profile } : {}) }); shops = await Store.shops(); }, restored);
   if (!cur.raw.length && !cur.rules.length && !cur.extras.length) return run();
   ask(t('استعادة هذا الملف؟'), `${t('تحل بيانات الملف (عدد الحركات:')} ${es.length + rs.length + xs.length}) ${t('محل بيانات المشروع الحالية. تُحفظ نسخة من الوضع الحالي أولاً، ويمكنك الرجوع إليها.')}`, t('استعادة'), run);
 }
@@ -770,6 +772,7 @@ document.addEventListener('click', ev => {
   else if ('more' in s) { st.show += 60; render(); }
   else if (s.kind) { st.draft.kind = s.kind; render(); }
   else if (s.fill) { st.draft = { ...blank('sale'), date: s.fill }; go('add'); }
+  else if (s.edit && Inv.has(s.edit)) Inv.open(s.edit);
   else if (s.edit) { const e = P().entries.find(x => x.id === s.edit); clearPhoto(); st.draft = { ...blank(), ...e, g7: back(e.g[7]), g19: back(e.g[19]), g0: back(e.g[0]), card: back(e.card) }; delete st.draft.g; go('add'); }
   else if ('new' in s) { clearPhoto(); st.draft = blank(st.draft.kind); render(1); }
   else if ('del' in s) { const p = P(), e = p.entries.find(x => x.id === st.draft.id); if (e) act(() => delEntry(p, e.id), () => { st.draft = blank(e.kind); go('entries'); toast(t('تم حذف الحركة'), () => putEntry(p, e)); }); }
@@ -781,7 +784,7 @@ document.addEventListener('click', ev => {
   else if ('addkey' in s) act(() => Store.addPasskey(), () => { toast(t('تم تفعيل البصمة أو الوجه على هذا الجهاز'), null, OK); loadExtra(); });
   else if (s.delkey) act(() => Store.delPasskey(s.delkey), () => { toast(t('تمت الإزالة'), null, OK); loadExtra(); });
   else if (s.kick) { const id = cur.id, m = extra?.members.find(x => x.user_id === s.kick); act(() => Store.removeMember(id, s.kick), () => { loadExtra(); toast(t('أُلغيت الصلاحية'), async () => { await Store.addMember(id, m.email); loadExtra(); }); }); }
-  else if ('backup' in s) { download(fileName(cur.name, today()), JSON.stringify({ format: 'ali-markt-1', name: cur.name, at: new Date().toISOString(), twin: cur.twin, entries: cur.raw, rules: cur.rules, extras: cur.extras, stock: cur.stock }), 'application/json'); noteDown(); render(); toast(t('تم تنزيل النسخة الاحتياطية'), null, OK); }
+  else if ('backup' in s) { download(fileName(cur.name, today()), JSON.stringify({ format: 'ali-markt-1', name: cur.name, at: new Date().toISOString(), twin: cur.twin, entries: cur.raw, rules: cur.rules, extras: cur.extras, stock: cur.stock, customers: cur.inv.customers, articles: cur.inv.articles, profile: cur.inv.profile }), 'application/json'); noteDown(); render(); toast(t('تم تنزيل النسخة الاحتياطية'), null, OK); }
 });
 async function signIn(f) {
   if (busy) return; busy = true; if ($('gerr')) $('gerr').textContent = t('جارٍ الدخول…');
@@ -835,9 +838,10 @@ setInterval(lock, 30e3);
 document.addEventListener('visibilitychange', async () => {
   if (!document.hidden && signedIn && !idle()) checkIn();
   if (!document.hidden && signedIn && Date.now() - loadedAt > 60e3) checkNew();
-  if (document.hidden || !signedIn || lock() || Store.demo || !cur || busy || /add|fixed/.test(st.view) || Date.now() - loadedAt < 60e3) return;
-  const p = cur; try { const d = await Store.load(p.id); if (cur === p && !busy && !/add|fixed/.test(st.view)) { Object.assign(p, d); mix(p); loadedAt = Date.now(); if (!document.activeElement?.matches('input')) render(); } } catch (e) { why(e); }
+  if (document.hidden || !signedIn || lock() || Store.demo || !cur || busy || /add|fixed|^inv-/.test(st.view) || Date.now() - loadedAt < 60e3) return;
+  const p = cur; try { const d = await Store.load(p.id); if (cur === p && !busy && !/add|fixed|^inv-/.test(st.view)) { Object.assign(p, d); mix(p); loadedAt = Date.now(); if (!document.activeElement?.matches('input')) render(); } } catch (e) { why(e); }
 });
+const Inv = InvoiceUI({ C, $, esc, eur, nf, parse, back, uid, P, st, V, render, redraw: () => redraw(), go: v => go(v), act, ask, toast, OK, head, svg, dm, dlong, today, download, why, mix, addFile, upsert: (l, e) => upsert(l, e) });
 navigator.serviceWorker?.register('sw.js').catch(e => console.warn(e));
 (async () => {
   if (!Store.demo && top !== self) { $('view').textContent = t('افتح البرنامج من رابطه المباشر.'); return; }
