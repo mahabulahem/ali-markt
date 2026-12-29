@@ -40,7 +40,7 @@ const xblank = (dir = 'out') => ({ id: '', dir, date: today(), who: '', cat: '',
 const rblank = () => ({ id: '', dir: 'out', who: '', cat: '', g7: '', g19: '', g0: '', day: '1', from: today().slice(0, 7), to: '' });
 let st = { view: 'home', fg: 'all', up: [], upg: 'purchase', twin: false, x: xblank(), rule: rblank(), unit: 'month', at: today(), year: +today().slice(0, 4), q: '', f: 'all', show: 60, draft: blank() };
 let photo = '', attach = null, attSrc = null, incoming = [], later = new Set(), keyAt, newKey = '', as = '', adm = null, pay = null, reading = null, toastT, bk = null, depth = 0, shown = 0;
-const VERSION = 12;
+const VERSION = 13;
 
 const ICON = {
   home: '<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/>', entries: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>', add: '<path d="M12 5v14M5 12h14"/>',
