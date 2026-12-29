@@ -77,6 +77,7 @@ const Cloud = () => {
     async setAdvisor(b, advisor) { ok(await sb.from('businesses').update({ advisor }).eq('id', b)); },
     async accounts() { return ok(await sb.rpc('list_accounts')); },
     async setSub(u, plan, until, paid) { ok(await sb.rpc('set_subscription', { p_user: u, p_plan: plan, p_until: until, p_paid: paid })); },
+    async setLang(l) { if (user && access.lang !== l) { ok(await sb.rpc('set_lang', { p_lang: l })); access.lang = l; } },
     async payLink() { return ok(await sb.from('app_settings').select('value').eq('key', 'pay_link').maybeSingle())?.value || ''; },
     async setPayLink(l) { ok(await sb.rpc('set_pay_link', { p_link: l })); },
     async addShop(name, kind) { return ok(await sb.rpc('create_business', { p_name: name, p_kind: kind })); },
@@ -96,7 +97,7 @@ const Demo = () => {
   const blobs = new Map();
   const S = b => db.find(s => s.id === b), copy = x => JSON.parse(JSON.stringify(x)), none = async () => { throw new Error('demo'); };
   return {
-    demo: true, uuid, admin: true, email: '', access: { active: true }, async sync() {},
+    demo: true, uuid, admin: true, email: '', access: { active: true }, async sync() {}, async setLang() {},
     async init() { await script('sample.js'); try { db = JSON.parse(localStorage.getItem(KEY)); } catch {} if (!db?.length) db = sample(Calc.iso(new Date()));
       for (const s of db) s.files ||= ['purchase', 'expense', 'sale'].flatMap(k => s.entries.filter(e => e.kind === k).slice(-4)).map(e => ({ id: uuid(), grp: e.kind, date: e.date, who: e.who, no: e.no, cat: e.cat, amount: Calc.gross(e), ext: 'png', size: 57922, entry: e.id }));
       return {}; },
