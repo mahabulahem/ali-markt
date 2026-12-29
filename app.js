@@ -244,7 +244,7 @@ function render(top) {
   // مستمع مباشر: قد يُعاد رسم الصفحة ونافذة اختيار الملف مفتوحة
   $('restore')?.addEventListener('change', e => e.target.files[0] && restore(e.target.files[0]));
 }
-const why = e => { console.error(e); const c = e?.code || '', m = String(e?.message || ''); return /fetch|network|load/i.test(m) ? 'لا يوجد اتصال بالإنترنت أو بقاعدة البيانات.' : c === 'invalid_credentials' ? 'البريد أو كلمة المرور غير صحيحة.' : /rate/.test(c) ? 'محاولات كثيرة. انتظر قليلاً ثم حاول مجدداً.' : c === '42501' ? 'لا تملك صلاحية لهذا الإجراء.' : /weak/.test(c) ? 'كلمة المرور ضعيفة. اختر كلمة أطول.' : c === 'same_password' ? 'اختر كلمة مرور مختلفة عن الحالية.' : e?.name === 'NotAllowedError' || /ceremony|not allowed|cancel/i.test(c + m) ? 'أُلغيت العملية أو لا توجد بصمة مفعّلة على هذا الجهاز.' : 'حدث خطأ غير متوقع. حاول مرة أخرى.'; };
+const why = e => { console.error(e); const c = e?.code || '', m = String(e?.message || ''); return /fetch|network|load/i.test(m) ? 'لا يوجد اتصال بالإنترنت أو بقاعدة البيانات.' : c === 'invalid_credentials' ? 'البريد أو كلمة المرور غير صحيحة.' : /rate/.test(c) ? 'محاولات كثيرة. انتظر قليلاً ثم حاول مجدداً.' : c === '42501' ? 'لا تملك صلاحية لهذا الإجراء.' : /weak/.test(c) ? 'كلمة المرور ضعيفة. اختر كلمة أطول.' : c === 'passkey_disabled' ? 'الدخول بالبصمة غير مفعّل في إعدادات قاعدة البيانات.' : c === 'same_password' ? 'اختر كلمة مرور مختلفة عن الحالية.' : e?.name === 'NotAllowedError' || /ceremony|not allowed|cancel/i.test(c + m) ? 'أُلغيت العملية أو لا توجد بصمة مفعّلة على هذا الجهاز.' : 'حدث خطأ غير متوقع. حاول مرة أخرى.'; };
 // ينفّذ عملية حفظ واحدة في كل مرة، ولا يغيّر الشاشة إلا بعد نجاحها
 async function act(f, done) {
   if (busy) return; busy = true;
@@ -269,7 +269,7 @@ async function enter() { signedIn = true; touch(); try { shops = await Store.sho
 function leave() { signedIn = false; history.replaceState(null, '', location.pathname); shops = []; cur = null; extra = null; clearPhoto(); st.draft = blank(); st.x = xblank(); st.rule = rblank(); st.twin = false; document.body.classList.remove('twin'); st.q = ''; $('toast').hidden = true; $('dlg').close(); render(1); }
 async function loadExtra() {
   if (Store.demo || !cur) return; const id = cur.id;
-  try { const [members, keys] = await Promise.all([Store.admin ? Store.members(id) : [], Store.passkeys()]); if (cur?.id !== id) return; extra = { members, keys };
+  try { const [members, keys] = await Promise.all([Store.admin ? Store.members(id) : [], Store.passkeys().catch(e => { why(e); return []; })]); if (cur?.id !== id) return; extra = { members, keys };
     if (st.view !== 'business') return;
     // إعادة الرسم يجب ألا تمحو ما يكتبه المستخدم
     const typed = [...document.querySelectorAll('#view input[id]:not([type=file])')].map(i => [i.id, i.value]), at = document.activeElement?.id;
