@@ -1708,7 +1708,15 @@ const D = {
   "العرض": ["Ansicht","View"],
   "الربح والخسارة": ["Gewinn und Verlust","Profit and loss"],
   "عرض الشهر": ["Monat anzeigen","Show month"],
-  "عرض السنة": ["Jahr anzeigen","Show year"]
+  "عرض السنة": ["Jahr anzeigen","Show year"],
+  "اسم صاحب المنشأة": ["Name Inhaber/in","Owner's name"],
+  "وكيل الأعمال": ["Geschäftsvertretung","Business representative"],
+  "اسم وكيل الأعمال": ["Name der Geschäftsvertretung","Representative's name"],
+  "هاتف وكيل الأعمال": ["Telefon der Geschäftsvertretung","Representative's phone"],
+  "بريد وكيل الأعمال": ["E-Mail der Geschäftsvertretung","Representative's email"],
+  "الاسم على البطاقة": ["Name auf der Karte","Name on the card"],
+  "صاحب المنشأة": ["Inhaber/in","Owner"],
+  "يُرجى إدخال اسم وكيل الأعمال أولاً.": ["Bitte zuerst den Namen der Geschäftsvertretung eingeben.","Please enter the representative's name first."]
 };
 const at = { de: 0, en: 1 }[Prefs.lang];
 window.t = s => { if (at == null) return s; const k = s.trim(), r = D[k]?.[at]; return r ? s.replace(k, () => r) : s; };
