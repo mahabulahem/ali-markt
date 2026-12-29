@@ -1,5 +1,6 @@
 // كل المبالغ بالسنت (أعداد صحيحة)، والتواريخ نص بشكل YYYY-MM-DD حسب توقيت الجهاز.
 (function (root) {
+  const AFA = 'إهلاك', REFUND = /USt|Umsatzsteuer|ضريبة/i; // فئة الإهلاك، وملاحظة الإيداع التي تعني استرداد ضريبة من مصلحة الضرائب
   const pad = n => String(n).padStart(2, '0');
   const iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
   const day = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
@@ -69,6 +70,12 @@
     return r;
   }
 
+  // النتيجة على طريقة حساب الدخل والمصروف (EÜR) كما في Lexware: ضريبة المبيعات المقبوضة واسترداد الضريبة دخل، وضريبة المشتريات وما دُفع للضرائب مصروف
+  function euer(p, a, b, today) {
+    if (today && b > today) b = today;
+    const r = profit(p, a, b, today), v = vat(p, a, b), m = (p.cash || []).filter(x => x.date >= a && x.date <= b);
+    return r.profit + v.due - sum(m.filter(x => x.kind === 'tax'), x => x.amount) + sum(m.filter(x => x.kind === 'in' && REFUND.test(x.note || '')), x => x.amount);
+  }
   function vat(p, a, b) {
     const s = pick(p, 'sale', a, b), i = p.entries.filter(e => e.kind !== 'sale' && e.date >= a && e.date <= b);
     const g = (l, k) => sum(l, e => e.g[k]), t = (l, k) => sum(l, e => vatOf(e.g[k], k));
@@ -103,7 +110,7 @@
     const l = [], add = (acc, at, amount, x) => { if (amount && at && at <= today) l.push({ acc, at, amount, ...x }); }, inv = new Map((p.inv?.invoices || []).map(i => [i.id, i])), bill = new Map((p.dates || []).filter(d => d.kind === 'bill').map(d => [d.id, d]));
     for (const i of inv.values()) { if (!i.no || i.kind === 'offer' || i.till) continue; const o = i.kind === 'cancel' ? inv.get(i.ref) : i; if (o?.paid_at) add(o.paid_via || 'bank', i.kind === 'cancel' ? (i.date > o.paid_at ? i.date : o.paid_at) : i.paid_at.slice(0, 10), i.g7 + i.g19 + i.g0, { inv: i }); }
     for (const e of p.entries) {
-      if (inv.has(e.id)) continue; const g = gross(e);
+      if (inv.has(e.id) || e.kind === 'expense' && e.cat === AFA) continue; const g = gross(e); // الإهلاك مصروف بلا دفع
       if (e.kind === 'sale') { add('cash', e.date, g - (e.card || 0), { e }); add('bank', e.date, e.card || 0, { e }); continue; }
       const b = bill.get(e.id); if (b && !b.done_at) continue; // لم تُدفع بعد
       add(e.pay || 'cash', b ? iso(new Date(b.done_at)) : e.date, -g, { e });
@@ -119,5 +126,5 @@
     if (sets[0]) return sets[0].amount - between(l, acc, addDays(d, 1), addDays(sets[0].date, -1));
     return between(l, acc, '', d);
   }
-  root.Calc = { expand, flow, money, between, balance, pad, iso, day, addDays, addMonths, dim, vatOf, gross, tax, net, sum, range, shift, months, pick, counted, avgRatio, profit, vat, dueDate };
+  root.Calc = { AFA, euer, expand, flow, money, between, balance, pad, iso, day, addDays, addMonths, dim, vatOf, gross, tax, net, sum, range, shift, months, pick, counted, avgRatio, profit, vat, dueDate };
 })(typeof window === 'undefined' ? module.exports : window);
