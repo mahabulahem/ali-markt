@@ -42,7 +42,7 @@ const rblank = () => ({ id: '', dir: 'out', who: '', cat: '', g7: '', g19: '', g
 let st = { view: 'home', fg: 'all', up: [], upg: 'auto', twin: false, x: xblank(), rule: rblank(), unit: 'month', at: today(), pu: 'month', pat: today(), pa: '', pb: '', q: '', f: 'all', show: 60, draft: blank() };
 let photo = '', attach = null, attSrc = null, incoming = [], later = new Set(), keyAt, newKey = '', as = '', adm = null, pay = null, reading = null, toastT, bk = null, depth = 0, shown = 0;
 // VERSION رقم داخلي للمقارنة فقط. ما يراه المستخدم: 1.01 ثم 1.02 وهكذا
-const VERSION = 23, SHOWN = '1.' + String(VERSION - 14).padStart(2, '0');
+const VERSION = 24, SHOWN = '1.' + String(VERSION - 14).padStart(2, '0');
 
 const ICON = {
   home: '<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/>', entries: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>', add: '<path d="M12 5v14M5 12h14"/>',
@@ -618,24 +618,79 @@ function notice() {
   const sp = space > FULL && canPush() && !/^(files|s-space)$/.test(st.view) ? `<div class="bar2"><span>${t('تجاوزت ملفاتك 200 ميغابايت. ارفعها إلى السيرفر لتوفير المساحة، وتبقى كل الحسابات كما هي.')}</span><button class="btn alt" data-push>${t('رفع الآن')}</button></div>` : '';
   const bad = st.view !== 's-accounts' && Store.access.admin && (Store.access.cloud_error ? t('توقف رفع الملفات إلى السيرفر.') : Store.access.full ? t('امتلأ أكثر من 70% من مساحة الملفات.') : '');
   if (bad && !as) return `<div class="bar2 stop"><span>${bad}</span><a class="btn alt" href="#s-accounts">${t('التفاصيل')}</a></div>`;
+  if (Store.admin && st.view !== 's-accounts' && !as && (abo().asks || abo().error)) return `<div class="bar2"><span>${abo().error ? ABE[abo().error] || ABE.pp : t('زبون يطلب ملفات مشروعه.')}</span><a class="btn alt" href="#s-accounts">${t('التفاصيل')}</a></div>`;
   if (Store.admin) return sp + (as ? `<div class="bar2"><span>${t('أنت داخل حساب')} <bdi>${esc(as)}</bdi></span><button class="btn alt" data-leaveas>${t('العودة إلى الحسابات')}</button></div>` : '');
-  if (st.view === 's-sub' || a.active && (!a.until || daysLeft(a) > 3)) return sp;
-  return `<div class="bar2 ${a.active ? '' : 'stop'}"><span>${a.active ? `${t('ينتهي اشتراكك في')} ${dlong(a.until)}` : `${subLine(a)}. ${t('بياناتك محفوظة ويمكنك قراءتها وتنزيلها، لكن لا يمكن إضافة شيء أو تعديله.')}`}</span><a class="btn alt" href="#s-sub">${t('تجديد الاشتراك')}</a></div>`;
+  if (st.view === 's-sub' || !a.until || running() && !abo().sub.failed || daysLeft(a) > 3) return sp;
+  return `<div class="bar2"><span>${t('ينتهي اشتراكك في')} ${dlong(a.until)}</span><a class="btn alt" href="#s-sub">${t('تجديد الاشتراك')}</a></div>`;
 }
 const priceList = () => `<ul class="list plans">${['week', 'month', 'year'].map(k => `<li><span><b>${PLAN[k][0]}</b>${PLAN[k][2] && `<small>${PLAN[k][2]}</small>`}</span><span class="amt">${eur(PLAN[k][1])}</span></li>`).join('')}</ul>`;
-// روابط PayPal: الاشتراك الدوري لكل نوع، ورابط PayPal.Me يُضاف إليه المبلغ تلقائياً
-const once = k => { const l = pay?.link || ''; return /^https:\/\/(www\.)?paypal\.(me|com\/paypalme)\//.test(l) ? `${l.replace(/[?#].*$/, '').replace(/(\/[^/]+)\/[\d.,]+[A-Z]*\/?$/, '$1').replace(/\/$/, '')}/${PLAN[k][1] / 100}EUR` : l; };
-const payAll = () => ['week', 'month', 'year'].some(k => pay?.[k] || once(k));
-const payRow = k => { const a = (h, x, c) => `<a class="btn ${c}" href="${esc(h)}" target="_blank" rel="noopener noreferrer">${x}</a>`; return `<li><span><b>${PLAN[k][0]}</b><small>${eur(PLAN[k][1])}${PLAN[k][2] ? t('، ') + PLAN[k][2] : ''}</small></span><span class="acts">${pay?.[k] ? a(pay[k], t('اشتراك تلقائي'), 'tagb') : ''}${once(k) ? a(once(k), t('دفع لمرة واحدة'), pay?.[k] ? 'alt' : 'tagb') : ''}</span></li>`; };
+// رابط PayPal.Me للدفع مرة واحدة: يُضاف إليه المبلغ. أما الاشتراك التلقائي فينشئه الخادم، والموافقة في صفحة PayPal
+const once = k => { const l = pay || ''; return /^https:\/\/(www\.)?paypal\.(me|com\/paypalme)\//.test(l) ? `${l.replace(/[?#].*$/, '').replace(/(\/[^/]+)\/[\d.,]+[A-Z]*\/?$/, '$1').replace(/\/$/, '')}/${PLAN[k][1] / 100}EUR` : l; };
+const abo = () => Store.access.abo || {}, running = () => /^(ACTIVE|APPROVED)$/.test(abo().sub?.status);
+const payRow = k => `<li><span><b>${PLAN[k][0]}</b><small>${eur(PLAN[k][1])}${PLAN[k][2] ? t('، ') + PLAN[k][2] : ''}</small></span><span class="acts">${abo().auto ? `<button class="btn tagb" data-abo="${k}">${t('اشتراك تلقائي')}</button>` : ''}${once(k) ? `<a class="btn ${abo().auto ? 'alt' : 'tagb'}" href="${esc(once(k))}" target="_blank" rel="noopener noreferrer">${t('دفع لمرة واحدة')}</a>` : ''}</span></li>`;
+const plansBox = () => {
+  const auto = abo().auto; if (Store.access.plan === 'free' && !Store.access.until && Store.access.active) return priceList();
+  return `${auto || pay ? `<ul class="list plans">${['week', 'month', 'year'].map(payRow).join('')}</ul>` : priceList()}<div class="small soft" style="margin-top:12px">${auto ? `<p>${t('توافق مرة واحدة في صفحة PayPal، ثم يُقتطع المبلغ تلقائياً في كل مدة حتى توقفه أنت. الإيقاف ممكن في أي وقت من هنا أو من حسابك في PayPal.')}${Store.access.active && Store.access.until ? ` ${t('لا تخسر من مدتك الحالية شيئاً: يبدأ الاقتطاع بعد انتهائها.')}` : ''}</p>` : ''}${pay ? `<p>${t('الدفع لمرة واحدة يفعّله المدير بعد وصول المبلغ.')}</p>` : ''}${auto || pay ? '' : `<p>${t('للاشتراك أو التجديد تواصل مع المدير.')}</p>`}</div>`;
+};
+const autoLine = () => { const x = abo().sub; if (!x) return ''; const next = x.next ? dlong(C.iso(new Date(x.next))) : ''; return x.status === 'SUSPENDED' ? `<p class="note">${t('أوقف PayPal الاقتطاع لأن الدفع لم ينجح. اشترك من جديد لتكمل.')}</p>` : `<p class="soft">${x.failed ? `<b class="red">${t('لم تنجح آخر عملية اقتطاع. راجع حسابك في PayPal.')}</b>` : `${t('اشتراك تلقائي')}${t('، ')}${PLAN[x.plan][0]}${t('، ')}${eur(PLAN[x.plan][1])}.${next ? ` ${t('الاقتطاع القادم:')} ${next}` : ''}`}</p><button class="btn no" data-abostop>${t('إيقاف الاشتراك التلقائي')}</button>`; };
 V['s-sub'] = () => Store.demo || Store.admin ? V.business() : `${head(t('الاشتراك'), `<bdi>${esc(Store.email)}</bdi>`)}
-<div class="two"><section class="fin"><h2>${t('اشتراكك الآن')}</h2><p class="subnow">${subLine(Store.access)}</p><p class="soft">${t('عند انتهاء الاشتراك لا يُحذف شيء. تبقى بياناتك للقراءة والتنزيل.')}</p></section>
-<section class="fin"><h2>${t('الأنواع والأسعار')}</h2>${payAll() ? `<ul class="list plans">${['week', 'month', 'year'].map(payRow).join('')}</ul>` : priceList()}<p class="small soft" style="margin-top:12px">${payAll() ? `${t('يفتح الزر صفحة PayPal والمبلغ جاهز فيها. يفعّل المدير الاشتراك بعد وصول المبلغ.')} ${t('الاشتراك التلقائي يتجدد وحده، ويمكنك إيقافه في أي وقت من حسابك في PayPal.')} ${t('إذا كان بريدك في PayPal مختلفاً عن بريدك هنا فأخبر المدير.')}` : t('للاشتراك أو التجديد تواصل مع المدير.')}</p></section></div>`;
+<div class="two"><section class="fin"><h2>${t('اشتراكك الآن')}</h2><p class="subnow">${subLine(Store.access)}</p><div class="stackv s12">${autoLine()}<p class="soft">${t('عند انتهاء الاشتراك يتوقف البرنامج ولا يُحذف شيء. يبقى لك تنزيل بياناتك وطلب ملفاتك.')}</p></div></section>
+${running() ? '' : `<section class="fin"><h2>${t('الأنواع والأسعار')}</h2>${plansBox()}</section>`}</div>`;
+async function startAbo(k) { let r; await act(async () => { r = await Store.paypal('start', { plan: k }); }); if (/^https:\/\/www\.paypal\.com\//.test(r?.url || '')) location.href = r.url; }
+const stopAbo = () => ask(t('إيقاف الاشتراك التلقائي؟'), t('لن يُقتطع أي مبلغ بعد الآن. يبقى حسابك مفتوحاً حتى آخر المدة التي دفعتها.'), t('إيقاف الاشتراك التلقائي'), () => act(async () => { await Store.paypal('cancel'); await Store.sync(); }, () => { render(); toast(t('أُوقف الاشتراك التلقائي'), null, OK); }), true);
+// بعد العودة من PayPal قد تمر ثوانٍ حتى يظهر الدفع
+async function backFrom(x) {
+  if (x !== 'ok') return toast(t('لم يكتمل الاشتراك، ولم يُقتطع شيء.'));
+  for (let i = 0; i < 6 && signedIn; i++) { try { await Store.paypal('check'); await Store.sync(); } catch (e) { why(e); } if (running() && Store.access.active) { await reopen(); return toast(t('تم تفعيل اشتراكك. شكراً لك.'), null, OK); } await new Promise(ok => setTimeout(ok, 3000)); }
+  if (signedIn) { render(); toast(t('لم يصل تأكيد PayPal بعد. يُفتح حسابك وحده فور وصوله.')); }
+}
+// الحساب المقفول: لا يظهر من البرنامج إلا التجديد وتنزيل البيانات وطلب الملفات. والخادم يرفض الكتابة وفتح الملفات أيضاً
+const locked = () => signedIn && !Store.demo && !Store.admin && !Store.access.active;
+let lk = {};
+const reopen = async () => { lk = {}; if (!shops.length) shops = await Store.shops(); await openShop(cur?.id); };
+const lockPage = () => { const a = Store.access, x = abo(), yr = p => [...new Set(p.files.map(f => f.date.slice(0, 4)))].sort().reverse(); return `<div class="locked"><header><h1>${a.plan ? t('انتهى اشتراكك') : t('اشتراكك غير مفعّل')}</h1><p class="soft">${a.until ? `${subLine(a)}. ` : ''}${t('بياناتك محفوظة كما هي، ويعود كل شيء فور التجديد.')}</p></header>
+<section class="fin"><h2>${t('تجديد الاشتراك')}</h2>${running() ? `${autoLine()}<p class="soft" style="margin-top:12px">${t('بانتظار تأكيد الدفع من PayPal.')}</p>` : `${abo().sub ? autoLine().replace(/<button.*$/, '') : ''}${plansBox()}`}<div class="acts" style="margin-top:14px"><button class="btn alt" data-recheck>${t('دفعت؟ تحقق الآن')}</button></div></section>
+${shops.length ? `<section class="fin"><h2>${t('بياناتك')}</h2><ul class="list">${shops.map(s => `<li><span><b>${esc(s.name)}</b><small>${t('كل الحركات والفواتير والزبائن في ملف Excel')}</small></span><button class="btn alt" data-xall="${esc(s.id)}">${t('تنزيل Excel')}</button></li>`).join('')}</ul></section>
+<section class="fin"><h2>${t('ملفات المشروع')}</h2>${x.files ? `<p class="soft">${t('ملفاتك جاهزة للتنزيل حتى')} ${dlong(x.files)}.</p><ul class="list">${shops.map(s => lk[s.id] ? yr(lk[s.id]).map(y => `<li><span><b>${esc(s.name)} <bdi>${y}</bdi></b><small>${t('عدد الملفات:')} <bdi>${lk[s.id].files.filter(f => f.date.startsWith(y)).length}</bdi></small></span><button class="btn" data-zall="${esc(s.id)}:${y}">${t('تنزيل')}</button></li>`).join('') : '<li><div class="skel"></div></li>').join('') || ''}</ul>` : x.asked ? `<p class="note">${t('وصل طلبك إلى خدمة العملاء. عند الموافقة تظهر الملفات هنا للتنزيل.')}</p>` : `<p class="soft" style="margin-bottom:14px">${t('صور الفواتير والمستندات ترسلها لك خدمة العملاء. اطلبها، وتظهر هنا للتنزيل بعد الموافقة.')}</p><button class="btn alt" data-askfiles>${t('طلب الملفات من خدمة العملاء')}</button>`}</section>` : ''}
+<div class="acts between"><span class="soft"><bdi>${esc(Store.email)}</bdi></span><button class="btn alt" data-out>${t('تسجيل الخروج')}</button></div></div>`; };
+const whole = async id => lk[id] ||= mix({ ...shops.find(s => s.id === id), ...await Store.load(id) });
+async function loadLock() { try { pay = await Store.payLink(); if (locked()) render(); if (!abo().files) return; for (const s of shops) await whole(s.id); if (locked()) render(); } catch (e) { why(e); } }
+const slug = p => Export.clean(p.name.replace(/[^\p{Script=Latin}\p{N} .-]/gu, ''), 40) || 'Projekt';
+const allBook = p => { const l = p.files.filter(f => f.grp !== 'doc'), ds = [...p.entries, ...p.extras].map(e => e.date).sort(); return Export.all(p, ds[0] || today(), today(), l, Export.names(l)); };
+const saveAll = id => act(async () => { const p = await whole(id); download(`SunDooK_${slug(p)}_${today()}.xlsx`, allBook(p), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); }, () => toast(t('تم تنزيل ملف Excel'), null, OK));
+const saveZip = (id, y) => act(async () => {
+  const p = await whole(id), l = p.files.filter(f => f.date.startsWith(y)), nm = Export.names(l), root = `SunDooK_${slug(p)}_${y}`, parts = []; let i = 0;
+  const next = async () => { for (let f; (f = l[i++]);) { const d = new Uint8Array(await (await Store.fileBlob(p.id, f)).arrayBuffer()); parts.push({ name: `${root}/${f.grp === 'doc' ? '4_Dokumente' : Export.G[f.grp][0]}/${nm.get(f.id)}`, data: d }); toast(`${t('جارٍ جمع الملفات…')} ${parts.length} / ${l.length}`); } };
+  await Promise.all([next(), next(), next(), next()]); parts.sort((a, b) => a.name < b.name ? -1 : 1); download(root + '.zip', Export.zip(parts), 'application/zip');
+}, () => toast(t('تم تنزيل الملفات'), null, OK));
+let ckAt = 0;
+async function recheck(loud) {
+  if (Store.demo || Store.admin || !signedIn || busy || !loud && Date.now() - ckAt < 20e3) return; ckAt = Date.now(); const was = locked();
+  try { if (was && abo().auto) await Store.paypal('check').catch(why); await Store.sync(); } catch (e) { if (loud) toast(why(e)); return; }
+  lk = {};
+  if (was && !locked()) { await reopen(); return toast(t('تم تفعيل اشتراكك. شكراً لك.'), null, OK); }
+  if (was !== locked()) { $('dlg').close(); render(1); loadLock(); } else if (was) { render(); loadLock(); if (loud) toast(t('لم يصل دفع جديد بعد.')); }
+}
 V['s-accounts'] = () => Store.demo || !Store.admin ? V.business() : `${head(t('الحسابات والاشتراكات'), t('كل من يستخدم البرنامج. اضغط على حساب لفتح مشاريعه أو إدارة اشتراكه.'))}
-<div class="two"><section class="fin"><h2>${t('الحسابات')}${adm ? ` <bdi>(${adm.accounts.length})</bdi>` : ''}</h2>${adm ? `<ul class="list">${adm.accounts.map(a => `<li><button class="row" data-acc="${esc(a.id)}"><span><b dir="ltr">${esc(a.email)}</b><small>${a.shops.map(s => esc(s.name)).join(t('، ')) || t('لا توجد مشاريع')}</small></span><span class="amt"><span class="pill ${a.active ? '' : 'off'}">${a.active ? PLAN[a.plan][0] : a.plan ? t('منتهٍ') : t('غير مفعّل')}</span><small>${a.until ? dlong(a.until) : ''}</small></span></button></li>`).join('') || `<li class="soft">${t('لا توجد حسابات أخرى بعد.')}</li>`}</ul>${adm.free.length ? `<h2 style="margin-top:28px">${t('مشاريع بلا مستخدم')}</h2><ul class="list">${adm.free.map(s => `<li><button class="row" data-shop="${esc(s.id)}"><span><b>${esc(s.name)}</b></span><span class="amt">${t('فتح')}</span></button></li>`).join('')}</ul>` : ''}` : '<div class="skel"></div><div class="skel"></div>'}</section>
+${plans?.asks.length ? `<section class="fin asks"><h2>${t('طلبات الملفات')}</h2><ul class="list">${plans.asks.map(x => `<li><span><b dir="ltr">${esc(x.email)}</b><small>${x.until ? `${t('متاحة للتنزيل حتى')} ${dlong(x.until)}` : `${t('طلب بتاريخ')} ${stamp(x.at)}`}</small></span><span class="acts">${x.until ? '' : `<button class="btn" data-files="${esc(x.user)}:1">${t('السماح بالتنزيل')}</button>`}<button class="btn alt" data-files="${esc(x.user)}:0">${x.until ? t('إغلاق') : t('رفض')}</button></span></li>`).join('')}</ul></section>` : ''}<div class="two"><section class="fin"><h2>${t('الحسابات')}${adm ? ` <bdi>(${adm.accounts.length})</bdi>` : ''}</h2>${adm ? `<ul class="list">${adm.accounts.map(a => `<li><button class="row" data-acc="${esc(a.id)}"><span><b dir="ltr">${esc(a.email)}</b><small>${a.shops.map(s => esc(s.name)).join(t('، ')) || t('لا توجد مشاريع')}</small></span><span class="amt"><span class="pill ${a.active ? '' : 'off'}">${a.active ? PLAN[a.plan][0] : a.plan ? t('منتهٍ') : t('غير مفعّل')}</span><small>${a.until ? dlong(a.until) : ''}</small></span></button></li>`).join('') || `<li class="soft">${t('لا توجد حسابات أخرى بعد.')}</li>`}</ul>${adm.free.length ? `<h2 style="margin-top:28px">${t('مشاريع بلا مستخدم')}</h2><ul class="list">${adm.free.map(s => `<li><button class="row" data-shop="${esc(s.id)}"><span><b>${esc(s.name)}</b></span><span class="amt">${t('فتح')}</span></button></li>`).join('')}</ul>` : ''}` : '<div class="skel"></div><div class="skel"></div>'}</section>
 <div class="stackv"><section class="fin"><h2>${t('الأنواع والأسعار')}</h2>${priceList()}</section>
-<section class="fin"><h2>${t('روابط الدفع')}</h2><p class="soft" style="margin-bottom:14px">${t('تظهر للمستخدمين في صفحة اشتراكهم. اترك الحقل فارغاً لإخفائه.')}</p><form id="payform" novalidate><label for="plink"><span>PayPal.Me<br><small>${t('دفع لمرة واحدة. يضيف البرنامج المبلغ إلى الرابط حسب النوع.')}</small></span><input id="plink" type="url" dir="ltr" autocomplete="off" maxlength="300" placeholder="https://paypal.me/…" value="${esc(pay?.link || '')}"></label><h3>${t('اشتراك تلقائي متجدد')}</h3><p class="small soft">${t('أنشئ في حساب PayPal التجاري خطة لكل نوع، وانسخ رابطها إلى هنا.')}</p>${['week', 'month', 'year'].map(k => `<label for="pl-${k}">${PLAN[k][0]}${t('، ')}${eur(PLAN[k][1])}<input id="pl-${k}" type="url" dir="ltr" autocomplete="off" maxlength="300" placeholder="https://www.paypal.com/webapps/billing/plans/subscribe?plan_id=P-…" value="${esc(pay?.[k] || '')}"></label>`).join('')}<div><button class="btn">${t('حفظ')}</button></div></form></section>
+${ppBox()}
+<section class="fin"><h2>${t('الدفع لمرة واحدة')}</h2><form id="payform" novalidate><label for="plink"><span>PayPal.Me<br><small>${t('يضيف البرنامج المبلغ إلى الرابط حسب النوع. اترك الحقل فارغاً لإخفائه.')}</small></span><input id="plink" type="url" dir="ltr" autocomplete="off" maxlength="300" placeholder="https://paypal.me/…" value="${esc(pay || '')}"></label><div><button class="btn">${t('حفظ')}</button></div></form></section>
 <section class="fin"><h2>${t('مساحة الملفات')}</h2>${adm ? `<p>${size(adm.bytes)} ${t('من أصل')} <bdi>1 GB</bdi></p><div class="meter"><i style="width:${Math.min(100, adm.bytes / 1073741824 * 100).toFixed(1)}%"></i></div><p class="small soft" style="margin-top:8px">${t('لكل الحسابات معاً، وبحد أقصى 400 MB لكل مشروع.')}</p>` : '<div class="skel"></div>'}</section>
 ${cloudBox()}</div></div>`;
+// ربط حساب PayPal التجاري. الرقم السري يُرسل إلى الخادم مرة واحدة ويُحفظ مشفّراً، ولا يعود إلى المتصفح
+let ppS, plans;
+const ABE = { keys: t('لم يقبل PayPal البيانات. انسخ Client ID و Secret من جديد، ومن قسم Live.'), perm: t('تطبيق PayPal لا يسمح بالاشتراكات. تأكد أن الحساب تجاري (Business) وأن خيار Subscriptions مفعّل.'), subs: t('يوجد مشتركون يُقتطع منهم الآن. أوقف اشتراكاتهم أولاً.'), off: t('الاشتراك التلقائي غير متاح الآن. تواصل مع المدير.'), busy: t('لديك اشتراك تلقائي قائم.'), free: t('حسابك مجاني بلا نهاية، ولا يحتاج إلى دفع.'), many: t('محاولات كثيرة. انتظر قليلاً ثم حاول مجدداً.'), mismatch: t('اشتراك في PayPal لا يطابق الحساب. راجعه في PayPal.'), pp: t('لم يستجب PayPal. حاول بعد قليل.') };
+function ppBox() {
+  const h = x => `<section class="fin" id="ppbox"><h2>${t('الاشتراك التلقائي عبر PayPal')}</h2>${x}</section>`; if (ppS === undefined) return h('<div class="skel"></div>'); if (!ppS) return h(`<p class="red">${t('تعذّر التحميل')}</p>`);
+  const e = ppS.error ? `<p class="note" style="margin-bottom:14px">${ABE[ppS.error] || ABE.pp}</p>` : '';
+  const form = `<ol class="steps"><li>${t('تحتاج إلى حساب PayPal تجاري (Business).')}</li><li>${t('افتح صفحة المطورين، وادخل بحسابك، واختر Live ثم Apps & Credentials.')}<br><a class="btn alt" style="margin-top:8px" href="https://developer.paypal.com/dashboard/" target="_blank" rel="noopener noreferrer">${t('فتح صفحة PayPal')}</a></li><li>${t('افتح التطبيق أو أنشئ واحداً، وانسخ Client ID و Secret إلى هنا.')}</li></ol><form id="ppform" novalidate><label for="ppid">Client ID<input id="ppid" dir="ltr" autocomplete="off" spellcheck="false" maxlength="120" value="${esc(ppS.client || '')}"></label><label for="ppsec">Secret<input id="ppsec" type="password" dir="ltr" autocomplete="new-password" maxlength="120"></label><p class="small soft">${t('يُحفظ الرقم السري مشفّراً في الخادم، ولا يظهر لأحد بعد ذلك.')}</p><div><button class="btn">${t('ربط PayPal')}</button></div></form>`;
+  return h(e + (ppS.linked ? `<p class="soft" style="margin-bottom:12px">${t('يعمل. يتأكد البرنامج من كل دفعة بنفسه، ويقفل الحساب إذا توقف الدفع أكثر من ثلاثة أيام.')}</p><dl class="kv"><div><dt>${t('اشتراكات تلقائية قائمة')}</dt><dd><bdi>${ppS.active}</bdi></dd></div>${ppS.run ? `<div><dt>${t('آخر فحص')}</dt><dd>${stamp(ppS.run)}</dd></div>` : ''}</dl><div class="acts" style="margin-top:14px"><button class="btn" data-pprun>${t('فحص الآن')}</button><button class="btn no" data-ppoff>${t('فصل')}</button></div>${ppS.error === 'keys' ? form : ''}` : `<p class="soft" style="margin-bottom:12px">${t('يوافق الزبون مرة واحدة، ثم يُقتطع المبلغ تلقائياً ويُفتح حسابه أو يُقفل وحده.')}</p>${form}`));
+}
+function linkPP() {
+  const client = $('ppid').value.trim(), secret = $('ppsec').value.trim(), bad = [['ppid', client], ['ppsec', secret]].find(([, v]) => !/^[\w-]{40,120}$/.test(v)); if (bad) { $(bad[0]).focus(); return toast(ABE.keys); }
+  act(async () => { ppS = await Store.paypal('link', { client, secret }); await Store.sync(); }, () => { render(); toast(t('تم ربط PayPal'), null, OK); });
+}
 // رفع ملفات الأشهر المنتهية إلى الأرشيف (الاسم المعروض للجميع: السيرفر)
 let cl, clCode = 0;
 const CLE = { link: t('انتهت صلاحية ربط السيرفر. اربطه من جديد.'), full: t('مساحة السيرفر ممتلئة.'), check: t('لم تتطابق إحدى النسخ مع الأصل، فبقي الأصل في مكانه.'), client: t('رقم التطبيق غير صحيح، أو أن التطبيق لا يقبل الحسابات الشخصية.'), public: t('لم تقبل مايكروسوفت الربط. فعّل خيار Allow public client flows في صفحة التطبيق ثم أعد المحاولة.'), expired: t('انتهت مدة الرمز. ابدأ الربط من جديد.'), busy: t('الرفع يعمل الآن. حاول بعد ثلاث دقائق.'), gone: t('الملف غير موجود على السيرفر.'), off: t('الأرشيف غير مربوط الآن. تواصل مع المدير.'), ms: t('لم يستجب السيرفر. حاول لاحقاً.') };
@@ -660,12 +715,13 @@ async function runCloud() {
 }
 async function loadAdm() {
   if (Store.demo) return; const v = st.view;
-  try { const [x, l] = await Promise.all([Store.admin && v === 's-accounts' ? Store.accounts() : adm, Store.payLinks()]); if (!signedIn) return; adm = x; pay = l; if (st.view === v) redraw(); if (Store.admin && v === 's-accounts') { cl = await Store.cloud('state').catch(e => { why(e); return null; }); if (st.view === v) redraw(); } } catch (e) { toast(t('تعذّر التحميل') + '. ' + why(e)); }
+  try { const ad = Store.admin && v === 's-accounts', [x, l, pl] = await Promise.all([ad ? Store.accounts() : adm, Store.payLink(), ad ? Store.plans() : plans]); if (!signedIn) return; adm = x; pay = l; plans = pl; if (st.view === v) redraw(); if (Store.admin && v === 's-accounts') { const no = e => { why(e); return null; }; [cl, ppS] = await Promise.all([Store.cloud('state').catch(no), Store.paypal('state').catch(no)]); if (st.view === v) redraw(); } } catch (e) { toast(t('تعذّر التحميل') + '. ' + why(e)); }
 }
 const plusMonths = (d, n) => { const m = C.addMonths(d.slice(0, 7), n); return `${m}-${C.pad(Math.min(+d.slice(8), C.dim(m)))}`; };
 const nextEnd = (a, k) => { const base = a.active && a.until ? a.until : C.addDays(today(), -1); return k === 'week' ? C.addDays(base, 7) : plusMonths(base, k === 'year' ? 12 : 1); };
 function showAcc(a) {
-  $('dlg').innerHTML = `<h2><bdi dir="ltr">${esc(a.email)}</bdi></h2><p class="soft">${subLine(a)}<br>${a.last ? t('آخر دخول: ') + dlong(C.iso(new Date(a.last))) : t('لم يدخل بعد')}${a.paid > 0 ? `<br>${t('مجموع ما دفعه:')} ${eur(a.paid)}` : ''}</p>
+  const au = plans?.subs.find(x => x.user === a.id);
+  $('dlg').innerHTML = `<h2><bdi dir="ltr">${esc(a.email)}</bdi></h2><p class="soft">${subLine(a)}<br>${au ? `${au.failed || au.status !== 'ACTIVE' ? `<b class="red">${t('اقتطاع تلقائي، والدفع الأخير لم ينجح')}</b>` : `${t('اشتراك تلقائي')}${au.next ? `${t('، ')}${t('الاقتطاع القادم:')} ${dlong(C.iso(new Date(au.next)))}` : ''}`}<br>` : ''}${a.last ? t('آخر دخول: ') + dlong(C.iso(new Date(a.last))) : t('لم يدخل بعد')}${a.paid > 0 ? `<br>${t('مجموع ما دفعه:')} ${eur(a.paid)}` : ''}</p>
 <h3>${t('الدخول إلى مشاريعه')}</h3>${a.shops.length ? `<ul class="list">${a.shops.map(s => `<li><button class="row" data-enter="${esc(s.id)}" data-as="${esc(a.email)}"><span><b>${esc(s.name)}</b></span><span class="amt">${t('فتح')}</span></button></li>`).join('')}</ul>` : `<p class="soft">${t('لا توجد مشاريع. يستطيع إنشاء مشروعه بنفسه بعد تفعيل الاشتراك.')}</p>`}
 <h3>${t('تفعيل الاشتراك أو تمديده')}</h3><div class="planb">${['week', 'month', 'year'].map(k => `<button class="btn alt" data-plan="${a.id}:${k}"><b>${PLAN[k][0]}</b><span>${eur(PLAN[k][1])}</span></button>`).join('')}</div>
 <div class="acts"><button class="btn alt" data-plan="${a.id}:trial">${t('تجربة مجانية 30 يوماً')}</button><button class="btn alt" data-plan="${a.id}:free">${t('مجاني بلا نهاية')}</button>${a.active ? `<button class="btn no" data-plan="${a.id}:stop">${t('إيقاف الاشتراك')}</button>` : ''}<button class="btn alt" data-close>${t('إغلاق')}</button></div>`;
@@ -673,9 +729,10 @@ function showAcc(a) {
 }
 function setPlan(a, k) {
   const until = k === 'free' ? null : k === 'stop' ? C.addDays(today(), -1) : k === 'trial' ? C.addDays(today(), 29) : nextEnd(a, k), plan = k === 'stop' ? a.plan : k === 'trial' ? 'free' : k, cents = PLAN[k]?.[1] || 0;
-  const run = got => act(async () => { await Store.setSub(a.id, plan, until, got); }, () => { loadAdm(); toast(k === 'stop' ? t('أُوقف الاشتراك') : t('تم تفعيل الاشتراك'), async () => { await Store.setSub(a.id, a.plan || null, a.until || null, -got); await loadAdm(); }); });
+  const au = k === 'stop' && plans?.subs.some(x => x.user === a.id);
+  const run = got => act(async () => { if (au) await Store.paypal('end', { user: a.id }); await Store.setSub(a.id, plan, until, got); }, () => { loadAdm(); toast(k === 'stop' ? t('أُوقف الاشتراك') : t('تم تفعيل الاشتراك'), au ? null : async () => { await Store.setSub(a.id, a.plan || null, a.until || null, -got); await loadAdm(); }); });
   if (k === 'free' || k === 'trial') { $('dlg').close(); return run(0); }
-  if (k === 'stop') return ask(t('إيقاف الاشتراك؟'), `<bdi dir="ltr">${esc(a.email)}</bdi>: ${t('تبقى بياناته محفوظة، ويمكنه القراءة والتنزيل فقط.')}`, t('إيقاف الاشتراك'), () => run(0), true);
+  if (k === 'stop') return ask(t('إيقاف الاشتراك؟'), `<bdi dir="ltr">${esc(a.email)}</bdi>: ${t('يُقفل حسابه الآن، وتبقى بياناته محفوظة. يستطيع تنزيل بياناته وطلب ملفاته فقط.')}${au ? ` ${t('ويتوقف الاقتطاع التلقائي منه.')}` : ''}`, t('إيقاف الاشتراك'), () => run(0), true);
   $('dlg').innerHTML = `<h2>${t('تفعيل الاشتراك؟')}</h2><dl class="kv"><div><dt>${t('الحساب')}</dt><dd dir="ltr">${esc(a.email)}</dd></div><div><dt>${t('النوع')}</dt><dd>${PLAN[k][0]}</dd></div><div><dt>${t('صالح حتى')}</dt><dd>${dlong(until)}</dd></div></dl><label class="check" for="got"><input id="got" type="checkbox" checked><span>${t('استلمت المبلغ')} ${eur(cents)}</span></label><div class="acts"><button class="btn" id="yes">${t('تفعيل')}</button><button class="btn alt" data-close>${t('إلغاء')}</button></div>`;
   $('yes').onclick = () => { const got = $('got').checked ? cents : 0; $('dlg').close(); run(got); };
 }
@@ -683,7 +740,7 @@ function setPlan(a, k) {
 const SHARE = 'sandook-share';
 async function used(src) { if (!src) return; incoming = incoming.filter(x => x !== src); try { await src.drop(); } catch (e) { console.warn(e); } }
 async function checkIn() {
-  if (!signedIn || !cur) return; const l = [];
+  if (!signedIn || !cur || locked()) return; const l = [];
   try { const c = await caches.open(SHARE); for (const q of await c.keys()) { const r = await c.match(q); l.push({ key: q.url, at: +r.headers.get('x-at') || 0, async get() { const b = await (await c.match(q)).blob(); return new File([b], decodeURIComponent(r.headers.get('x-name')) || t('ملف مشترك'), { type: b.type }); }, drop: () => c.delete(q) }); } } catch (e) { console.warn(e); }
   try { for (const x of await Store.inbox()) l.push({ key: x.id, at: +new Date(x.at), size: x.size, async get() { return new File([await Store.inboxBlob(x)], `${t('ملف مشترك')} ${stamp(x.at).replace(/<[^>]+>/g, '').replace(/:/g, '-')}.${x.ext}`, { type: x.ext === 'heic' ? 'image/heic' : MIME[x.ext] }); }, drop: () => Store.delInbox(x) }); } catch (e) { console.warn(e); }
   if (!signedIn) return; const old = [attSrc?.key, ...st.up.map(x => x.src?.key)]; incoming = l.filter(x => !old.includes(x.key)).sort((a, b) => a.at - b.at); askNext();
@@ -736,6 +793,15 @@ function fileClick(el, s) {
   else if ('zipdown' in s) { download(ready.file.name, ready.file, 'application/zip'); toast(t('تم تنزيل الملف'), null, OK); }
   else if (s.acc) { const a = adm?.accounts.find(x => x.id === s.acc); if (a) showAcc(a); }
   else if (s.plan) { const [id, k] = s.plan.split(':'), a = adm?.accounts.find(x => x.id === id); if (a) setPlan(a, k); }
+  else if (s.abo) startAbo(s.abo);
+  else if ('abostop' in s) stopAbo();
+  else if ('recheck' in s) recheck(true);
+  else if (s.xall) saveAll(s.xall);
+  else if (s.zall) saveZip(...s.zall.split(':'));
+  else if ('askfiles' in s) act(async () => { await Store.askFiles(); await Store.sync(); }, () => { render(); toast(t('أُرسل طلبك'), null, OK); });
+  else if (s.files) { const [u, y] = s.files.split(':'); act(async () => { await Store.answerFiles(u, y === '1'); await Store.sync(); }, () => { loadAdm(); toast(y === '1' ? t('سُمح بالتنزيل لمدة 14 يوماً') : t('أُغلق الطلب'), null, OK); }); }
+  else if ('pprun' in s) act(async () => { await Store.paypal('run'); ppS = await Store.paypal('state'); }, () => { loadAdm(); toast(ppS.error ? ABE[ppS.error] || ABE.pp : t('تم الفحص'), null, ppS.error ? null : OK); });
+  else if ('ppoff' in s) ask(t('فصل PayPal؟'), t('لا يستطيع أحد بعد ذلك أن يشترك تلقائياً.'), t('فصل'), () => act(async () => { ppS = await Store.paypal('unlink'); await Store.sync(); }, () => { render(); toast(t('تم الفصل'), null, OK); }), true);
   else if (s.enter) { const e = s.as; act(async () => { shops = await Store.shops(); }, () => openShop(s.enter).then(() => { as = e; render(); })); }
   else if (s.inkind) takeIn(s.inkind);
   else if ('inlater' in s) { later.add(incoming[0]?.key); $('dlg').close(); askNext(); }
@@ -777,16 +843,21 @@ function rise() {
 document.addEventListener('pointermove', e => { const h = e.pointerType === 'mouse' && lively() && e.target.closest?.('.hero'); for (const x of document.querySelectorAll('.hero.tilt')) if (x !== h) { x.classList.remove('tilt'); x.style.transform = ''; } if (!h) return; const r = h.getBoundingClientRect(); h.classList.add('tilt'); h.style.transform = `perspective(1100px) rotateX(${((r.top + r.height / 2 - e.clientY) / r.height * 3).toFixed(2)}deg) rotateY(${((e.clientX - r.left - r.width / 2) / r.width * 4).toFixed(2)}deg)`; });
 document.addEventListener('pointerdown', e => { if (lively() && e.target.closest?.('.btn,.seg button,.chips button,nav a,.ib,.sw button,.per button,.tile')) spark(e.clientX, e.clientY); });
 let animT;
+// على الهاتف يمرّ المحتوى داخل main، وعلى الشاشة الكبيرة تمرّ الصفحة كلها
+const toTop = () => { $('view').scrollTop = 0; scrollTo(0, 0); };
+// لوحة المفاتيح في الآيفون قد تترك الصفحة مرفوعة بعد إغلاقها
+document.addEventListener('focusout', () => setTimeout(() => { if (innerWidth <= 820 && !document.activeElement?.matches('input,textarea,select')) scrollTo(0, 0); }, 60));
 function render(top, move = top) {
   $('view').classList.toggle('enter', !!move && !still()); clearTimeout(animT); if (move) animT = setTimeout(() => $('view').classList.remove('enter'), 1600);
   document.body.classList.toggle('out', !signedIn);
   if (!signedIn) { $('view').innerHTML = gate(); return; }
+  if (locked()) { document.body.classList.add('out'); $('view').innerHTML = lockPage(); if (top) toTop(); return; }
   if (!cur) { document.body.classList.add('out'); $('view').innerHTML = Store.access.active ? `<form class="gate" id="newshop"><h1>${t('المشروع الأول')}</h1><label for="nname">${t('اسم المشروع')}<input id="nname" maxlength="40"></label><label for="nkind">${t('نوع المشروع')}<input id="nkind" maxlength="40" placeholder="${t('سوبر ماركت')}"></label><button class="btn">${t('إنشاء')}</button></form>` : `<div class="gate"><h1>${t('لا توجد مشاريع')}</h1><p>${subLine(Store.access)}</p><p>${t('تواصل مع المدير لتفعيل حسابك.')}</p><button class="btn" data-out>${t('تسجيل الخروج')}</button></div>`; return; }
-  chrome(); if (cur.mixed !== today()) mix(cur); $('view').innerHTML = notice() + (st.twin ? TV : V)[st.view](); sumup(); status(); count(); if (st.view === 's-about') pace(); if (move) rise(); if (!st.twin) { Inv.after(); Off.after(); } if (top) scrollTo(0, 0);
+  chrome(); if (cur.mixed !== today()) mix(cur); $('view').innerHTML = notice() + (st.twin ? TV : V)[st.view](); sumup(); status(); count(); if (st.view === 's-about') pace(); if (move) rise(); if (!st.twin) { Inv.after(); Off.after(); } if (top) toTop();
   // مستمع مباشر: قد يُعاد رسم الصفحة ونافذة اختيار الملف مفتوحة
   $('restore')?.addEventListener('change', e => e.target.files[0] && restore(e.target.files[0]));
 }
-const why = e => { console.error(e); const c = e?.code || '', m = String(e?.message || ''); return /fetch|network|load/i.test(m) ? t('لا يوجد اتصال بالإنترنت أو بقاعدة البيانات.') : c === 'invalid_credentials' ? t('البريد أو كلمة المرور غير صحيحة.') : /rate/.test(c) ? t('محاولات كثيرة. انتظر قليلاً ثم حاول مجدداً.') : /^cloud-/.test(c) ? CLE[c.slice(6)] || CLE.ms : c === 'sub' ? t('الاشتراك غير سارٍ. يمكنك القراءة والتنزيل فقط.') : c === 'P0INV' ? t('هذه الحركة من فاتورة بيع. افتح الفاتورة لتغييرها.') : c === '42501' ? t('لا تملك صلاحية لهذا الإجراء.') : /weak/.test(c) ? t('كلمة المرور ضعيفة. اختر كلمة أطول.') : c === 'passkey_disabled' ? t('الدخول بالبصمة غير مفعّل في إعدادات قاعدة البيانات.') : c === 'same_password' ? t('اختر كلمة مرور مختلفة عن الحالية.') : e?.name === 'NotAllowedError' || /ceremony|not allowed|cancel/i.test(c + m) ? t('أُلغيت العملية أو لا توجد بصمة مفعّلة على هذا الجهاز.') : t('حدث خطأ غير متوقع. حاول مرة أخرى.'); };
+const why = e => { console.error(e); const c = e?.code || '', m = String(e?.message || ''); return /fetch|network|load/i.test(m) ? t('لا يوجد اتصال بالإنترنت أو بقاعدة البيانات.') : c === 'invalid_credentials' ? t('البريد أو كلمة المرور غير صحيحة.') : /rate/.test(c) ? t('محاولات كثيرة. انتظر قليلاً ثم حاول مجدداً.') : /^cloud-/.test(c) ? CLE[c.slice(6)] || CLE.ms : /^abo-/.test(c) ? ABE[c.slice(4)] || ABE.pp : c === 'sub' ? t('الاشتراك غير سارٍ. يمكنك القراءة والتنزيل فقط.') : c === 'P0INV' ? t('هذه الحركة من فاتورة بيع. افتح الفاتورة لتغييرها.') : c === '42501' ? t('لا تملك صلاحية لهذا الإجراء.') : /weak/.test(c) ? t('كلمة المرور ضعيفة. اختر كلمة أطول.') : c === 'passkey_disabled' ? t('الدخول بالبصمة غير مفعّل في إعدادات قاعدة البيانات.') : c === 'same_password' ? t('اختر كلمة مرور مختلفة عن الحالية.') : e?.name === 'NotAllowedError' || /ceremony|not allowed|cancel/i.test(c + m) ? t('أُلغيت العملية أو لا توجد بصمة مفعّلة على هذا الجهاز.') : t('حدث خطأ غير متوقع. حاول مرة أخرى.'); };
 // ينفّذ عملية حفظ واحدة في كل مرة، ولا يغيّر الشاشة إلا بعد نجاحها
 const working = on => document.body.classList.toggle('busy', on);
 async function act(f, done) {
@@ -814,7 +885,7 @@ document.addEventListener('animationiteration', e => { if (e.target.id === 'loop
 function intro() { const el = $('intro'); el.innerHTML = introHtml; el.classList.remove('bye'); el.hidden = false; introAt = performance.now(); }
 async function introEnd() {
   const el = $('intro'); if (el.hidden || el.classList.contains('bye')) return; await new Promise(ok => setTimeout(ok, still() ? 0 : Math.max(0, INTRO - (performance.now() - introAt))));
-  el.classList.add('bye'); await new Promise(ok => setTimeout(ok, still() ? 0 : 320)); el.hidden = true; el.innerHTML = ''; if (signedIn) { askPush(); askNext(); }
+  el.classList.add('bye'); await new Promise(ok => setTimeout(ok, still() ? 0 : 320)); el.hidden = true; el.innerHTML = ''; if (signedIn && !locked()) { askPush(); askNext(); }
 }
 const dirty = () => { const d = st.draft; return st.up.length || attach || Off.dirty() || Dt.dirty() || /^(inv-|profile$)/.test(st.view) || st.view === 'add' && (d.id || d.g7 || d.g19 || d.g0 || d.who); };
 async function refresh() {
@@ -833,7 +904,7 @@ async function reloadAll(id, tw) {
   } catch (e) { busy = false; working(false); toast(t('تعذّر التحديث. ') + why(e)); }
 }
 const newer = () => toast(t('يتوفر إصدار جديد من البرنامج'), null, { label: t('تحديث الآن'), run: () => location.reload() });
-const extras = () => { if (/^s-(accounts|sub)$/.test(st.view)) loadAdm(); if (st.view === 's-share') loadKey(); else newKey = ''; if (/^s-(users|security)$/.test(st.view)) loadExtra(); if (/^(s-data|business)$/.test(st.view)) loadBk(); };
+const extras = () => { if (locked()) return loadLock(); if (/^s-(accounts|sub)$/.test(st.view)) loadAdm(); if (st.view === 's-share') loadKey(); else newKey = ''; if (/^s-(users|security)$/.test(st.view)) loadExtra(); if (/^(s-data|business)$/.test(st.view)) loadBk(); };
 async function loadBk() { if (!cur) return; const id = cur.id; try { const l = await Store.backups(id); if (cur?.id !== id) return; bk = l; if (/^(s-data|business)$/.test(st.view)) render(); } catch (e) { why(e); if (st.view === 's-data') toast(t('تعذّر تحميل النسخ. ') + why(e)); } }
 const fileName = (n, d) => `SunDooK ${n} ${d}.json`;
 const restored = () => { const v = st.view, tw = st.twin; openShop(cur.id, v, tw).then(() => toast(t('تمت استعادة النسخة الاحتياطية'), null, OK)); };
@@ -846,13 +917,14 @@ async function openShop(id, view = 'home', twin = false) {
     const x = shops.find(s => s.id === id) || shops[0], d = x && await Store.load(x.id);
     if (!signedIn) return;
     cur = x ? mix({ ...x, ...d }) : null; as = ''; st.up = []; st.fg = 'all'; space = null; Inv.reset(); Off.reset(); Dt.reset(); st.twin = !!(x?.twin && twin); loadedAt = Date.now(); extra = null; bk = null; if (x) remember(x.id + (st.twin ? '|t' : ''));
-    clearPhoto(); Object.assign(st, { draft: blank(), x: xblank(), rule: rblank(), q: '', f: 'all', show: 60, at: today(), pat: today() }); $('dlg').close(); if (cur) { go(view); Off.load(); } else render(1);
+    clearPhoto(); Object.assign(st, { draft: blank(), x: xblank(), rule: rblank(), q: '', f: 'all', show: 60, at: today(), pat: today() }); $('dlg').close(); if (cur) { go(view); if (!locked()) Off.load(); } else { render(1); if (locked()) loadLock(); }
   } catch (e) { if (cur) toast(t('تعذّر فتح المشروع. ') + why(e)); else $('view').innerHTML = `<div class="gate"><h1>${t('تعذّر التحميل')}</h1><p>${why(e)}</p><button class="btn" data-again>${t('إعادة المحاولة')}</button></div>`; } finally { working(false); }
 }
 // التبديل بين المشاريع أو إلى التوأم: المقدمة ثلاث ثوانٍ، والتحميل خلفها
 async function change(id, view, twin = false) { if (busy) return; $('dlg').close(); intro(); try { await openShop(id, view, twin); } finally { await introEnd(); } }
-async function enter() { signedIn = true; touch(); Store.setLang(Prefs.lang).catch(why); try { shops = await Store.shops(); } catch (e) { cur = null; document.body.classList.add('out'); $('view').innerHTML = `<div class="gate"><h1>${t('تعذّر التحميل')}</h1><p>${why(e)}</p><button class="btn" data-again>${t('إعادة المحاولة')}</button></div>`; return; } const [id, tw] = (recall() || '').split('|'); await openShop(id, V[location.hash.slice(1)] ? location.hash.slice(1) : 'home', !!tw); checkIn(); loadSpace(); }
-function leave() { signedIn = false; history.replaceState(null, '', location.pathname); shops = []; cur = null; incoming = []; later.clear(); keyAt = undefined; newKey = ''; as = ''; adm = null; pay = null; st.up = []; extra = null; bk = null; depth = 0; shown = 0; working(false); clearPhoto(); st.draft = blank(); st.x = xblank(); st.rule = rblank(); Inv.reset(); Off.reset(); Dt.reset(); st.twin = false; document.body.classList.remove('twin'); st.q = ''; $('toast').hidden = true; $('dlg').close(); render(1); }
+let aboBack = new URLSearchParams(location.search).get('abo') || ''; if (aboBack) history.replaceState(null, '', location.pathname + location.hash);
+async function enter() { signedIn = true; touch(); Store.setLang(Prefs.lang).catch(why); try { shops = await Store.shops(); } catch (e) { cur = null; document.body.classList.add('out'); $('view').innerHTML = `<div class="gate"><h1>${t('تعذّر التحميل')}</h1><p>${why(e)}</p><button class="btn" data-again>${t('إعادة المحاولة')}</button></div>`; return; } const [id, tw] = (recall() || '').split('|'); await openShop(id, V[location.hash.slice(1)] ? location.hash.slice(1) : 'home', !!tw); checkIn(); loadSpace(); if (aboBack) { const x = aboBack; aboBack = ''; backFrom(x); } }
+function leave() { signedIn = false; history.replaceState(null, '', location.pathname); shops = []; cur = null; incoming = []; later.clear(); keyAt = undefined; newKey = ''; as = ''; adm = null; pay = null; plans = null; ppS = undefined; lk = {}; st.up = []; extra = null; bk = null; depth = 0; shown = 0; working(false); clearPhoto(); st.draft = blank(); st.x = xblank(); st.rule = rblank(); Inv.reset(); Off.reset(); Dt.reset(); st.twin = false; document.body.classList.remove('twin'); st.q = ''; $('toast').hidden = true; $('dlg').close(); render(1); }
 async function loadExtra() {
   if (Store.demo || !cur) return; const id = cur.id;
   try { const [members, keys] = await Promise.all([Store.admin ? Store.members(id) : [], Store.passkeys().catch(e => { why(e); return []; })]); if (cur?.id !== id) return; extra = { members, keys };
@@ -1064,7 +1136,8 @@ document.addEventListener('submit', ev => {
   if (id === 'rform') submitRule();
   if (id === 'fedit') submitFile();
   if (id === 'advform') prepare();
-  if (id === 'payform') { const o = { link: $('plink').value.trim(), ...Object.fromEntries(['week', 'month', 'year'].map(k => [k, $('pl-' + k).value.trim()])) }, bad = Object.keys(o).find(k => o[k] && !(k === 'link' ? /^https:\/\/(www\.)?(paypal\.com|paypal\.me)\/\S+$/ : /^https:\/\/(www\.)?paypal\.com\/\S+$/).test(o[k])); if (bad) { $(bad === 'link' ? 'plink' : 'pl-' + bad).focus(); return toast(t('الصق رابط باي بال كاملاً، ويبدأ بـ https://')); } act(async () => { for (const k in o) if (o[k] !== (pay?.[k] || '')) { await Store.setPayLink(k, o[k]); pay = { ...pay, [k]: o[k] }; } }, () => { render(); toast(t('تم حفظ رابط الدفع'), null, OK); }); }
+  if (id === 'ppform') linkPP();
+  if (id === 'payform') { const l = $('plink').value.trim(); if (l && !/^https:\/\/(www\.)?(paypal\.com|paypal\.me)\/\S+$/.test(l)) { $('plink').focus(); return toast(t('الصق رابط باي بال كاملاً، ويبدأ بـ https://')); } act(async () => { await Store.setPayLink(l); pay = l; }, () => { render(); toast(t('تم حفظ رابط الدفع'), null, OK); }); }
   if (id === 'clform') linkCloud();
   if (id === 'xform') submitExtra();
   if (id === 'login') signIn(() => Store.signIn($('mail').value.trim(), $('pw').value));
@@ -1086,11 +1159,11 @@ function touch() { const n = Date.now(); if (Store.demo || n - seenAt < 5000) re
 const idle = () => { if (Store.demo) return false; try { return Date.now() - (+localStorage.getItem(SEEN) || 0) > IDLE; } catch { return false; } };
 const lock = () => { if (signedIn && idle()) { leave(); Store.signOut().catch(() => {}); return true; } };
 for (const x of ['pointerdown', 'keydown']) addEventListener(x, () => { if (signedIn && !lock()) touch(); }, true);
-setInterval(lock, 30e3);
+setInterval(lock, 30e3); setInterval(() => { if (!document.hidden) recheck(); }, 15 * 60e3);
 document.addEventListener('visibilitychange', async () => {
-  if (!document.hidden && signedIn && !idle()) checkIn();
+  if (!document.hidden && signedIn && !idle()) { checkIn(); recheck(); }
   if (!document.hidden && signedIn && Date.now() - loadedAt > 60e3) checkNew();
-  if (document.hidden || !signedIn || lock() || Store.demo || !cur || busy || /add|fixed|^inv-|^profile$|^offer$|^dates$/.test(st.view) || Date.now() - loadedAt < 60e3) return;
+  if (document.hidden || !signedIn || lock() || Store.demo || !cur || busy || locked() || /add|fixed|^inv-|^profile$|^offer$|^dates$/.test(st.view) || Date.now() - loadedAt < 60e3) return;
   const p = cur; try { const d = await Store.load(p.id); if (cur === p && !busy && !/add|fixed|^inv-|^profile$|^offer$|^dates$/.test(st.view)) { Object.assign(p, d); mix(p); loadedAt = Date.now(); if (!document.activeElement?.matches('input')) render(); } } catch (e) { why(e); }
 });
 const Inv = InvoiceUI({ C, $, esc, eur, nf, parse, back, uid, P, st, V, render, redraw: () => redraw(), go: v => go(v), act, ask, toast, OK, head, svg, dm, dlong, today, download, why, mix, addFile, upsert: (l, e) => upsert(l, e), offerPic: (c, p) => Off.pic(c, p) });

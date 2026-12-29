@@ -53,7 +53,7 @@
   }
   const ART = { sale: 'Einnahme', purchase: 'Wareneinkauf', expense: 'Ausgabe' };
   // جدول الفترة: ملخص، كل الحركات، وقائمة الملفات
-  function book(p, a, b, title, files, nm) {
+  function book(p, a, b, title, files, nm, more = []) {
     const h = l => l.map(x => ({ h: x })), de = s => s.split('-').reverse().join('.'), c = v => ({ c: v });
     const es = p.entries.filter(e => e.date >= a && e.date <= b).sort((x, y) => x.date.localeCompare(y.date)), v = C.vat(p, a, b);
     const of = {}; files.forEach(f => f.entry && (of[f.entry] ||= []).push(nm.get(f.id)));
@@ -63,8 +63,21 @@
     return xlsx([
       { name: 'Übersicht', widths: [30, 10, 15, 15, 15, 15, 15, 15], rows: [[{ h: 'Betrieb' }, p.name], [{ h: 'Zeitraum' }, `${title} (${de(a)} bis ${de(b)})`], [{ h: 'Erstellt am' }, { d: C.iso(new Date()) }], [], h(['', 'Anzahl', 'Brutto 7 %', 'Brutto 19 %', 'Brutto 0 %', 'Brutto gesamt', 'MwSt', 'Netto']), sum('sale'), sum('purchase'), sum('expense'), [], [{ h: 'Umsatzsteuer aus Einnahmen' }, '', c(v.out7 + v.out19)], [{ h: 'Vorsteuer aus Rechnungen' }, '', c(v.in7 + v.in19)], [{ h: 'Differenz' }, '', { c: v.due, b: 1 }], [], ['Aus den erfassten Buchungen berechnet, ohne Gewähr. Lagerbestände sind nicht enthalten.']] },
       { name: 'Buchungen', freeze: 1, filter: `A1:N${Math.max(last, 2)}`, widths: [12, 26, 30, 18, 20, 13, 13, 13, 14, 12, 12, 14, 13, 60], rows: [h(['Datum', 'Art', 'Lieferant/Empfänger', 'Belegnummer', 'Kategorie', 'Brutto 7 %', 'Brutto 19 %', 'Brutto 0 %', 'Brutto gesamt', 'MwSt 7 %', 'MwSt 19 %', 'Netto', 'davon Karte', 'Beleg-Datei']), ...rows] },
-      { name: 'Belege', freeze: 1, widths: [40, 12, 30, 18, 14, 70, 14], rows: [h(['Ordner', 'Datum', 'Lieferant/Empfänger', 'Belegnummer', 'Betrag', 'Dateiname', 'Gebucht']), ...files.map(f => [G[f.grp][0], { d: f.date }, f.who, f.no, f.amount ? c(f.amount) : '', nm.get(f.id), f.entry && p.entries.some(e => e.id === f.entry) ? 'ja' : 'nein'])] }
+      { name: 'Belege', freeze: 1, widths: [40, 12, 30, 18, 14, 70, 14], rows: [h(['Ordner', 'Datum', 'Lieferant/Empfänger', 'Belegnummer', 'Betrag', 'Dateiname', 'Gebucht']), ...files.map(f => [G[f.grp][0], { d: f.date }, f.who, f.no, f.amount ? c(f.amount) : '', nm.get(f.id), f.entry && p.entries.some(e => e.id === f.entry) ? 'ja' : 'nein'])] },
+      ...more
     ]);
   }
-  root.Export = { G, fileName, names, zip, xlsx, book, clean };
+  // كل ما في المشروع: الأرقام، والفواتير، والزبائن، والمواد، وحركات التوأم
+  function all(p, a, b, files, nm) {
+    const h = l => l.map(x => ({ h: x })), c = v => ({ c: v || 0 }), v = p.inv || {}, KI = { invoice: 'Rechnung', offer: 'Angebot', cancel: 'Storno' };
+    const sheet = (name, head, rows, widths) => rows.length ? [{ name, freeze: 1, widths, rows: [h(head), ...rows] }] : [];
+    return book(p, a, b, 'Gesamt', files, nm, [
+      ...sheet('Rechnungen', ['Nummer', 'Art', 'Datum', 'Fällig', 'Kunde', 'Brutto 7 %', 'Brutto 19 %', 'Brutto 0 %', 'Bezahlt am'], (v.invoices || []).filter(i => i.no).map(i => [i.no, KI[i.kind] || i.kind, { d: i.date }, i.due ? { d: i.due } : '', i.who, c(i.g7), c(i.g19), c(i.g0), i.paid_at ? { d: i.paid_at.slice(0, 10) } : '']), [16, 12, 12, 12, 30, 13, 13, 13, 12]),
+      ...sheet('Kunden', ['Nummer', 'Name', 'Straße', 'PLZ', 'Ort', 'E-Mail', 'Telefon'], (v.customers || []).map(k => [String(k.no ?? ''), k.name, ...['street', 'zip', 'city', 'email', 'phone'].map(x => k.data?.[x] || '')]), [10, 30, 28, 10, 20, 28, 18]),
+      ...sheet('Artikel', ['Name', 'Einheit', 'Bestand'], (v.articles || []).map(x => [x.name, x.data?.unit || '', { n: (x.qty || 0) / 1000 }]), [34, 12, 12]),
+      ...sheet('Zwillingskonto', ['Datum', 'Art', 'Name', 'Kategorie', 'Betrag'], (p.extras || []).map(x => [{ d: x.date }, x.dir === 'in' ? 'Einnahme' : 'Ausgabe', x.who, CAT[x.cat] || x.cat, c(x.amount)]), [12, 12, 30, 24, 14]),
+      ...sheet('Lagerbestand', ['Monat', 'Wert'], Object.entries(p.stock || {}).sort().map(([m, x]) => [m, c(x)]), [12, 14])
+    ]);
+  }
+  root.Export = { all, G, fileName, names, zip, xlsx, book, clean };
 })(typeof window === 'undefined' ? module.exports : window);

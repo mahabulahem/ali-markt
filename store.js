@@ -17,13 +17,14 @@ const Cloud = () => {
   const inRule = (b, m) => ({ id: m.id, business_id: b, twin: m.twin, dir: m.dir, who: m.who, cat: m.cat, g7: m.g[7], g19: m.g[19], g0: m.g[0], day: m.day, from_month: m.from, to_month: m.to });
   const outRule = r => ({ id: r.id, twin: r.twin, dir: r.dir, who: r.who, cat: r.cat, g: { 7: r.g7, 19: r.g19, 0: r.g0 }, day: r.day, from: r.from_month, to: r.to_month });
   const enter = async () => { const s = ok(await sb.auth.getSession()).session; user = s?.user || null; await sync(); return user; };
-  const sync = async () => { access = user ? ok(await sb.rpc('my_access')) : {}; admin = !!access.admin; };
+  const sync = async () => { if (!user) { access = {}; admin = false; return; } const [a, x] = await Promise.all([sb.rpc('my_access'), sb.rpc('my_plan')]); access = { ...ok(a), abo: ok(x) }; admin = !!access.admin; };
   // الملفات القديمة في الأرشيف: لا يصل إليها المتصفح مباشرة، بل عبر دالة تتحقق من الصلاحية
-  const cloud = async (d, x = {}) => { const { data, error } = await sb.functions.invoke('archive', { body: { do: d, ...x } }); if (error) { const c = await error.context?.json?.().catch(() => null); throw c?.error ? Object.assign(new Error('cloud'), { code: 'cloud-' + c.error }) : error; } return data; };
+  const fn = (name, pre) => async (d, x = {}) => { const { data, error } = await sb.functions.invoke(name, { body: { do: d, ...x } }); if (error) { const c = await error.context?.json?.().catch(() => null); throw c?.error ? Object.assign(new Error('cloud'), { code: pre + c.error }) : error; } return data; };
+  const cloud = fn('archive', 'cloud-'), paypal = fn('paypal', 'abo-');
   const inCloud = async f => !!ok(await sb.from('files').select('cloud').eq('id', f.id).maybeSingle())?.cloud;
   const loadInv = async b => { const [pr, cu, ar, iv] = await Promise.all([sb.from('inv_profiles').select('data').eq('business_id', b).maybeSingle().then(ok), all(() => sb.from('customers').select('id,no,name,data').eq('business_id', b).order('no')), all(() => sb.from('articles').select('id,name,data,qty').eq('business_id', b).order('name').order('id')), all(() => sb.from('invoices').select('id,kind,no,date,due,customer_id,who,g7,g19,g0,till,data,paid_at,reminded_at,ref,cancelled_by').eq('business_id', b).order('date').order('id'))]); return { profile: pr?.data || null, customers: cu, articles: ar, invoices: iv }; };
   const api = {
-    cloud,
+    cloud, paypal,
     demo: false, uuid, sync, get access() { return access; }, get admin() { return admin; }, get email() { return user?.email || ''; },
     async init(onOut) {
       await script('supabase.js');
@@ -100,8 +101,11 @@ const Cloud = () => {
     async accounts() { return ok(await sb.rpc('list_accounts')); },
     async setSub(u, plan, until, paid) { ok(await sb.rpc('set_subscription', { p_user: u, p_plan: plan, p_until: until, p_paid: paid })); },
     async setLang(l) { if (user && access.lang !== l) { ok(await sb.rpc('set_lang', { p_lang: l })); access.lang = l; } },
-    async payLinks() { return Object.fromEntries(ok(await sb.from('app_settings').select('key,value')).map(x => [x.key.replace(/^(plan|pay)_/, ''), x.value])); },
-    async setPayLink(k, l) { ok(await (k === 'link' ? sb.rpc('set_pay_link', { p_link: l }) : sb.rpc('set_plan_link', { p_plan: k, p_link: l }))); },
+    async payLink() { return ok(await sb.from('app_settings').select('value').eq('key', 'pay_link').maybeSingle())?.value || ''; },
+    async setPayLink(l) { ok(await sb.rpc('set_pay_link', { p_link: l })); },
+    async plans() { return ok(await sb.rpc('list_plans')); },
+    async askFiles() { ok(await sb.rpc('ask_files')); },
+    async answerFiles(u, yes) { ok(await sb.rpc('answer_files', { p_user: u, p_yes: yes })); },
     async addShop(name, kind) { return ok(await sb.rpc('create_business', { p_name: name, p_kind: kind })); },
     async members(b) { return ok(await sb.rpc('list_members', { p_business: b })); },
     async addMember(b, email) { return ok(await sb.rpc('add_member', { p_business: b, p_email: email })); },
