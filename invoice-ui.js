@@ -38,7 +38,7 @@ const cust = c => ({ id: c?.id || '', no: c?.no || '', name: c?.name || '', cont
 const CK = ['contact', 'street', 'zip', 'city', 'country', 'email', 'phone', 'vatId'];
 function start(kind, from) {
   const p = prof(), d = today(), days = kind === 'offer' ? 30 : +p.days || 0;
-  st.iv = { id: uid(), kind, date: d, from: d, to: '', due: C.addDays(d, days), gross: p.gross !== false, cust: cust(), keep: true, items: [item()], intro: p.intro, outro: p.outro, skPct: p.skPct, skDays: p.skDays, lang: p.lang, template: p.template, color: p.color, till: '', paid: false, saved: false };
+  st.iv = { id: uid(), kind, date: d, from: d, to: '', due: C.addDays(d, days), gross: p.gross !== false, cust: cust(), keep: true, items: [item()], intro: p.intro, outro: p.outro, skPct: p.skPct, skDays: p.skDays, lang: p.lang, template: p.template, color: p.color, till: '', paid: false, via: 'bank', saved: false };
   if (from) { const o = edit(from); Object.assign(st.iv, { gross: o.gross, cust: o.cust, items: o.items, intro: o.intro, outro: o.outro, lang: o.lang, template: o.template, color: o.color }); }
   go('inv-edit');
 }
@@ -82,7 +82,7 @@ ${of ? '' : `<details ${e.from !== e.date || e.to ? 'open' : ''}><summary>${t('�
 <fieldset><legend>${t('المواد')}</legend>${p.small ? '' : `<div class="seg full two2" role="group" aria-label="${t('الأسعار')}"><button type="button" data-i="gross:1" aria-pressed="${e.gross}">${t('الأسعار شاملة الضريبة')}</button><button type="button" data-i="gross:0" aria-pressed="${!e.gross}">${t('الأسعار دون ضريبة')}</button></div>`}
 <datalist id="arts">${B().articles.map(a => `<option value="${esc(a.name)}">${esc(a.data.sku || '')}</option>`).join('')}</datalist>${e.items.map((x, n) => itemBox(x, n, e, p.small)).join('')}<button type="button" class="btn alt" data-i="add">${t('إضافة سطر')}</button></fieldset>
 ${of ? '' : `<fieldset><legend>${t('هل سُجّل هذا البيع في الصندوق؟')}</legend><div class="seg full two2" role="group"><button type="button" data-i="till:yes" aria-pressed="${e.till === 'yes'}">${t('نعم، في الصندوق')}</button><button type="button" data-i="till:no" aria-pressed="${e.till === 'no'}">${t('لا، خارج الصندوق')}</button></div>
-<label class="check"><input type="checkbox" data-iv="paid" ${e.paid ? 'checked' : ''}><span>${t('الفاتورة مدفوعة')}</span></label></fieldset>`}
+<label class="check"><input type="checkbox" data-iv="paid" ${e.paid ? 'checked' : ''}><span>${t('الفاتورة مدفوعة')}</span></label><div class="viaat">${via(e.via || 'bank', 'via')}</div></fieldset>`}
 <details class="sec"><summary>${t('خيارات إضافية')}</summary>${look(e, 'iv')}${langs(e.lang, 'iv')}${area('intro', t('نص قبل المواد'), e.intro)}${area('outro', t('نص في النهاية'), e.outro)}${of ? '' : `<div class="g2">${inp('skPct', t('خصم الدفع المبكر %'), { v: e.skPct, mode: 'decimal', len: 5 })}${inp('skDays', t('المدة بالأيام'), { v: e.skDays, mode: 'numeric', len: 3, dir: 'ltr' })}</div>`}</details>
 <div class="sumup" id="ivsum"></div><p id="iverr" class="red" role="alert" hidden></p>
 <div class="acts"><button class="btn tagb" type="submit">${of ? t('إصدار العرض') : t('إصدار الفاتورة')}</button><button class="btn alt" type="button" data-i="draft">${t('حفظ مسودة')}</button><button class="btn alt monly" type="button" data-i="preview">${t('معاينة')}</button>${e.saved ? `<button class="btn no" type="button" data-i="deldraft">${t('حذف المسودة')}</button>` : `<button class="btn no" type="button" data-i="discard">${t('تجاهل')}</button>`}</div></form>
@@ -148,7 +148,7 @@ function issue() {
     let i, soft = '';
     act(async () => {
       if (!st.iv.done) { await store(p, e); await Store.issueInvoice(e.id); st.iv.done = true; }
-      if (e.paid && e.kind === 'invoice') await Store.markInvoice(e.id, { paid_at: e.date }).catch(x => { soft = why(x); });
+      if (e.paid && e.kind === 'invoice') await Store.markInvoice(e.id, { paid_at: e.date, paid_via: e.via || 'bank' }).catch(x => { soft = why(x); });
       await reload(p); i = p.inv.invoices.find(x => x.id === e.id);
       if (i.kind === 'invoice') try { await keepPdf(p, i); } catch (x) { soft = why(x); }
     }, () => { st.iv = null; st.iid = i.id; go('inv-doc'); toast(soft ? `${t('صدرت الفاتورة، لكن لم يُحفظ ملفها.')} ${soft}` : `${i.kind === 'offer' ? t('صدر العرض برقم') : t('صدرت الفاتورة برقم')} ${i.no}`, null, OK); });
@@ -175,6 +175,7 @@ async function send(i, type = i.kind) {
   $('dlg').innerHTML = `<h2>${t('الملف جاهز')}</h2><p class="soft nm"><bdi dir="ltr">${esc(f.name)}</bdi></p>${mail ? `<p class="soft">${t('بريد العميل:')} <bdi>${esc(mail)}</bdi></p>` : ''}<div class="acts"><button class="btn tagb" id="yes">${t('إرسال')}</button><button class="btn alt" data-close>${t('إلغاء')}</button></div>`;
   $('yes').onclick = async () => { try { if (mail) navigator.clipboard?.writeText(mail).catch(() => {}); await navigator.share({ files: [f], title: nm, text }); $('dlg').close(); } catch (e) { if (e.name !== 'AbortError') { $('dlg').close(); plain(); } } }; $('dlg').showModal();
 }
+const via = (v, k) => `<div class="seg full pays" role="group" aria-label="${t('طريقة الدفع')}">${[['cash', t('نقداً')], ['bank', t('إلى البنك')]].map(([x, n]) => `<button type="button" data-i="${k}:${x}" aria-pressed="${v === x}">${svg(x)}${n}</button>`).join('')}</div>`;
 const mark = (i, x, msg, undo) => { const p = P(); act(async () => { await Store.markInvoice(i.id, x); Object.assign(i, x); }, () => { render(); toast(msg, undo && (async () => { await Store.markInvoice(i.id, undo); Object.assign(p.inv.invoices.find(y => y.id === i.id), undo); })); }); };
 
 // الزبائن
@@ -281,7 +282,8 @@ const ACT = {
   preview: () => { const d = current(); if (!d) return toast(t('اكتب الأرقام بهذا الشكل: 1234,56')); $('dlg').innerHTML = `<h2>${t('معاينة')}</h2><div id="dlprev" class="paper"><div class="skel"></div></div><div class="acts"><button class="btn alt" data-close>${t('إغلاق')}</button></div>`; $('dlg').showModal(); paint($('dlprev'), d).catch(e => { if ($('dlprev')) $('dlprev').innerHTML = `<p class="red">${t('تعذّرت المعاينة.')} ${why(e)}</p>`; }); },
   send: () => send(by(st.iid)), pdf: type => { let f; act(async () => { f = await file(by(st.iid), type); }, () => { download(f.name, f, f.type); toast(t('تم تنزيل الملف'), null, OK); }); },
   xml: () => { const d = doc(by(st.iid)); download(I.name(d) + '.xml', I.xml(d), 'text/xml'); toast(t('نُزّلت الفاتورة الإلكترونية.'), null, OK); },
-  paid: () => { const i = by(st.iid); mark(i, { paid_at: today() }, t('سُجّل الدفع'), { paid_at: null }); }, unpaid: () => mark(by(st.iid), { paid_at: null }, t('أُلغي تسجيل الدفع')),
+  paid: () => { $('dlg').innerHTML = `<h2>${t('طريقة الدفع')}</h2>${via('', 'paidvia')}<div class="acts"><button class="btn alt" data-close>${t('إلغاء')}</button></div>`; $('dlg').showModal(); },
+  paidvia: v => { const i = by(st.iid); $('dlg').close(); mark(i, { paid_at: today(), paid_via: v }, t('سُجّل الدفع'), { paid_at: null }); }, via: v => { st.iv.via = v; document.querySelectorAll('[data-i^="via:"]').forEach(b => b.setAttribute('aria-pressed', b.dataset.i === 'via:' + v)); }, unpaid: () => mark(by(st.iid), { paid_at: null }, t('أُلغي تسجيل الدفع')),
   remind: () => { const i = by(st.iid); send(i, 'remind').then(() => Store.markInvoice(i.id, { reminded_at: today() })).then(() => { i.reminded_at = today(); if (!$('dlg').open) render(); }).catch(why); },
   toinv: () => start('invoice', by(st.iid)), dup: () => start('invoice', by(st.iid)), keep: () => { const p = P(), i = by(st.iid); act(() => keepPdf(p, i), () => { render(); toast(t('تم الحفظ'), null, OK); }); },
   cancel: () => { const p = P(), i = by(st.iid); ask(t('إلغاء هذه الفاتورة؟'), t('تُصدر فاتورة إلغاء برقم جديد، وتعود المواد إلى المستودع.'), t('إصدار فاتورة إلغاء'), () => { let c; act(async () => { c = await Store.cancelInvoice(i.id); await reload(p); c = p.inv.invoices.find(x => x.id === c.id); await keepPdf(p, c).catch(why); }, () => { st.iid = c.id; render(1); toast(`${t('صدرت فاتورة الإلغاء برقم')} ${c.no}`, null, OK); }); }, true); },

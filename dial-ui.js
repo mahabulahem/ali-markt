@@ -4,7 +4,8 @@ const { C, $, esc, st, V, TV, P, L, act, toast, why, head, today, go, goThen, pr
 const NS = 'http://www.w3.org/2000/svg', SLOTS = 7, STEP = 180 / SLOTS, R = 300, R0 = 64, MAX = 40;
 
 // كل ما يمكن اختصاره. الحقول: المفتاح، المجموعة، الاسم، الأيقونة، ما يحدث، ثم كلمات إضافية للبحث. m: للحساب الأساسي فقط
-const G = { add: t('إدخال جديد'), rep: t('الأرباح والتقارير'), list: t('الحركات'), inv: t('الفواتير والعملاء'), off: t('عروض واتساب'), file: t('الملفات والمستشار الضريبي'), date: t('المواعيد'), card: t('المتجر والبطاقة'), data: t('النسخ والبيانات'), look: t('المظهر واللغة'), acc: t('الحساب والمشاريع'), adm: t('أدوات المدير') };
+const G = { add: t('إدخال جديد'), rep: t('الأرباح والتقارير'), cash: t('الصندوق والبنك'), list: t('الحركات'), inv: t('الفواتير والعملاء'), off: t('عروض واتساب'), file: t('الملفات والمستشار الضريبي'), date: t('المواعيد'), card: t('المتجر والبطاقة'), data: t('النسخ والبيانات'), look: t('المظهر واللغة'), acc: t('الحساب والمشاريع'), adm: t('أدوات المدير') };
+const SZ = ['xxs', 'xs', 's', 'm', 'l', 'xl'], sz = n => { const k = SZ[SZ.indexOf(Prefs.size) + n]; if (k) setPref('size', k); else toast(n > 0 ? t('هذا أكبر حجم') : t('هذا أصغر حجم')); };
 const all = () => {
   const l = [], a = (id, g, n, i, f, o = {}) => l.push({ id, g, n, i, f, w: '', ...o }), m = { m: 1 }, tw = f => () => st.twin ? f[1]() : f[0](), page = v => () => go(v), set = (k, v) => () => setPref(k, v);
   a('add', 'add', t('إدخال المبيعات'), 'profit', tw([() => addKind('sale'), () => addX('sale')]), { w: t('مبيعات الصندوق') });
@@ -24,6 +25,8 @@ const all = () => {
   a('taxprev', 'rep', t('ضريبة الربع السابق'), 'prev', () => { per('quarter')(); st.at = C.shift('quarter', today(), -1); X.repaint('tax'); }, m);
   a('tprint', 'rep', t('طباعة الضريبة PDF'), 'doc', () => goThen('tax', () => wait(500).then(print)), m);
   a('hedit', 'rep', t('تعديل النوافذ'), 'home', page('hedit'), { w: t('نوافذ الرئيسية') });
+  a('cash', 'cash', t('الصندوق والبنك'), 'cash', page('cash'), m); a('c-setc', 'cash', t('إدخال رصيد الصندوق'), 'cash', () => X.cash('set', { acc: 'cash' }), m); a('c-setb', 'cash', t('إدخال رصيد البنك'), 'bank', () => X.cash('set', { acc: 'bank' }), m);
+  for (const [k, n, i] of [['out', t('سحب شخصي'), 'out'], ['dep', t('إيداع في البنك'), 'bank'], ['wd', t('سحب من البنك إلى الصندوق'), 'cash'], ['in', t('إيداع شخصي'), 'in'], ['tax', t('دفع ضريبة المبيعات'), 'pct']]) a('c-' + k, 'cash', n, i, () => X.cash(k), m);
   a('l-all', 'list', t('كل الحركات'), 'list', show('all'));
   a('l-sale', 'list', t('قائمة المبيعات'), 'profit', show('sale'), m); a('l-buy', 'list', t('قائمة المشتريات'), 'projects', show('purchase'), m); a('l-exp', 'list', t('قائمة المصاريف'), 'card', show('expense'), m);
   a('find', 'list', t('بحث في الحركات'), 'find', () => { st.f = 'all'; st.q = ''; goThen('entries', () => $('q')?.focus()); });
@@ -52,7 +55,7 @@ const all = () => {
   a('backup', 'data', t('تنزيل نسخة احتياطية'), 'data', () => goThen('s-data', press('[data-backup]'))); a('bmake', 'data', t('إنشاء نسخة الآن'), 'data', () => goThen('s-data', press('[data-bmake]'))); a('datas', 'data', t('النسخ الاحتياطي والبيانات'), 'data', page('s-data'));
   a('dark', 'look', t('تبديل المظهر الفاتح والداكن'), 'moon', () => { setPref('theme', matchDark() ? 'light' : 'dark'); }, { w: t('داكن') }); a('look', 'look', t('المظهر واللغة'), 'look', page('s-look'));
   for (const [k, n] of [['ar', /*raw*/ 'العربية'], ['de', /*raw*/ 'Deutsch'], ['en', /*raw*/ 'English']]) a('lang-' + k, 'look', `${t('اللغة:')} ${n}`, 'look', set('lang', k), { w: n });
-  a('big', 'look', t('تبديل حجم الخط'), 'look', () => setPref('size', /^(l|xl)$/.test(Prefs.size) ? 'm' : 'l'));
+  a('big', 'look', t('تكبير الخط'), 'look', () => sz(1)); a('small', 'look', t('تصغير الخط'), 'look', () => sz(-1));
   for (const s of shops()) { a('shop:' + s.id, 'acc', `${t('فتح:')} ${s.name}`, 'store', () => change(s.id, 'home'), { own: 1 }); if (s.twin) a('twin:' + s.id, 'acc', `${t('التوأم:')} ${s.name}`, 'twin', () => change(s.id, 'home', true), { own: 1 }); }
   a('switch', 'acc', t('تبديل المشروع'), 'projects', () => $('shop').click()); a('projects', 'acc', t('المشاريع'), 'projects', page('s-projects')); a('twin', 'acc', t('الحساب التوأم'), 'twin', page('s-twin'));
   a('refresh', 'acc', t('تحديث البيانات'), 'refresh', () => $('refresh').click()); a('set', 'acc', t('الإعدادات'), 'business', page('business')); a('about', 'acc', t('حول البرنامج'), 'about', page('s-about')); a('keys', 'acc', t('تعديل الاختصارات'), 'wheel', page('keys'));

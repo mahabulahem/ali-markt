@@ -51,6 +51,15 @@
     sheets.forEach((s, i) => { f[`xl/worksheets/sheet${i + 1}.xml`] = `<worksheet xmlns="${M}">${s.freeze ? `<sheetViews><sheetView workbookViewId="0"${i ? '' : ' tabSelected="1"'}><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>` : ''}<cols>${s.widths.map((w, k) => `<col min="${k + 1}" max="${k + 1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${s.rows.map((r, k) => `<row r="${k + 1}">${r.map((v, n) => cell(v, k + 1, n)).join('')}</row>`).join('')}</sheetData>${s.filter ? `<autoFilter ref="${s.filter}"/>` : ''}</worksheet>`; });
     return zip(Object.entries(f).map(([name, x]) => ({ name, data: enc(X + x) })));
   }
+  // الصندوق والبنك مع الرصيد بعد كل حركة
+  const MOVE = { set: 'Anfangs-/Ist-Bestand', out: 'Privatentnahme', in: 'Privateinlage', move: 'Geldtransit', tax: 'Umsatzsteuerzahlung' }, ACC = { cash: 'Kasse', bank: 'Bank' };
+  function cash(p, b) {
+    const c = v => ({ c: v }), l = C.money(p, b), out = [];
+    for (const acc of ['cash', 'bank']) { let bal = 0; const days = [...new Set([...l.filter(x => x.acc === acc).map(x => x.at), ...p.cash.filter(m => m.kind === 'set' && m.acc === acc && m.date <= b).map(m => m.date)])].sort(), first = p.cash.filter(m => m.kind === 'set' && m.acc === acc).map(m => m.date).sort()[0];
+      for (const d of days) { if (first && d < first) continue; const s = p.cash.find(m => m.kind === 'set' && m.acc === acc && m.date === d); if (s) { bal = s.amount; out.push([{ d }, ACC[acc], MOVE.set, s.note, '', c(bal)]); }
+        for (const x of l.filter(x => x.acc === acc && x.at === d)) { bal += x.amount; out.push([{ d }, ACC[acc], x.m ? MOVE[x.m.kind] : x.inv ? 'Rechnung ' + x.inv.no : ART[x.e.kind], x.m ? x.m.note : x.inv ? x.inv.who : x.e.who || x.e.no, c(x.amount), c(bal)]); } } }
+    return { name: 'Kasse und Bank', freeze: 1, filter: `A1:F${Math.max(out.length + 1, 2)}`, widths: [12, 10, 24, 34, 14, 14], rows: [['Datum', 'Konto', 'Vorgang', 'Text', 'Betrag', 'Bestand'].map(x => ({ h: x })), ...out] };
+  }
   const ART = { sale: 'Einnahme', purchase: 'Wareneinkauf', expense: 'Ausgabe' };
   // جدول الفترة: ملخص، كل الحركات، وقائمة الملفات
   function book(p, a, b, title, files, nm, more = []) {
@@ -59,12 +68,12 @@
     const of = {}; files.forEach(f => f.entry && (of[f.entry] ||= []).push(nm.get(f.id)));
     const sum = k => { const l = es.filter(e => e.kind === k), s = f => C.sum(l, f); return [ART[k], { n: l.length }, c(s(e => e.g[7])), c(s(e => e.g[19])), c(s(e => e.g[0])), c(s(C.gross)), c(s(C.tax)), c(s(C.net))]; };
     const cols = [e => e.g[7], e => e.g[19], e => e.g[0], C.gross, e => C.vatOf(e.g[7], 7), e => C.vatOf(e.g[19], 19), C.net], last = es.length + 1;
-    const rows = es.map(e => [{ d: e.date }, ART[e.kind] + (e.rule ? ' (monatlich fest)' : ''), e.who, e.no, e.cat ? CAT[e.cat] || e.cat : '', ...cols.map(f => c(f(e))), e.card ? c(e.card) : '', (of[e.id] || []).join(', ')]);
+    const rows = es.map(e => [{ d: e.date }, ART[e.kind] + (e.rule ? ' (monatlich fest)' : ''), e.who, e.no, e.cat ? CAT[e.cat] || e.cat : '', ...cols.map(f => c(f(e))), e.card ? c(e.card) : '', e.kind === 'sale' ? '' : e.pay === 'bank' ? 'Bank' : 'bar', (of[e.id] || []).join(', ')]);
     return xlsx([
       { name: 'Übersicht', widths: [30, 10, 15, 15, 15, 15, 15, 15], rows: [[{ h: 'Betrieb' }, p.name], [{ h: 'Zeitraum' }, `${title} (${de(a)} bis ${de(b)})`], [{ h: 'Erstellt am' }, { d: C.iso(new Date()) }], [], h(['', 'Anzahl', 'Brutto 7 %', 'Brutto 19 %', 'Brutto 0 %', 'Brutto gesamt', 'MwSt', 'Netto']), sum('sale'), sum('purchase'), sum('expense'), [], [{ h: 'Umsatzsteuer aus Einnahmen' }, '', c(v.out7 + v.out19)], [{ h: 'Vorsteuer aus Rechnungen' }, '', c(v.in7 + v.in19)], [{ h: 'Differenz' }, '', { c: v.due, b: 1 }], [], ['Aus den erfassten Buchungen berechnet, ohne Gewähr. Lagerbestände sind nicht enthalten.']] },
-      { name: 'Buchungen', freeze: 1, filter: `A1:N${Math.max(last, 2)}`, widths: [12, 26, 30, 18, 20, 13, 13, 13, 14, 12, 12, 14, 13, 60], rows: [h(['Datum', 'Art', 'Lieferant/Empfänger', 'Belegnummer', 'Kategorie', 'Brutto 7 %', 'Brutto 19 %', 'Brutto 0 %', 'Brutto gesamt', 'MwSt 7 %', 'MwSt 19 %', 'Netto', 'davon Karte', 'Beleg-Datei']), ...rows] },
+      { name: 'Buchungen', freeze: 1, filter: `A1:O${Math.max(last, 2)}`, widths: [12, 26, 30, 18, 20, 13, 13, 13, 14, 12, 12, 14, 13, 10, 60], rows: [h(['Datum', 'Art', 'Lieferant/Empfänger', 'Belegnummer', 'Kategorie', 'Brutto 7 %', 'Brutto 19 %', 'Brutto 0 %', 'Brutto gesamt', 'MwSt 7 %', 'MwSt 19 %', 'Netto', 'davon Karte', 'Zahlung', 'Beleg-Datei']), ...rows] },
       { name: 'Belege', freeze: 1, widths: [40, 12, 30, 18, 14, 70, 14], rows: [h(['Ordner', 'Datum', 'Lieferant/Empfänger', 'Belegnummer', 'Betrag', 'Dateiname', 'Gebucht']), ...files.map(f => [G[f.grp][0], { d: f.date }, f.who, f.no, f.amount ? c(f.amount) : '', nm.get(f.id), f.entry && p.entries.some(e => e.id === f.entry) ? 'ja' : 'nein'])] },
-      ...more
+      ...(p.cash?.length ? [cash(p, b)] : []), ...more
     ]);
   }
   // كل ما في المشروع: الأرقام، والفواتير، والزبائن، والمواد، وحركات التوأم

@@ -28,21 +28,21 @@ const vat = (p, a, b) => C.vat(p, a, b < today() ? b : today());
 function mix(p) {
   p.entries = [...p.raw, ...C.expand(p.rules.filter(m => !m.twin), today())];
   p.all = [...p.extras, ...C.expand(p.rules.filter(m => m.twin), today()).map(e => ({ ...e, amount: e.g[0] }))];
-  p.mixed = today(); return p;
+  p.cash ||= []; p.mixed = today(); return p;
 }
 const TCATS = /*raw*/ { out: ['مصاريف شخصية', 'سكن', 'سحب المالك', 'قسط قرض', 'استثمار', 'أخرى'], in: ['دخل آخر', 'راتب من عمل آخر', 'إيجار مستلم', 'إيداع من المالك', 'قرض مستلم', 'أخرى'] };
 // الأنواع تُحفظ بالعربية دائماً، وتُترجم عند العرض فقط
 const KNOWN = new Set([...CATS, ...TCATS.out, ...TCATS.in, GOODS, SALES]), L = c => KNOWN.has(c) ? t(c) : c;
 const remember = v => { try { localStorage.setItem('ali-markt-shop', v); } catch {} };
 const recall = () => { try { return localStorage.getItem('ali-markt-shop'); } catch { return null; } };
-const blank = (kind = 'sale') => ({ id: '', kind, date: today(), who: '', no: '', cat: '', note: '', fixed: false, monthly: false, later: false, due: C.addDays(today(), 14), card: '', g7: '', g19: '', g0: '', msg: '' });
+const blank = (kind = 'sale') => ({ id: '', kind, date: today(), who: '', no: '', cat: '', note: '', fixed: false, monthly: false, later: false, due: C.addDays(today(), 14), card: '', pay: '', g7: '', g19: '', g0: '', msg: '' });
 const XCAT = { sale: SALES, purchase: GOODS }, xkind = x => x.dir === 'in' ? x.cat === SALES ? 'sale' : 'income' : x.cat === GOODS ? 'purchase' : 'expense';
 const xblank = (kind = 'expense') => ({ id: '', kind, dir: /sale|income/.test(kind) ? 'in' : 'out', date: today(), who: '', cat: XCAT[kind] || '', amount: '', monthly: false, msg: '' });
-const rblank = () => ({ id: '', dir: 'out', who: '', cat: '', g7: '', g19: '', g0: '', day: '1', from: today().slice(0, 7), to: '' });
+const rblank = () => ({ id: '', dir: 'out', who: '', cat: '', g7: '', g19: '', g0: '', pay: 'bank', day: '1', from: today().slice(0, 7), to: '' });
 let st = { view: 'home', fg: 'all', up: [], upg: 'auto', twin: false, x: xblank(), rule: rblank(), unit: 'month', at: today(), pu: 'month', pat: today(), pa: '', pb: '', q: '', f: 'all', show: 60, draft: blank() };
 let photo = '', attach = null, attSrc = null, incoming = [], later = new Set(), keyAt, newKey = '', as = '', adm = null, pay = null, logs = null, reading = null, toastT, bk = null, depth = 0, shown = 0;
 // VERSION رقم داخلي للمقارنة فقط. ما يراه المستخدم: 1.01 ثم 1.02 وهكذا
-const VERSION = 29, SHOWN = '1.' + String(VERSION - 14).padStart(2, '0');
+const VERSION = 30, SHOWN = '1.' + String(VERSION - 14).padStart(2, '0');
 
 const ICON = {
   home: '<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/>', entries: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>', add: '<path d="M12 5v14M5 12h14"/>',
@@ -57,8 +57,9 @@ const ICON = {
   look: '<path d="M12 4a8 8 0 1 0 0 16c1.6 0 2-1 1.6-2.2-.5-1.5.4-2.8 2-2.8H18c1.300 0 2-1 2-2.500C20 7.500 16.400 4 12 4z"/><circle cx="8" cy="11" r=".6"/><circle cx="11" cy="8" r=".6"/><circle cx="15" cy="8.500" r=".6"/>', lock: '<rect x="5" y="11" width="14" height="9" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   users: '<circle cx="9" cy="8.500" r="3.500"/><path d="M3 20c0-3.500 2.700-5.500 6-5.500s6 2 6 5.500M16 5.300a3.500 3.500 0 0 1 0 6.400M18 14.900c1.900.8 3 2.600 3 5.100"/>', about: '<circle cx="12" cy="12" r="8.500"/><path d="M12 11v5.500M12 7.500v.1"/>'
 };
+ICON.cash = '<rect x="3.500" y="4" width="17" height="14.500" rx="2"/><path d="M6.500 18.500V21M17.500 18.500V21"/><circle cx="11" cy="11.200" r="3.300"/><path d="M11 7.900v1.400M11 13.100v1.400M7.700 11.200h1.400M12.900 11.200h1.400M17.500 9v4.500"/>'; ICON.bank = '<path d="M3.500 9.500L12 4l8.500 5.500zM5.500 9.500V17M9.800 9.500V17M14.200 9.500V17M18.500 9.500V17M3.500 20h17M4.500 17h15"/>';
 ICON.store = '<path d="M4 9.500L5.500 4h13L20 9.500M4 9.500a2.700 2.700 0 0 0 5.300 0 2.700 2.700 0 0 0 5.400 0 2.700 2.700 0 0 0 5.300 0M5.500 12v8h13v-8M10 20v-5h4v5"/>';
-const NAV = [['home', t('الرئيسية')], ['entries', t('الحركات')], ['add', t('إدخال')], ['profit', t('الأرباح')], ['tax', t('الضريبة')], ['invoices', t('فواتير البيع')], ['offers', t('عروض واتساب')], ['files', t('الملفات')], ['dates', t('المواعيد')], ['fixed', t('المصاريف الثابتة')], ['business', t('الإعدادات')]];
+const NAV = [['home', t('الرئيسية')], ['entries', t('الحركات')], ['add', t('إدخال')], ['profit', t('الأرباح')], ['cash', t('الصندوق والبنك')], ['tax', t('الضريبة')], ['invoices', t('فواتير البيع')], ['offers', t('عروض واتساب')], ['files', t('الملفات')], ['dates', t('المواعيد')], ['fixed', t('المصاريف الثابتة')], ['business', t('الإعدادات')]];
 const svg = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
 const WORD = /*raw*/ '<svg class="wm" aria-hidden="true" viewBox="-7.0 -70.0 416.0 104.0"><g transform="translate(-26 0)"><g fill="none" stroke="currentColor" stroke-width="16"><g transform="translate(164 -145) rotate(90)"><path d="M128 0V-25a17 17 0 0 1 34 0V0"/></g></g></g><g transform="translate(-31 0)"><g fill="none" stroke="currentColor" stroke-width="16"><path d="M92 -25V4a22 22 0 0 1 -22 22H54a22 22 0 0 1 -22 -22V-12"/><circle cx="75" cy="-25" r="17"/><circle cx="135" cy="-25" r="17"/><path d="M152 -25V9a17 17 0 0 1 -17 17H115"/></g><circle cx="65" cy="-62" r="7.5" fill="currentColor"/><circle cx="85" cy="-62" r="7.5" fill="currentColor"/></g><g fill="none" stroke="currentColor" stroke-width="16"><path d="M268.500 -25V-3.500a34 34 0 0 1 -68 0V-25" stroke-width="8"/><path d="M267 -8H384a17 17 0 0 0 0 -34H350a17 17 0 0 0 -17 17V-8M304 -8V-34"/></g><circle class="c" cx="234.5" cy="-37" r="9" fill="none" stroke="currentColor" stroke-width="5.500"/><path d="M218.5 -37.0L215.5 -37.0" fill="none" stroke="currentColor" stroke-width="5.500"/><path d="M220.6 -45.0L216.7 -47.3" fill="none" stroke="currentColor" stroke-width="5.500"/><path d="M226.5 -50.9L223.4 -56.2" fill="none" stroke="currentColor" stroke-width="5.500"/><path d="M234.5 -53.0L234.5 -60.8" fill="none" stroke="currentColor" stroke-width="5.500"/><path d="M242.5 -50.9L247.2 -59.0" fill="none" stroke="currentColor" stroke-width="5.500"/><path d="M248.4 -45.0L257.9 -50.5" fill="none" stroke="currentColor" stroke-width="5.500"/><path d="M250.5 -37.0L263.1 -37.0" fill="none" stroke="currentColor" stroke-width="5.500"/></svg>';
 const WL = '<svg class="lt" aria-hidden="true" viewBox="0 -70 421 109"><g fill="none" stroke="currentColor" stroke-width="16"><path d="M44 -62H21.500a13.500 13.500 0 0 0 0 27H28.500a13.500 13.500 0 0 1 0 27H4"/><path d="M68 -50V-25a17 17 0 0 0 34 0V-50"/><path d="M128 0V-25a17 17 0 0 1 34 0V0"/><path d="M188 0V-62H205a27 27 0 0 1 0 54H188"/><g stroke-width="8"><circle cx="273" cy="-25" r="21"/><circle cx="331" cy="-25" r="21"/></g><path d="M374 -70V0M374 -35H396a17 17 0 0 0 17 -17V-70M396 -35a17 17 0 0 1 17 17V0"/></g><path class="sm" d="M267.7 22Q302 46 336.3 22" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round"/><path d="M261.2 -53.1L258.3 -60.0" fill="none" stroke="currentColor" stroke-width="5.500"/><path d="M273.0 -55.5L273.0 -63.0" fill="none" stroke="currentColor" stroke-width="5.500"/><path d="M284.8 -53.1L287.7 -60.0" fill="none" stroke="currentColor" stroke-width="5.500"/><path d="M319.2 -53.1L316.3 -60.0" fill="none" stroke="currentColor" stroke-width="5.500"/><path d="M331.0 -55.5L331.0 -63.0" fill="none" stroke="currentColor" stroke-width="5.500"/><path d="M342.8 -53.1L345.7 -60.0" fill="none" stroke="currentColor" stroke-width="5.500"/></svg>';
@@ -72,13 +73,14 @@ function chrome() {
   $('gear').toggleAttribute('aria-current', st.view === 'business' || isSet());
   $('nav').setAttribute('aria-label', t('القائمة'));
   document.body.classList.toggle('twin', st.twin);
-  $('nav').innerHTML = NAV.filter(([v]) => !st.twin || !/^(tax|files|invoices|offers|dates)$/.test(v)).map(([v, x]) => `<a href="#${v}" class="${/^(profit|invoices|business)$/.test(v) ? 'grp ' : ''}${v === 'add' ? 'add' : v === 'business' || v === 'files' || v === 'invoices' || v === 'offers' || v === 'dates' || v === 'fixed' && !st.twin ? 'biz' : ''}" ${st.view === v || v === 'add' && st.view === 'doc' || v === 'business' && (isSet() || st.view === 'profile') || v === 'invoices' && st.view.startsWith('inv-') || v === 'offers' && st.view === 'offer' ? 'aria-current="page"' : ''} aria-haspopup="menu" draggable="false">${svg(v)}${x}</a>`).join('');
+  $('nav').innerHTML = NAV.filter(([v]) => !st.twin || !/^(tax|files|invoices|offers|dates|cash)$/.test(v)).map(([v, x]) => `<a href="#${v}" class="${/^(profit|invoices|business)$/.test(v) ? 'grp ' : ''}${v === 'add' ? 'add' : v === 'business' || v === 'files' || v === 'invoices' || v === 'offers' || v === 'dates' || v === 'cash' || v === 'fixed' && !st.twin ? 'biz' : ''}" ${st.view === v || v === 'add' && st.view === 'doc' || v === 'business' && (isSet() || st.view === 'profile') || v === 'invoices' && st.view.startsWith('inv-') || v === 'offers' && st.view === 'offer' ? 'aria-current="page"' : ''} aria-haspopup="menu" draggable="false">${svg(v)}${x}</a>`).join('');
 }
 // نصف دائرة مقسّمة إلى قطع لكل زر في القائمة. نقرة ثم اختيار، أو سحب الإصبع إلى القطعة مباشرة. نقرة ثانية على الزر نفسه تفتح الصفحة كما هي
 const WI = {
   day: '<rect x="4" y="5.500" width="16" height="14.500" rx="2"/><path d="M4 10h16M8 3.500v4M16 3.500v4"/><circle cx="12" cy="15" r="1.700" fill="currentColor"/>', month: '<rect x="4" y="5.500" width="16" height="14.500" rx="2"/><path d="M4 10h16M8 3.500v4M16 3.500v4M8 13.500h.1M12 13.500h.1M16 13.500h.1M8 17h.1M12 17h.1M16 17h.1"/>',
   quarter: '<circle cx="12" cy="12" r="8.500"/><path d="M12 3.500V12h8.500A8.500 8.500 0 0 0 12 3.500z" fill="currentColor"/>', prev: '<circle cx="12" cy="12" r="8.500"/><path d="M12 12v8.500A8.500 8.500 0 0 0 20.500 12z" fill="currentColor"/>', year: '<circle cx="12" cy="12" r="4"/><path d="M12 2.500v3M12 18.500v3M2.500 12h3M18.500 12h3M5.300 5.300l2.100 2.100M16.600 16.600l2.100 2.100M5.300 18.700l2.100-2.100M16.600 7.400l2.100-2.100"/>',
-  range: '<path d="M4 5v14M20 5v14M7.500 12h9M10 9l-3 3 3 3M14 9l3 3-3 3"/>', add: '<path d="M12 5v14M5 12h14"/>', tag: '<path d="M4 4h8l8 8-8 8-8-8z"/><circle cx="8.500" cy="8.500" r="1.200"/>', pct: '<path d="M6 18L18 6"/><circle cx="7.500" cy="7.500" r="2.500"/><circle cx="16.500" cy="16.500" r="2.500"/>', list: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.1M4 12h.1M4 18h.1"/>'
+  range: '<path d="M4 5v14M20 5v14M7.500 12h9M10 9l-3 3 3 3M14 9l3 3-3 3"/>', add: '<path d="M12 5v14M5 12h14"/>', tag: '<path d="M4 4h8l8 8-8 8-8-8z"/><circle cx="8.500" cy="8.500" r="1.200"/>', pct: '<path d="M6 18L18 6"/><circle cx="7.500" cy="7.500" r="2.500"/><circle cx="16.500" cy="16.500" r="2.500"/>', list: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.1M4 12h.1M4 18h.1"/>',
+  out: '<circle cx="12" cy="8" r="4.500"/><path d="M12 6v4M4 20c0-3 3.500-4.500 8-4.500M15 18h6M18.500 15.500L21 18l-2.500 2.500"/>', in: '<circle cx="12" cy="8" r="4.500"/><path d="M12 6v4M4 20c0-3 3.500-4.500 8-4.500M21 18h-6M17.500 15.500L15 18l2.500 2.500"/>'
 };
 // ينتقل إلى الصفحة ثم يكمل بعد رسمها
 const goThen = (v, f) => { if (location.hash === '#' + v) { route(); f(); } else { addEventListener('hashchange', f, { once: true }); location.hash = v; } };
@@ -99,6 +101,7 @@ const FAN = {
   offers: () => [['offer', t('عرض سعر'), 'tag', () => goThen('offers', press('[data-o="new:offer"]'))], ['sale', t('خصم'), 'pct', () => goThen('offers', press('[data-o="new:sale"]'))], ['new', t('منتج جديد'), 'year', () => goThen('offers', press('[data-o="new:new"]'))], ['info', t('إعلان'), 'doc', () => goThen('offers', press('[data-o="new:info"]'))]],
   files: () => [['up', t('رفع ملفات'), 'add', () => { st.upg = 'auto'; goThen('files', () => $('drop')?.scrollIntoView({ block: 'center' })); }], ['send', t('للمستشار الضريبي'), 'share', () => goThen('files', press('[data-send]'))], ['purchase', t('مشتريات'), 'projects', () => { st.fg = 'purchase'; go('files'); }], ['doc', t('مستندات'), 'doc', () => { st.fg = 'doc'; go('files'); }]],
   dates: () => [['contract', t('عقد'), 'doc', () => goThen('dates', press('[data-d="new:contract"]'))], ['bill', t('فاتورة'), 'card', () => goThen('dates', press('[data-d="new:bill"]'))], ['other', t('موعد آخر'), 'day', () => goThen('dates', press('[data-d="new:other"]'))]],
+  cash: () => [['set', t('إدخال الرصيد'), 'cash', () => Ca.start('set')], ['out', t('سحب شخصي'), 'out', () => Ca.start('out')], ['dep', t('إيداع في البنك'), 'bank', () => Ca.start('dep')], ['tax', t('دفع ضريبة'), 'pct', () => Ca.start('tax')]],
   fixed: () => [['list', t('عرض الكل'), 'list', () => { st.rule = rblank(); go('fixed'); }], ['new', t('إضافة مصروف'), 'add', () => { st.rule = rblank(); goThen('fixed', () => { $('rform').scrollIntoView({ block: 'center' }); $('rwho').focus({ preventScroll: true }); }); }]],
   business: () => [['look', t('المظهر'), 'look', () => go('s-look')], ['projects', t('المشاريع'), 'projects', () => go('s-projects')], ['data', t('النسخ'), 'data', () => go('s-data')], st.twin ? ['about', t('حول'), 'about', () => go('s-about')] : ['profile', t('ملف المتجر'), 'store', () => go('profile')]]
 };
@@ -164,8 +167,24 @@ function flowOf(r, noSale) {
 <div><dt>${t('المصاريف')}</dt><dd>${eur(-r.costs)}</dd><span class="track"><i class="gap" style="width:${pc(r.sales - r.goods - r.costs)}"></i><i style="width:${pc(r.costs)}"></i></span></div>
 <div><dt><b>${loss ? t('الخسارة') : t('الربح')}</b></dt><dd>${eur(r.profit)}</dd><span class="track"><i class="${loss ? 'r' : 'y'}" style="width:${pc(abs)}"></i></span></div>`;
 }
+// نقداً أو من البنك. k: الموضع الذي تُحفظ فيه القيمة
+const PAY = { cash: t('نقداً'), bank: t('من البنك') };
+const paySeg = (k, v) => `<div class="seg full pays" role="group" aria-label="${t('طريقة الدفع')}">${Object.entries(PAY).map(([x, n]) => `<button type="button" data-pay="${k}:${x}" aria-pressed="${v === x}">${svg(x)}${n}</button>`).join('')}</div>`;
+// كما دُفع للجهة نفسها آخر مرة، وإلا كآخر حركة من النوع نفسه
+const payOf = (kind, who = '') => { const l = P().raw.filter(e => e.kind === kind).sort((a, b) => a.date.localeCompare(b.date)), w = who.trim().toLowerCase(); return ((w && l.findLast(e => e.who.toLowerCase() === w)) || l.at(-1))?.pay || (kind === 'purchase' ? 'cash' : 'bank'); };
+const showPay = (k, v) => document.querySelectorAll(`[data-pay^="${k}:"]`).forEach(b => b.setAttribute('aria-pressed', b.dataset.pay === `${k}:${v}`));
 const edBtn = () => `<a class="lnk now" href="#hedit">${t('تعديل النوافذ')}</a>`;
 const Hw = {
+  // أول نافذة: كل ما يهم في نظرة واحدة، للمدة المختارة
+  report() {
+    const p = P(), T = today(), [a, b] = C.range(st.unit, st.at), tw = st.twin, f = tw && C.flow(p, p.all, a, b, T), r = tw ? { profit: f.net, any: f.in || f.out } : C.profit(p, a, b, T), end = b < T ? b : T, sum = k => tw ? (k === 'sale' ? f.in : k === 'purchase' ? f.goods : f.out - f.goods) : C.sum(C.pick(p, k, a, end), C.gross);
+    const noSale = !tw && st.unit === 'day' && !C.pick(p, 'sale', a, b).length, loss = r.profit < 0 && !noSale, title = !r.any ? t('لا توجد حركات في هذه الفترة') : noSale ? t('لم تُسجَّل مبيعات هذا اليوم') : r.profit === 0 ? t('لا ربح ولا خسارة') : loss ? t('خسارة') : t('ربح');
+    const l = [[t('إجمالي المشتريات'), sum('purchase'), ''], [tw ? t('إجمالي الدخل') : t('إجمالي المبيعات'), sum('sale'), 'y'], [t('إجمالي المصاريف'), sum('expense'), '']], hi = Math.max(1, ...l.map(x => x[1]));
+    const bal = k => { const v = C.balance(p, k, end, T), h = `${svg(k)}<span>${Ca.BAL[k]}</span><b class="${v < 0 ? 'red' : ''}">${eur(v)}</b>`, x = !Ca.has(k) && !tw ? `<small>${t('إدخال الرصيد')}</small>` : ''; return tw ? `<div class="bal">${h}</div>` : `<a class="bal" href="#cash" ${x ? `data-cm="set:${k}"` : ''}>${h}${x}</a>`; };
+    return `<div class="stackv"><section class="hero rep"><div class="tag ${loss ? 'loss' : ''}">${SUN}<h1>${title}</h1>${price(noSale ? 0 : r.profit)}<p>${perName(st.unit, st.at)}${b > T && a <= T ? t('، حتى اليوم') : ''}</p>${r.any && !noSale ? delta(r.profit, (x, y) => { if (tw) { const o = C.flow(p, p.all, x, y, T); return o.in || o.out ? o.net : null; } const o = C.profit(p, x, y, T); return o.any ? o.profit : null; }) : ''}</div>
+<div class="side"><div class="bals">${bal('cash')}${bal('bank')}</div><dl class="flow">${l.map(([n, v, c]) => `<div><dt>${n}</dt><dd>${eur(v)}</dd><span class="track"><i class="${c}" style="width:${Math.max(0, v / hi * 100).toFixed(2)}%"></i></span></div>`).join('')}</dl></div></section>
+${!tw && r.est && !C.avgRatio(p) ? `<p class="note">${t('لا يشمل الربح تكلفة البضاعة لعدم إدخال مشتريات.')}</p>` : ''}</div>`;
+  },
   hero() {
     const p = P(), T = today(), [a, b] = C.range(st.unit, st.at); if (st.twin) return twinHero(p, T, a, b);
     const r = C.profit(p, a, b, T), noSale = st.unit === 'day' && !C.pick(p, 'sale', a, b).length, loss = r.profit < 0 && !noSale, buy = C.pick(p, 'purchase', a, b < T ? b : T);
@@ -187,7 +206,7 @@ ${C.pick(p, 'sale', a, b).length + C.pick(p, 'purchase', a, b).length + C.pick(p
 ${missing.length ? `<p class="note">${t('لم يُدخل تقرير الصندوق ليوم')} ${missing.slice(0, 3).map(dfull).join(t('، '))}${missing.length > 3 ? `${t('، وأيام أخرى عددها')} ${missing.length - 3}` : ''}. <button class="btn alt" data-fill="${missing[0]}">${t('إدخاله الآن')}</button></p>` : ''}
 ${Hm.grid()}`;
 };
-const row = e => `<li><button class="row" ${e.rule ? `data-rule="${esc(e.rule)}"` : `data-edit="${esc(e.id)}"`}><span><b>${esc(e.kind === 'sale' ? Inv.has(e.id) ? e.who || t('فاتورة بيع') : t('مبيعات الصندوق') : e.who || L(e.cat) || KIND[e.kind])}</b><small>${dm(e.date)}${e.kind === 'expense' && e.cat ? t('، ') + esc(L(e.cat)) : ''}${e.rule ? t('، شهري ثابت') : ''}${e.no ? `${t('،')} <bdi>` + esc(e.no) + '</bdi>' : ''}</small></span><span class="amt">${eur(e.kind === 'sale' ? C.gross(e) : -C.gross(e))}<small>${t('ضريبة')} ${eur(C.tax(e))}</small></span></button></li>`;
+const row = e => `<li><button class="row" ${e.rule ? `data-rule="${esc(e.rule)}"` : `data-edit="${esc(e.id)}"`}><span><b>${esc(e.kind === 'sale' ? Inv.has(e.id) ? e.who || t('فاتورة بيع') : t('مبيعات الصندوق') : e.who || L(e.cat) || KIND[e.kind])}</b><small>${dm(e.date)}${e.kind === 'expense' && e.cat ? t('، ') + esc(L(e.cat)) : ''}${e.rule ? t('، شهري ثابت') : ''}${e.kind === 'sale' ? '' : t('، ') + PAY[e.pay || 'cash']}${e.no ? `${t('،')} <bdi>` + esc(e.no) + '</bdi>' : ''}</small></span><span class="amt">${eur(e.kind === 'sale' ? C.gross(e) : -C.gross(e))}<small>${t('ضريبة')} ${eur(C.tax(e))}</small></span></button></li>`;
 
 V.entries = () => {
   const q = st.q.trim().toLowerCase(), [pa, pb] = C.range(st.unit, st.at), all = P().entries.filter(e => e.date <= today() && (q || e.date >= pa && e.date <= pb) && (st.f === 'all' || e.kind === st.f) && (!q || [e.who, e.no, L(e.cat), e.note, KIND[e.kind], dfull(e.date), back(C.gross(e))].join(' ').toLowerCase().includes(q))).sort((a, b) => b.date.localeCompare(a.date));
@@ -205,7 +224,7 @@ ${all.length > st.show ? `<div><button class="btn alt" data-more>${t('عرض ا�
 
 const ADD = { sale: t('إدخال مبيعات'), purchase: t('إدخال مشتريات'), expense: t('إدخال المصاريف') };
 V.add = () => {
-  const d = st.draft, sale = d.kind === 'sale', linked = d.id ? P().files.filter(f => f.entry === d.id) : [], names = [...new Set(P().entries.filter(e => e.kind === d.kind).map(e => e.who).filter(Boolean))];
+  const d = st.draft, sale = d.kind === 'sale'; if (!sale) d.pay ||= payOf(d.kind, d.who); const linked = d.id ? P().files.filter(f => f.entry === d.id) : [], names = [...new Set(P().entries.filter(e => e.kind === d.kind).map(e => e.who).filter(Boolean))];
   const fl = (id, ti, sm) => `<label for="${id}"><span>${ti}<br><small>${sm}</small></span><input id="${id}" inputmode="decimal" autocomplete="off" placeholder="0,00" value="${esc(d[id])}"></label>`;
   return `<div class="top"><h1>${d.id ? t('تعديل حركة') : ADD[d.kind]}</h1>${d.id ? `<button class="btn alt" data-new>${t('إلغاء التعديل')}</button>` : ''}</div>
 <div class="two"><form id="form" novalidate>
@@ -219,7 +238,8 @@ ${d.kind === 'expense' ? `<label for="cat">${t('نوع المصروف')}${catSel
 ${sale ? fl('card', t('منها مدفوع بالبطاقة'), t('اختياري، والباقي نقداً')) : ''}
 <div class="sumup" id="sumup"></div></fieldset>
 ${d.kind === 'expense' && !d.id ? `<fieldset><legend>${t('التكرار')}</legend><label class="check" for="monthly"><input id="monthly" type="checkbox" ${d.monthly ? 'checked' : ''}><span>${t('يتكرر كل شهر')}</span></label><p><a class="btn alt" href="#fixed">${t('عرض المصاريف الثابتة')}</a></p></fieldset>` : ''}
-${!sale && !d.id ? `<fieldset class="later"><legend>${t('الدفع')}</legend><label class="check" for="later"><input id="later" type="checkbox" ${d.later ? 'checked' : ''}><span>${t('غير مدفوعة، مع تذكير')}</span></label><label for="due" class="dueat">${t('آخر موعد للدفع')}<input id="due" type="date" value="${esc(d.due)}"></label></fieldset>` : ''}
+${sale ? '' : `<fieldset class="later"><legend>${t('الدفع')}</legend>${paySeg('d', d.pay)}${d.id ? '</fieldset>' : ''}`}
+${!sale && !d.id ? `<label class="check" for="later"><input id="later" type="checkbox" ${d.later ? 'checked' : ''}><span>${t('غير مدفوعة، مع تذكير')}</span></label><label for="due" class="dueat">${t('آخر موعد للدفع')}<input id="due" type="date" value="${esc(d.due)}"></label></fieldset>` : ''}
 <p id="err" class="red" role="alert" hidden></p>
 <div class="acts"><button class="btn" type="submit">${d.id ? t('حفظ التعديل') : t('حفظ')}</button>${d.id ? `<button class="btn no" type="button" data-del>${t('حذف الحركة')}</button>` : ''}</div></form>
 <section class="drop ${d.id ? '' : 'first'}" id="drop"><h2 style="margin:0">${sale ? t('إرفاق تقرير الصندوق أو فاتورة البيع') : t('قراءة الفاتورة تلقائياً')}</h2><p class="soft">${sale ? t('صورة أو PDF') : t('صورة أو PDF أو فاتورة إلكترونية XML')}</p>
@@ -304,6 +324,7 @@ V.fixed = () => {
 ${tw ? `<div class="seg full" style="grid-template-columns:1fr 1fr" role="group" aria-label="${t('النوع')}">${[['out', t('خارج')], ['in', t('داخل')]].map(([k, x]) => `<button type="button" data-rdir="${k}" aria-pressed="${d.dir === k}">${x}</button>`).join('')}</div>` : ''}
 <div class="g2"><label for="rwho">${d.dir === 'in' ? t('المصدر') : t('الجهة أو الوصف')}<input id="rwho" dir="auto" autocomplete="off" maxlength="200" value="${esc(d.who)}"></label><label for="rcat">${t('النوع')}${catSel('id="rcat"', d.cat, tw ? d.dir : '')}</label></div>
 ${tw ? am('g0', t('المبلغ'), t('إجمالي')) : `<div class="g3">${am('g7', '<bdi>7 %</bdi>', t('شامل الضريبة'))}${am('g19', '<bdi>19 %</bdi>', t('شامل الضريبة'))}${am('g0', t('دون ضريبة'), t('رواتب، تأمين'))}</div>`}
+${tw ? '' : paySeg('r', d.pay || 'bank')}
 <label for="rday">${t('يوم الدفع من الشهر')}<select id="rday">${Array.from({ length: 31 }, (_, i) => `<option ${+d.day === i + 1 ? 'selected' : ''}>${i + 1}</option>`).join('')}</select></label>
 <div class="g2"><label for="rfrom">${old ? t('يسري التعديل من شهر') : t('ابتداءً من شهر')}<select id="rfrom">${opts(d.from)}</select></label><label for="rto">${t('آخر شهر')}<select id="rto">${opts(d.to, t('مستمر'))}</select></label></div>
 
@@ -370,7 +391,7 @@ const head = (title, sub = '') => `<div class="top"><h1>${title}</h1>${sub ? `<p
 const tool = (id, icon, x) => `<a class="tile" href="#${id}">${svg(icon)}<span>${x}</span></a>`;
 V.business = () => { const p = P(), tw = st.twin; return `${head(t('الإعدادات'))}
 <section class="pcard">${p.inv?.profile?.logo ? `<img src="${esc(p.inv.profile.logo)}" alt="">` : `<i aria-hidden="true">${esc(p.name[0])}</i>`}<span><b>${esc(p.name)}${tw ? t('، الحساب التوأم') : ''}</b><small>${tw ? '' : esc(p.kind || t('مشروع'))}</small></span><button class="btn alt" data-switch>${t('تبديل')}</button></section>
-<section><h2>${t('أدوات العمل')}</h2><div class="tiles all">${[...(tw ? [] : [['invoices', 'invoices', t('فواتير البيع')], ['offers', 'offers', t('عروض واتساب')], ['files', 'files', t('الملفات')], ['dates', 'dates', t('المواعيد')]]), ['fixed', 'fixed', t('المصاريف الثابتة')], ['s-share', 'share', t('المشاركة من الهاتف')], ...(Store.access.archive ? [['s-space', 'data', t('رفع إلى الخادم')]] : [])].map(x => tool(...x)).join('')}</div></section>
+<section><h2>${t('أدوات العمل')}</h2><div class="tiles all">${[...(tw ? [] : [['cash', 'cash', t('الصندوق والبنك')], ['invoices', 'invoices', t('فواتير البيع')], ['offers', 'offers', t('عروض واتساب')], ['files', 'files', t('الملفات')], ['dates', 'dates', t('المواعيد')]]), ['fixed', 'fixed', t('المصاريف الثابتة')], ['s-share', 'share', t('المشاركة من الهاتف')], ...(Store.access.archive ? [['s-space', 'data', t('رفع إلى الخادم')]] : [])].map(x => tool(...x)).join('')}</div></section>
 <div class="two groups"><section><h2>${t('المشروع')}</h2><ul class="list card">
 ${tw ? '' : setRow('profile', 'store', t('الملف التعريفي للمتجر'), '')}
 ${tw ? '' : setRow('card', 'card', t('البطاقة الإلكترونية'), '')}
@@ -412,7 +433,7 @@ const ACC = { yellow: t('أصفر'), orange: t('برتقالي'), green: t('أخ
 V['s-look'] = () => `${head(t('المظهر واللغة'), '')}
 <div class="two"><div class="stackv"><section class="fin"><h2>${t('اللغة')}</h2>${opt('lang', LANGS)}</section>
 <section class="fin"><h2>${t('الألوان والمظهر')}</h2>${opt('theme', { auto: t('مثل الجهاز'), light: t('فاتح'), dark: t('داكن') })}</section>
-<section class="fin"><h2>${t('حجم الخط')}</h2>${opt('size', { s: t('صغير'), m: t('عادي'), l: t('كبير'), xl: t('كبير جداً') })}</section></div>
+<section class="fin"><h2>${t('حجم الخط')}</h2>${opt('size', { xxs: t('أصغر حجم'), xs: t('صغير جداً'), s: t('صغير'), m: t('عادي'), l: t('كبير'), xl: t('كبير جداً') })}</section></div>
 <div class="stackv"><section class="fin"><h2>${t('لون البرنامج')}</h2><div class="sw" role="group" aria-label="${t('لون البرنامج')}">${Object.entries(ACC).map(([v, x]) => `<button data-pref="accent:${v}" data-accent="${v}" aria-pressed="${Prefs.accent === v}"><i></i>${x}</button>`).join('')}</div></section>
 <section class="fin"><h2>${t('الحركة والمؤثرات')}</h2>${opt('motion', { off: t('من دون'), mid: t('متوسط'), max: t('كامل') })}</section></div></div>`;
 // حول البرنامج: الشعار يُرسم كاملاً في أربع ثوانٍ ثم يبدأ من جديد
@@ -469,14 +490,14 @@ const canon = (c, dir = '') => { c = String(c || '').trim().replace(/\s+/g, ' ')
 // أكثر نوع استُعمل مع هذه الجهة
 const catOf = who => { if (!who) return ''; const n = {}; for (const e of P().entries) if (e.kind === 'expense' && e.cat && e.who.toLowerCase() === who.toLowerCase()) n[e.cat] = (n[e.cat] || 0) + 1; return Object.keys(n).sort((a, b) => n[b] - n[a])[0] || ''; };
 const upG = x => ({ g: { 7: parse(x.g7), 19: parse(x.g19), 0: parse(x.g0) } });
-const upEntry = x => ({ id: x.eid ||= uid(), kind: x.grp, date: x.date, who: x.grp === 'sale' ? '' : x.who.trim(), no: x.no.trim(), cat: x.grp === 'expense' ? canon(x.cat) : '', note: '', fixed: false, card: 0, ...upG(x) });
+const upEntry = x => ({ id: x.eid ||= uid(), kind: x.grp, date: x.date, who: x.grp === 'sale' ? '' : x.who.trim(), no: x.no.trim(), cat: x.grp === 'expense' ? canon(x.cat) : '', note: '', fixed: false, card: 0, pay: x.grp === 'sale' ? 'cash' : x.pay || payOf(x.grp, x.who), ...upG(x) });
 const upMeta = x => ({ id: x.id, grp: x.grp, date: x.date || today(), who: x.who.trim(), no: x.no.trim(), cat: x.grp === 'expense' ? canon(x.cat) : '', amount: x.grp === 'doc' ? 0 : x.file ? C.gross(upG(x)) || 0 : parse(x.amount) || 0, ext: x.ext });
 const upName = x => { const m = upMeta(x), old = P().files.some(f => f.id !== x.id && m.amount && f.amount === m.amount && f.date === m.date && f.no === m.no && f.who === m.who); return `<bdi dir="ltr">${esc(fname(m))}</bdi>${old ? `<br><b class="red">${t('هذا الملف محفوظ سابقاً.')}</b>` : ''}`; };
 // a(k) يعطي سمات الحقل: واحدة لقائمة الرفع وأخرى لنافذة التعديل
 const fFields = (x, a) => x.grp === 'doc' ? `<label>${t('اسم المستند')}<input ${a('no')} dir="auto" autocomplete="off" maxlength="100" placeholder="${t('مثل: عقد إيجار')}" value="${esc(x.no)}"></label><div class="g2"><label>${t('التاريخ')}<input ${a('date')} type="date" max="${today()}" value="${esc(x.date)}"></label><label>${t('الجهة، إن وُجدت')}<input ${a('who')} dir="auto" autocomplete="off" maxlength="200" value="${esc(x.who)}"></label></div>` : `<div class="g2"><label>${t('التاريخ')}<input ${a('date')} type="date" max="${today()}" value="${esc(x.date)}"></label>${x.file ? '' : `<label>${t('المبلغ')}<input ${a('amount')} inputmode="decimal" autocomplete="off" placeholder="0,00" value="${esc(x.amount)}"></label>`}</div>
 ${x.file ? `<div class="g3">${[['g7', '<bdi>7 %</bdi>'], ['g19', '<bdi>19 %</bdi>'], ['g0', t('دون ضريبة')]].map(([k, n]) => `<label>${n}<input ${a(k)} inputmode="decimal" autocomplete="off" placeholder="0,00" value="${esc(x[k])}"></label>`).join('')}</div><p class="small soft">${t('المبالغ شاملة الضريبة.')}</p>` : ''}
 <div class="g2"><label>${x.grp === 'sale' ? t('العميل، إن وُجد') : x.grp === 'purchase' ? t('المورّد') : t('الجهة المدفوع لها')}<input ${a('who')} dir="auto" autocomplete="off" maxlength="200" value="${esc(x.who)}"></label><label>${x.grp === 'sale' ? t('رقم Z-Bon أو الفاتورة') : t('رقم الفاتورة')}<input ${a('no')} dir="auto" autocomplete="off" maxlength="100" value="${esc(x.no)}"></label></div>
-${x.grp === 'expense' ? `<label>${t('نوع المصروف')}${catSel(a('cat'), x.cat)}</label>` : ''}${x.file ? `<label class="check"><input type="checkbox" data-upcount="${x.id}" ${x.count ? 'checked' : ''}><span>${t('إضافتها إلى الحركات')}</span></label>` : ''}`;
+${x.grp === 'expense' ? `<label>${t('نوع المصروف')}${catSel(a('cat'), x.cat)}</label>` : ''}${x.file && /^(purchase|expense)$/.test(x.grp) ? paySeg('u-' + x.id, x.pay || payOf(x.grp, x.who)) : ''}${x.file ? `<label class="check"><input type="checkbox" data-upcount="${x.id}" ${x.count ? 'checked' : ''}><span>${t('إضافتها إلى الحركات')}</span></label>` : ''}`;
 const upPick = () => `<div class="acts"><label class="btn" for="ups" tabindex="0" role="button">${t('اختيار ملفات')}</label><input id="ups" type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf,.pdf,.xml"></div>`;
 const upList = () => `${st.up.map(x => `<div class="up"><div class="uph"><b dir="auto">${esc(x.file.name)}</b><button class="btn alt" data-updrop="${x.id}">${t('إزالة')}</button></div>${x.wait ? `<p class="soft">${t('جارٍ قراءة الفاتورة…')}</p><div class="skel"></div>` : `${st.view === 'doc' && x.grp === 'doc' ? '' : `<label>${t('المجموعة')}<select data-upgrp="${x.id}">${Object.entries(FG).map(([k, n]) => `<option value="${k}" ${k === x.grp ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`}${fFields(x, k => `data-up="${x.id}:${k}" id="u-${x.id}-${k}"`)}<p class="small nm"><span class="soft">${t('الاسم عند الحفظ:')}</span><br><span id="un-${x.id}">${upName(x)}</span></p>`}</div>`).join('')}
 ${st.up.length ? `<button class="btn" data-upsave ${st.up.some(x => x.wait) ? 'disabled' : ''}>${t('حفظ الملفات')} <bdi>(${st.up.length})</bdi></button>` : ''}`;
@@ -864,7 +885,7 @@ async function introEnd() {
   const el = $('intro'); if (el.hidden || el.classList.contains('bye')) return; await new Promise(ok => setTimeout(ok, Math.max(0, INTRO - (performance.now() - introAt))));
   el.classList.add('bye'); await new Promise(ok => setTimeout(ok, still() ? 0 : 320)); el.hidden = true; el.innerHTML = ''; if (signedIn && !locked()) { askPush(); askNext(); }
 }
-const dirty = () => { const d = st.draft; return st.up.length || attach || Off.dirty() || Dt.dirty() || /^(inv-|profile$)/.test(st.view) || st.view === 'add' && (d.id || d.g7 || d.g19 || d.g0 || d.who); };
+const dirty = () => { const d = st.draft; return st.up.length || attach || Off.dirty() || Dt.dirty() || Ca.dirty() || /^(inv-|profile$)/.test(st.view) || st.view === 'add' && (d.id || d.g7 || d.g19 || d.g0 || d.who); };
 async function refresh() {
   if (busy || !cur) return; busy = true; working(true); const id = cur.id, tw = st.twin; intro();
   try { await reloadAll(id, tw); } finally { await introEnd(); }
@@ -893,7 +914,7 @@ async function openShop(id, view = 'home', twin = false) {
   try {
     const x = shops.find(s => s.id === id) || shops[0], d = x && await Store.load(x.id);
     if (!signedIn) return;
-    cur = x ? mix({ ...x, ...d }) : null; as = ''; st.up = []; st.fg = 'all'; space = null; Inv.reset(); Off.reset(); Dt.reset(); st.twin = !!(x?.twin && twin); loadedAt = Date.now(); extra = null; bk = null; if (x) remember(x.id + (st.twin ? '|t' : ''));
+    cur = x ? mix({ ...x, ...d }) : null; as = ''; st.up = []; st.fg = 'all'; space = null; Inv.reset(); Off.reset(); Dt.reset(); Ca.reset(); st.twin = !!(x?.twin && twin); loadedAt = Date.now(); extra = null; bk = null; if (x) remember(x.id + (st.twin ? '|t' : ''));
     clearPhoto(); Object.assign(st, { draft: blank(), x: xblank(), rule: rblank(), q: '', f: 'all', show: 60, at: today(), pat: today() }); $('dlg').close(); if (cur) { go(view); if (!locked()) Off.load(); } else { render(1); if (locked()) loadLock(); }
   } catch (e) { if (cur) toast(t('تعذّر فتح المشروع. ') + why(e)); else $('view').innerHTML = `<div class="gate"><h1>${t('تعذّر التحميل')}</h1><p>${why(e)}</p><button class="btn" data-again>${t('إعادة المحاولة')}</button></div>`; } finally { working(false); }
 }
@@ -901,7 +922,7 @@ async function openShop(id, view = 'home', twin = false) {
 async function change(id, view, twin = false) { if (busy) return; $('dlg').close(); intro(); try { await openShop(id, view, twin); } finally { await introEnd(); } }
 let aboBack = new URLSearchParams(location.search).get('abo') || ''; if (aboBack) history.replaceState(null, '', location.pathname + location.hash);
 async function enter() { signedIn = true; touch(); Store.setLang(Prefs.lang).catch(why); try { shops = await Store.shops(); } catch (e) { cur = null; document.body.classList.add('out'); $('view').innerHTML = `<div class="gate"><h1>${t('تعذّر التحميل')}</h1><p>${why(e)}</p><button class="btn" data-again>${t('إعادة المحاولة')}</button></div>`; return; } const [id, tw] = (recall() || '').split('|'); await openShop(id, V[location.hash.slice(1)] ? location.hash.slice(1) : 'home', !!tw); checkIn(); loadSpace(); if (aboBack) { const x = aboBack; aboBack = ''; backFrom(x); } }
-function leave() { signedIn = false; history.replaceState(null, '', location.pathname); shops = []; cur = null; incoming = []; later.clear(); keyAt = undefined; newKey = ''; as = ''; adm = null; pay = null; logs = null; plans = null; Adm.reset(); ppS = undefined; lk = {}; st.up = []; extra = null; bk = null; depth = 0; shown = 0; working(false); clearPhoto(); st.draft = blank(); st.x = xblank(); st.rule = rblank(); Inv.reset(); Off.reset(); Dt.reset(); st.twin = false; document.body.classList.remove('twin'); st.q = ''; $('toast').hidden = true; $('dlg').close(); render(1); }
+function leave() { signedIn = false; history.replaceState(null, '', location.pathname); shops = []; cur = null; incoming = []; later.clear(); keyAt = undefined; newKey = ''; as = ''; adm = null; pay = null; logs = null; plans = null; Adm.reset(); ppS = undefined; lk = {}; st.up = []; extra = null; bk = null; depth = 0; shown = 0; working(false); clearPhoto(); st.draft = blank(); st.x = xblank(); st.rule = rblank(); Inv.reset(); Off.reset(); Dt.reset(); Ca.reset(); st.twin = false; document.body.classList.remove('twin'); st.q = ''; $('toast').hidden = true; $('dlg').close(); render(1); }
 async function loadExtra() {
   if (Store.demo || !cur) return; const id = cur.id;
   try { const [members, keys] = await Promise.all([Store.admin ? Store.members(id) : [], Store.passkeys().catch(e => { why(e); return []; })]); if (cur?.id !== id) return; extra = { members, keys };
@@ -915,13 +936,15 @@ async function restore(file) {
   let d; try { d = JSON.parse(await file.text()); } catch {}
   const okN = n => Number.isInteger(n) && n >= 0;
   if (d?.format !== 'ali-markt-1' || !Array.isArray(d.entries) || !d.entries.every(e => KIND[e.kind] && /^\d{4}-\d\d-\d\d$/.test(e.date) && e.g && [e.g[7], e.g[19], e.g[0], e.card].every(n => okN(n) || e.kind === 'sale' && e.no && Number.isInteger(n)))) return toast(t('هذا الملف ليس نسخة احتياطية صالحة.'));
-  const es = d.entries.map(e => ({ id: uid(), kind: e.kind, date: e.date, who: String(e.who || ''), no: String(e.no || ''), cat: String(e.cat || ''), note: String(e.note || ''), fixed: !!e.fixed, card: e.card, g: { 7: e.g[7], 19: e.g[19], 0: e.g[0] } })), id = cur.id;
+  const es = d.entries.map(e => ({ id: uid(), kind: e.kind, date: e.date, who: String(e.who || ''), no: String(e.no || ''), cat: String(e.cat || ''), note: String(e.note || ''), fixed: !!e.fixed, card: e.card, pay: e.pay === 'bank' ? 'bank' : 'cash', g: { 7: e.g[7], 19: e.g[19], 0: e.g[0] } })), id = cur.id;
   const mo = /^20\d\d-(0[1-9]|1[0-2])$/, dr = x => x === 'in' ? 'in' : 'out';
-  const rs = (d.rules || []).filter(m => m.g && [m.g[7], m.g[19], m.g[0]].every(okN) && mo.test(m.from) && (!m.to || mo.test(m.to)) && m.day >= 1 && m.day <= 31).map(m => ({ id: uid(), twin: !!m.twin, dir: dr(m.dir), who: String(m.who || ''), cat: String(m.cat || ''), g: { 7: m.g[7], 19: m.g[19], 0: m.g[0] }, day: m.day, from: m.from, to: m.to || null }));
+  const rs = (d.rules || []).filter(m => m.g && [m.g[7], m.g[19], m.g[0]].every(okN) && mo.test(m.from) && (!m.to || mo.test(m.to)) && m.day >= 1 && m.day <= 31).map(m => ({ id: uid(), twin: !!m.twin, dir: dr(m.dir), who: String(m.who || ''), cat: String(m.cat || ''), g: { 7: m.g[7], 19: m.g[19], 0: m.g[0] }, pay: m.pay === 'cash' ? 'cash' : 'bank', day: m.day, from: m.from, to: m.to || null }));
   const xs = (d.extras || []).filter(x => okN(x.amount) && x.amount && /^\d{4}-\d\d-\d\d$/.test(x.date)).map(x => ({ id: uid(), dir: dr(x.dir), date: x.date, who: String(x.who || ''), cat: String(x.cat || ''), amount: x.amount }));
   if (rs.length !== (d.rules || []).length || xs.length !== (d.extras || []).length) return toast(t('هذا الملف ليس نسخة احتياطية صالحة.'));
+  const cs = Array.isArray(d.cash) ? d.cash.filter(m => m && /^(set|out|in|move|tax)$/.test(m.kind) && /^(cash|bank)$/.test(m.acc) && /^\d{4}-\d\d-\d\d$/.test(m.date) && Number.isInteger(m.amount) && (m.kind === 'set' || m.amount > 0)).map(m => ({ id: uid(), kind: m.kind, acc: m.acc, date: m.date, amount: m.amount, note: String(m.note || '').slice(0, 200) })) : null;
+  if (cs && cs.length !== d.cash.length) return toast(t('هذا الملف ليس نسخة احتياطية صالحة.'));
   const stock = Object.fromEntries(Object.entries(d.stock || {}).filter(([m, v]) => mo.test(m) && okN(v)));
-  const run = () => act(async () => { await Store.restoreFile(id, { format: d.format, twin: !!d.twin, entries: es, rules: rs, extras: xs, stock, ...(Array.isArray(d.customers) ? { customers: d.customers } : {}), ...(Array.isArray(d.articles) ? { articles: d.articles } : {}), ...(d.profile ? { profile: d.profile } : {}) }); shops = await Store.shops(); }, restored);
+  const run = () => act(async () => { await Store.restoreFile(id, { format: d.format, twin: !!d.twin, entries: es, rules: rs, extras: xs, stock, ...(cs ? { cash: cs } : {}), ...(Array.isArray(d.customers) ? { customers: d.customers } : {}), ...(Array.isArray(d.articles) ? { articles: d.articles } : {}), ...(d.profile ? { profile: d.profile } : {}) }); shops = await Store.shops(); }, restored);
   if (!cur.raw.length && !cur.rules.length && !cur.extras.length) return run();
   ask(t('استعادة هذا الملف؟'), `${t('تحل بيانات الملف (عدد الحركات:')} ${es.length + rs.length + xs.length}) ${t('محل بيانات المشروع الحالية. تُحفظ نسخة من الوضع الحالي أولاً، ويمكنك الرجوع إليها.')}`, t('استعادة'), run);
 }
@@ -939,7 +962,7 @@ async function readFile(file) {
     reading = null; const d = st.draft;
     Object.assign(d, { kind: d.kind === 'sale' ? kind : d.kind, who: d.kind === 'sale' ? '' : r.who, no: r.no, date: r.date && r.date <= today() ? r.date : d.date, g7: back(r.g[7]), g19: back(r.g[19]), g0: back(r.g[0]) });
     const old = r.no && P().entries.find(e => e.id !== d.id && e.kind === d.kind && e.no === r.no && e.who === d.who);
-    d.hint = d.kind === 'purchase' && (r.kind === 'expense' || r.kind === 'sale') ? r.kind : ''; d.hcat = catOf(r.who) || r.cat || '';
+    d.pay = ''; d.hint = d.kind === 'purchase' && (r.kind === 'expense' || r.kind === 'sale') ? r.kind : ''; d.hcat = catOf(r.who) || r.cat || '';
     if (!d.cat && d.kind === 'expense') d.cat = d.hcat;
     d.msg = old ? `${t('تنبيه: هذه الفاتورة محفوظة سابقاً بتاريخ')} ${dm(old.date)}. ${t('يُرجى تجنّب حفظها مرتين.')}` : !r.total ? t('تعذّر العثور على المبالغ. يُرجى إدخالها يدوياً.') : r.exact && r.sure ? t('فاتورة إلكترونية. يُرجى مراجعة البيانات قبل الحفظ.') : r.sure ? t('تمت القراءة والمجموع مطابق. يُرجى المراجعة قبل الحفظ.') : t('تقسيم الضريبة غير مؤكد. يُرجى مراجعة مبالغ 7 % و19 %.');
     if (r.date > today()) d.msg += t(' تاريخ الفاتورة في المستقبل، واستُبدل بتاريخ اليوم.');
@@ -983,10 +1006,10 @@ function submitEntry() {
   const twinOf = !d.id && !d.monthly && !d.sure && same({ id: '', kind: d.kind, date: d.date, who: d.kind === 'sale' ? '' : d.who.trim(), no: d.no.trim(), g });
   if (twinOf) return ask(t('هذه الحركة محفوظة سابقاً'), `${KIND[d.kind]}${t('، ')}${esc(twinOf.who || twinOf.no)}${t('، ')}${dm(twinOf.date)} <bdi>${twinOf.date.slice(0, 4)}</bdi>${t('، ')}${eur(C.gross(twinOf))}.<br>${t('الحفظ مرة ثانية يؤدي إلى احتسابها مرتين.')}`, t('حفظها مرة ثانية'), () => { d.sure = true; submitEntry(); });
   if (d.kind === 'expense' && d.monthly && !d.id) {
-    const p = P(), m = { id: uid(), twin: false, dir: 'out', who: d.who.trim(), cat: d.cat, g, day: +d.date.slice(8), from: d.date.slice(0, 7), to: null };
+    const p = P(), m = { id: uid(), twin: false, dir: 'out', who: d.who.trim(), cat: d.cat, g, pay: d.pay || 'bank', day: +d.date.slice(8), from: d.date.slice(0, 7), to: null };
     const att = attach, src = attSrc; return act(async () => { await putRules(p, [m]); if (att) await addFile(p, att, { ...metaOf({ ...m, kind: 'expense', no: d.no.trim(), date: d.date }), entry: null }); await used(src); }, () => { clearPhoto(); st.draft = blank('expense'); render(1); toast(t('تم الحفظ، ويُحتسب المبلغ تلقائياً كل شهر'), () => delRule(p, m.id)); });
   }
-  const p = P(), e = { id: d.id || (d.nid ||= uid()), kind: d.kind, date: d.date, who: d.kind === 'sale' ? '' : d.who.trim(), no: d.no.trim(), cat: d.kind === 'expense' ? d.cat : '', note: d.note, fixed: d.kind === 'expense' && d.fixed, card, g };
+  const p = P(), e = { id: d.id || (d.nid ||= uid()), kind: d.kind, date: d.date, who: d.kind === 'sale' ? '' : d.who.trim(), no: d.no.trim(), cat: d.kind === 'expense' ? d.cat : '', note: d.note, fixed: d.kind === 'expense' && d.fixed, card, pay: d.kind === 'sale' ? 'cash' : d.pay || payOf(d.kind, d.who), g };
   const old = p.raw.find(x => x.id === e.id), twin = !old && e.kind === 'sale' && p.entries.some(x => x.kind === 'sale' && x.date === e.date);
   const att = attach, src = attSrc, later = d.kind !== 'sale' && !d.id && d.later ? d.due : ''; let saved;
   act(async () => { await putEntry(p, e); if (att) saved = await addFile(p, att, metaOf(e)); await used(src); if (later) await Dt.bill(p, e, later); }, () => { if (cur !== p) return; clearPhoto(); st.draft = blank(e.kind); seek(e.date); render(1); fly(e.kind); setTimeout(askNext, 1200); loadSpace(); toast(twin ? t('تم الحفظ، لكن يوجد الآن تقريران لليوم نفسه') : `${t('تم الحفظ في')} ${plain(perName('month', e.date))}`, async () => { if (saved) await delFile(p, saved); if (later) await Dt.del(p, e.id); await (old ? putEntry(p, old) : delEntry(p, e.id)); }, seeIt); });
@@ -1010,7 +1033,7 @@ function submitRule() {
   if (bad != null) return fail('rerr', 'g' + bad, t('يوجد مبلغ غير صحيح. اكتبه بهذا الشكل: 1234,56'));
   if (!(g[7] + g[19] + g[0])) return fail('rerr', 'g0', t('أدخل المبلغ.'));
   if (d.to && d.to < d.from) return fail('rerr', 'rto', t('آخر شهر أقدم من شهر البداية.'));
-  const old = p.rules.find(m => m.id === d.id), m = { id: d.id || uid(), twin: tw, dir: tw ? d.dir : 'out', who: d.who.trim(), cat: d.cat, g, day: +d.day, from: d.from, to: d.to || null };
+  const old = p.rules.find(m => m.id === d.id), m = { id: d.id || uid(), twin: tw, dir: tw ? d.dir : 'out', who: d.who.trim(), cat: d.cat, g, pay: d.pay || 'bank', day: +d.day, from: d.from, to: d.to || null };
   // تعديل يسري من شهر لاحق: تبقى الأشهر السابقة بمبلغها القديم
   const split = old && d.from > old.from, list = split ? [{ ...old, to: old.to && old.to < d.from ? old.to : C.addMonths(d.from, -1) }, { ...m, id: uid() }] : [m];
   act(() => putRules(p, list), () => { st.rule = rblank(); render(1); toast(t('تم الحفظ، ويُحتسب المبلغ تلقائياً كل شهر'), async () => { if (split) { await putRules(p, [old]); await delRule(p, list[1].id); } else if (old) await putRules(p, [old]); else await delRule(p, m.id); }); });
@@ -1051,7 +1074,7 @@ document.addEventListener('click', ev => {
   else if (s.shop) { if (s.shop === cur.id && 'tw' in s === st.twin) { $('dlg').close(); go('home'); } else change(s.shop, 'home', 'tw' in s); }
   else if ('main' in s) change(cur.id, 'add');
   else if (s.twin) { const on = s.twin === '1', id = cur.id; act(async () => { await Store.setTwin(id, on); shops = await Store.shops(); }, () => change(id, on ? 'home' : 's-twin', on).then(() => toast(on ? t('تم إنشاء الحساب التوأم') : t('أُخفي الحساب التوأم، وبقيت بياناته محفوظة')))); }
-  else if (s.rule) { const m = P().rules.find(x => x.id === s.rule); if (m) { const now = today().slice(0, 7); st.rule = { id: m.id, dir: m.dir, who: m.who, cat: m.cat, g7: back(m.g[7]), g19: back(m.g[19]), g0: back(m.g[0]), day: String(m.day), from: m.from > now || lastRuleMonth(m) ? m.from : now, to: m.to || '' }; go('fixed'); } }
+  else if (s.rule) { const m = P().rules.find(x => x.id === s.rule); if (m) { const now = today().slice(0, 7); st.rule = { id: m.id, dir: m.dir, who: m.who, cat: m.cat, g7: back(m.g[7]), g19: back(m.g[19]), g0: back(m.g[0]), pay: m.pay || 'bank', day: String(m.day), from: m.from > now || lastRuleMonth(m) ? m.from : now, to: m.to || '' }; go('fixed'); } }
   else if (s.rdir) { st.rule.dir = s.rdir; st.rule.cat = ''; render(); }
   else if ('rnew' in s) { st.rule = rblank(); render(1); }
   else if ('rdel' in s) { const p = P(), m = p.rules.find(x => x.id === st.rule.id); if (m) act(() => delRule(p, m.id), () => { st.rule = rblank(); render(1); toast(t('حُذف المبلغ من جميع الأشهر'), () => putRules(p, [m])); }); }
@@ -1068,7 +1091,8 @@ document.addEventListener('click', ev => {
   else if (s.pmonth) { st.pu = 'month'; st.pat = s.pmonth === today().slice(0, 7) ? today() : s.pmonth + '-01'; render(1); }
   else if (s.f) { st.f = s.f; st.show = 60; render(); }
   else if ('more' in s) { st.show += 60; render(); }
-  else if (s.kind) { const d = st.draft; d.kind = s.kind; if (s.kind === 'expense' && !d.cat) d.cat = d.hcat || ''; if (s.kind === 'sale') d.who = ''; render(); }
+  else if (s.pay) { const [k, v] = s.pay.split(':'); if (k === 'd') { st.draft.pay = v; st.draft.payset = true; } else if (k === 'r') st.rule.pay = v; else { const x = st.up.find(u => 'u-' + u.id === k); if (x) x.pay = v; } showPay(k, v); }
+  else if (s.kind) { const d = st.draft; d.kind = s.kind; if (!d.id && !d.payset) d.pay = ''; if (s.kind === 'expense' && !d.cat) d.cat = d.hcat || ''; if (s.kind === 'sale') d.who = ''; render(); }
   else if (s.fill) { st.draft = { ...blank('sale'), date: s.fill }; go('add'); }
   else if (s.edit && Inv.has(s.edit)) Inv.open(s.edit);
   else if (s.edit) { const e = P().entries.find(x => x.id === s.edit); clearPhoto(); st.draft = { ...blank(), ...e, g7: back(e.g[7]), g19: back(e.g[19]), g0: back(e.g[0]), card: back(e.card) }; delete st.draft.g; go('add'); }
@@ -1082,7 +1106,7 @@ document.addEventListener('click', ev => {
   else if ('addkey' in s) act(() => Store.addPasskey(), () => { toast(t('تم تفعيل البصمة أو الوجه على هذا الجهاز'), null, OK); loadExtra(); });
   else if (s.delkey) act(() => Store.delPasskey(s.delkey), () => { toast(t('تمت الإزالة'), null, OK); loadExtra(); });
   else if (s.kick) { const id = cur.id, m = extra?.members.find(x => x.user_id === s.kick); act(() => Store.removeMember(id, s.kick), () => { loadExtra(); toast(t('أُلغيت الصلاحية'), async () => { await Store.addMember(id, m.email); loadExtra(); }); }); }
-  else if ('backup' in s) { download(fileName(cur.name, today()), JSON.stringify({ format: 'ali-markt-1', name: cur.name, at: new Date().toISOString(), twin: cur.twin, entries: cur.raw, rules: cur.rules, extras: cur.extras, stock: cur.stock, customers: cur.inv.customers, articles: cur.inv.articles, profile: cur.inv.profile }), 'application/json'); noteDown(); render(); toast(t('تم تنزيل النسخة الاحتياطية'), null, OK); }
+  else if ('backup' in s) { download(fileName(cur.name, today()), JSON.stringify({ format: 'ali-markt-1', name: cur.name, at: new Date().toISOString(), twin: cur.twin, entries: cur.raw, rules: cur.rules, extras: cur.extras, stock: cur.stock, cash: cur.cash, customers: cur.inv.customers, articles: cur.inv.articles, profile: cur.inv.profile }), 'application/json'); noteDown(); render(); toast(t('تم تنزيل النسخة الاحتياطية'), null, OK); }
 });
 async function signIn(f) {
   if (busy) return; busy = true; if ($('gerr')) $('gerr').textContent = t('جارٍ الدخول…');
@@ -1102,7 +1126,10 @@ document.addEventListener('change', ev => {
   const i = ev.target;
   if (i.id === 'file' && i.files[0]) readFile(i.files[0]);
   else if (i.id === 'pa' || i.id === 'pb') { if (!i.value) return; st[i.id] = i.value > today() ? today() : i.value; if (st.pa > st.pb) st[i.id === 'pa' ? 'pb' : 'pa'] = st[i.id]; render(); }
-  else if (i.id === 'who' && st.draft.kind === 'expense' && !st.draft.cat) { const c = catOf(i.value.trim()); if (c && $('cat')) { st.draft.cat = c; $('cat').value = c; } }
+  else if (i.id === 'who') {
+    const d = st.draft; if (d.kind !== 'sale' && !d.id && !d.payset) showPay('d', d.pay = payOf(d.kind, i.value));
+    const c = d.kind === 'expense' && !d.cat && catOf(i.value.trim()); if (c && $('cat')) { d.cat = c; $('cat').value = c; }
+  }
   else if (i.id === 'ups' && i.files.length) { queue([...i.files]); i.value = ''; }
   else if (i.dataset.stock) { const m = i.dataset.stock, v = i.value.trim() ? parse(i.value) : null, p = P(), old = p.stock[m] ?? null; if (Number.isNaN(v)) { i.setAttribute('aria-invalid', 'true'); toast(t('اكتب المبلغ بهذا الشكل: 18000 أو 18.000,00')); return; } act(() => setStock(p, m, v), () => { render(); toast(t('تم حفظ الجرد'), () => setStock(p, m, old)); }); }
 });
@@ -1140,19 +1167,20 @@ setInterval(lock, 30e3); setInterval(() => { if (!document.hidden) recheck(); },
 document.addEventListener('visibilitychange', async () => {
   if (!document.hidden && signedIn && !idle()) { checkIn(); recheck(); }
   if (!document.hidden && signedIn && Date.now() - loadedAt > 60e3) checkNew();
-  if (document.hidden || !signedIn || lock() || Store.demo || !cur || busy || locked() || /add|fixed|^inv-|^profile$|^offer$|^dates$/.test(st.view) || Date.now() - loadedAt < 60e3) return;
-  const p = cur; try { const d = await Store.load(p.id); if (cur === p && !busy && !/add|fixed|^inv-|^profile$|^offer$|^dates$/.test(st.view)) { Object.assign(p, d); mix(p); loadedAt = Date.now(); if (!document.activeElement?.matches('input')) render(); } } catch (e) { why(e); }
+  if (document.hidden || !signedIn || lock() || Store.demo || !cur || busy || locked() || /add|fixed|^inv-|^profile$|^offer$|^dates$|^cash$/.test(st.view) || Date.now() - loadedAt < 60e3) return;
+  const p = cur; try { const d = await Store.load(p.id); if (cur === p && !busy && !/add|fixed|^inv-|^profile$|^offer$|^dates$|^cash$/.test(st.view)) { Object.assign(p, d); mix(p); loadedAt = Date.now(); if (!document.activeElement?.matches('input')) render(); } } catch (e) { why(e); }
 });
 const Inv = InvoiceUI({ C, $, esc, eur, nf, parse, back, uid, P, st, V, render, redraw: () => redraw(), go: v => go(v), act, ask, toast, OK, head, svg, dm, dlong, today, download, why, mix, addFile, upsert: (l, e) => upsert(l, e), offerPic: (c, p) => Off.pic(c, p), cardTop: () => Kd.top() });
 const Adm = AdminUI({ C, $, esc, eur, back, parse, st, V, render, redraw: () => redraw(), go: v => go(v), act, ask, toast, OK, head, svg, dlong, stamp, today, download, why, PLAN, priceList, plusMonths, data: () => ({ adm, plans, logs, pay }), load: () => loadAdm(), ppBox: () => ppBox(), cloudBox: () => cloudBox(), size: x => size(x), ABE });
 const Kd = CardUI({ $, esc, P, st, V, render, act, ask, toast, OK, head, today, download, why, prof: () => Inv.prof() });
 const Off = OffersUI({ C, $, esc, nf, parse, back, uid, P, st, V, render, redraw: () => redraw(), go: v => go(v), act, ask, toast, OK, head, svg, dfull, today, download, why, prof: () => Inv.prof() });
 const Dt = DatesUI({ C, $, esc, eur, parse, back, uid, P, st, V, render, redraw: () => redraw(), act, ask, toast, OK, head, dfull, dlong, today, download, ics: Off.ics, late: Inv.late, go: v => go(v) });
+const Ca = CashUI({ C, $, esc, eur, parse, back, uid, P, st, V, L, KIND, svg: k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k] || WI[k]}</svg>`, render: x => render(x), act, toast, dfull, dm, today, picker, go: v => go(v), seek, plain, upsert: (l, e) => upsert(l, e), price, fly });
 const Hm = HomeUI({ C, $, esc, eur, nf, n0, L, KIND, WD, M, dm, dfull, today, perName, plain, P, st, V, TV, render, act, toast, OK, head, svg, Inv, Dt, twinList: p => twinList(p), short: i => Prefs.lang === 'ar' ? WD[i].replace(/^ال/, '') : WD[i].slice(0, 2), ...Hw });
 Object.assign(WI, { find: '<circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/>', moon: '<path d="M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10z"/>', wheel: '<path d="M4 3.500a8.500 8.500 0 0 1 0 17zM4 12h8.500M4 12l6-6M4 12l6 6"/>' });
 const wait = ms => new Promise(ok => setTimeout(ok, ms)), press1 = (k, v) => { const b = document.createElement('button'); b.dataset[k] = v; b.hidden = true; document.body.append(b); b.click(); b.remove(); };
 const Dl = DialUI({ C, $, esc, st, V, TV, P: () => cur, L, act, toast, why, head, today, go: v => go(v), goThen, press, per, prof, addKind, addX, show, render: () => render(), repaint: v => go(v), wait, still, change: (...a) => change(...a), print: () => print(), shops: () => shops, cats: () => { const u = catUse(''); return [...new Set([...catBase(''), ...u.keys()])].sort((a, b) => (u.get(b)?.score || 0) - (u.get(a)?.score || 0)); }, icon: k => WI[k] || ICON[k],
-  setPref: (k, v) => press1('pref', `${k}:${v}`), info: () => press1('c', 'info'), chat: () => press1('ad', 'chat'), out: () => press1('out', ''), newRule: () => FAN.fixed()[1][3](), addCat: c => { addKind('expense'); st.draft.cat = c; if (st.view === 'add') render(); } });
+  setPref: (k, v) => press1('pref', `${k}:${v}`), info: () => press1('c', 'info'), chat: () => press1('ad', 'chat'), out: () => press1('out', ''), newRule: () => FAN.fixed()[1][3](), cash: (k, x) => Ca.start(k, x), addCat: c => { addKind('expense'); st.draft.cat = c; if (st.view === 'add') render(); } });
 navigator.serviceWorker?.register('sw.js').catch(e => console.warn(e));
 (async () => {
   if (!Store.demo && top !== self) { $('view').textContent = t('افتح البرنامج من رابطه المباشر.'); return; }

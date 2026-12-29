@@ -18,7 +18,8 @@ const group = (l, name, v, n = 5) => { const m = new Map(); for (const e of l) m
 const daySums = l => { const m = {}; for (const e of l) m[e.date] = (m[e.date] || 0) + amt(e); return m; };
 
 const W = {
-  profit: { wide: 1, n: t('الربح'), f: () => X.hero() },
+  report: { wide: 1, n: t('التقرير المختصر'), f: () => X.report() },
+  profit: { wide: 1, n: t('تفاصيل الربح'), f: () => X.hero() },
   kpis: { wide: 1, main: 1, n: t('أهم الأرقام'), f: () => {
     const p = P(), now = span(), old = before(), g = (k, r) => C.sum(C.pick(p, k, ...r), C.gross), ds = daySums(C.pick(p, 'sale', ...now)), days = Object.keys(ds).length, od = Object.keys(daySums(C.pick(p, 'sale', ...old))).length, r = C.profit(p, ...now, T()), s = g('sale', now), avg = days ? Math.round(s / days) : 0;
     const best = Object.entries(ds).sort((a, b) => b[1] - a[1])[0], c = (n, v, x) => `<div><dt>${n}</dt><dd>${v}</dd><small>${x || '&nbsp;'}</small></div>`;
@@ -62,9 +63,11 @@ const W = {
   stock: { main: 1, n: t('المستودع'), f: () => { const { low, value, count } = Inv.stock(); return box(t('المستودع'), count ? `${t('عدد المواد')} <bdi>${count}</bdi>${value ? `${t('،')} ${t('قيمتها بسعر الشراء')} ${eur(value)}` : ''}` : '', !count ? none(t('لا توجد مواد.')) : low.length ? `<ul class="list">${low.slice(0, 5).map(a => `<li><span><b dir="auto">${esc(a.name)}</b></span><span class="amt"><span class="pill s-late">${t('بقي')} <bdi>${a.left}</bdi></span></span></li>`).join('')}</ul>` : none(t('جميع المواد متوفرة.'))); } },
   last: { n: t('آخر الحركات'), f: () => X.lastBox() }
 };
-const DEF = { m: ['profit', 'kpis', 'links', 'days', 'owed', 'dates', 'goal', 'cats', 'week', 'vat', 'last', 'months'], t: ['profit', 'days', 'cats', 'inout', 'last', 'months'] }, KEY = 'sandook-home';
+const DEF = { m: ['report', 'links', 'days', 'owed', 'dates', 'goal', 'kpis', 'cats', 'week', 'vat', 'last', 'months'], t: ['report', 'days', 'cats', 'inout', 'last', 'months'] }, KEY = 'sandook-home';
 const mode = () => st.twin ? 't' : 'm', can = k => W[k] && !(st.twin && W[k].main);
-const read = () => { if (!Store.demo) return Store.access.home || {}; try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
+// منذ 1.16 التقرير المختصر أول نافذة. الترتيب المحفوظ قبلها ينتقل مرة واحدة
+const read = () => { const d = raw(); if (d.v === 2) return d; const n = { ...d, v: 2 }; for (const k of ['m', 't']) if (Array.isArray(d[k])) n[k] = ['report', ...d[k].filter(x => x !== 'profit' && x !== 'report')]; return n; };
+const raw = () => { if (!Store.demo) return Store.access.home || {}; try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
 const list = () => { const l = read()[mode()]; return [...new Set(Array.isArray(l) ? l : DEF[mode()])].filter(can); };
 const save = l => { const d = { ...read() }; if (l) d[mode()] = l; else delete d[mode()]; act(async () => { if (Store.demo) localStorage.setItem(KEY, JSON.stringify(d)); else await Store.setHome(d); }, () => render()); };
 

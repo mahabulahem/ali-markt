@@ -87,7 +87,7 @@
   function expand(rules, today) {
     const r = [], now = today.slice(0, 7);
     for (const m of rules) for (let ym = m.from; ym <= now && (!m.to || ym <= m.to); ym = addMonths(ym, 1))
-      r.push({ id: 'm:' + m.id + ':' + ym, rule: m.id, kind: 'expense', dir: m.dir, date: ym + '-' + pad(Math.min(m.day, dim(ym))), who: m.who, no: '', cat: m.cat, note: '', fixed: true, card: 0, g: m.g });
+      r.push({ id: 'm:' + m.id + ':' + ym, rule: m.id, kind: 'expense', dir: m.dir, date: ym + '-' + pad(Math.min(m.day, dim(ym))), who: m.who, no: '', cat: m.cat, note: '', fixed: true, card: 0, pay: m.pay || 'bank', g: m.g });
     return r;
   }
   // الحساب التوأم: الداخل والخارج بأرقام إجمالية. x = الحركات الإضافية بعد إدراج الشهرية منها
@@ -98,5 +98,26 @@
     r.in = r.sales + r.other; r.out = r.goods + r.costs + r.vat + r.extra; r.net = r.in - r.out;
     return r;
   }
-  root.Calc = { expand, flow, pad, iso, day, addDays, addMonths, dim, vatOf, gross, tax, net, sum, range, shift, months, pick, counted, avgRatio, profit, vat, dueDate };
+  // كل ما غيّر الصندوق أو البنك حتى اليوم: المبيعات والمدفوعات وحركات السيولة. at = يوم الدفع الفعلي
+  function money(p, today) {
+    const l = [], add = (acc, at, amount, x) => { if (amount && at && at <= today) l.push({ acc, at, amount, ...x }); }, inv = new Map((p.inv?.invoices || []).map(i => [i.id, i])), bill = new Map((p.dates || []).filter(d => d.kind === 'bill').map(d => [d.id, d]));
+    for (const i of inv.values()) { if (!i.no || i.kind === 'offer' || i.till) continue; const o = i.kind === 'cancel' ? inv.get(i.ref) : i; if (o?.paid_at) add(o.paid_via || 'bank', i.kind === 'cancel' ? (i.date > o.paid_at ? i.date : o.paid_at) : i.paid_at.slice(0, 10), i.g7 + i.g19 + i.g0, { inv: i }); }
+    for (const e of p.entries) {
+      if (inv.has(e.id)) continue; const g = gross(e);
+      if (e.kind === 'sale') { add('cash', e.date, g - (e.card || 0), { e }); add('bank', e.date, e.card || 0, { e }); continue; }
+      const b = bill.get(e.id); if (b && !b.done_at) continue; // لم تُدفع بعد
+      add(e.pay || 'cash', b ? iso(new Date(b.done_at)) : e.date, -g, { e });
+    }
+    for (const m of p.cash || []) { if (m.kind === 'set') continue; add(m.acc, m.date, m.kind === 'in' ? m.amount : -m.amount, { m }); if (m.kind === 'move') add(m.acc === 'cash' ? 'bank' : 'cash', m.date, m.amount, { m }); }
+    return l;
+  }
+  const between = (l, acc, a, b) => sum(l.filter(x => x.acc === acc && x.at >= a && x.at <= b), x => x.amount);
+  // الرصيد في نهاية يوم d. رصيد محدد من المستخدم (بداية يومه) يلغي ما قبله، وقبل أول رصيد محدد يُحسب رجوعاً
+  function balance(p, acc, d, today) {
+    const l = money(p, today), sets = (p.cash || []).filter(m => m.kind === 'set' && m.acc === acc).sort((x, y) => x.date.localeCompare(y.date)), s = sets.filter(m => m.date <= d).at(-1);
+    if (s) return s.amount + between(l, acc, s.date, d);
+    if (sets[0]) return sets[0].amount - between(l, acc, addDays(d, 1), addDays(sets[0].date, -1));
+    return between(l, acc, '', d);
+  }
+  root.Calc = { expand, flow, money, between, balance, pad, iso, day, addDays, addMonths, dim, vatOf, gross, tax, net, sum, range, shift, months, pick, counted, avgRatio, profit, vat, dueDate };
 })(typeof window === 'undefined' ? module.exports : window);
