@@ -1,8 +1,6 @@
 // الترجمة: المفتاح هو النص العربي نفسه، ثم الألمانية والإنجليزية.
 {
 const D = {
-  "إهلاك": ["Abschreibung (AfA)","Depreciation"],
-  "النتيجة على طريقة Lexware (EÜR):": ["Ergebnis wie Lexware (EÜR):","Result as in Lexware (cash-basis):"],
   "كانون الثاني": ["Januar","January"],
   "شباط": ["Februar","February"],
   "آذار": ["März","March"],
@@ -1604,7 +1602,9 @@ const D = {
   "ابحث عن أداة أو صفحة": ["Werkzeug oder Seite suchen","Find a tool or page"],
   "فتح الاختصارات": ["Kürzel öffnen","Open shortcuts"],
   "أفلت الملف هنا": ["Datei hier ablegen","Drop the file here"],
-  "الرقم": ["Nummer","Number"]
+  "الرقم": ["Nummer","Number"],
+  "إهلاك": ["Abschreibung (AfA)","Depreciation"],
+  "النتيجة على طريقة Lexware (EÜR):": ["Ergebnis wie Lexware (EÜR):","Result as in Lexware (cash-basis):"]
 };
 const at = { de: 0, en: 1 }[Prefs.lang];
 window.t = s => { if (at == null) return s; const k = s.trim(), r = D[k]?.[at]; return r ? s.replace(k, () => r) : s; };
