@@ -1587,7 +1587,17 @@ const D = {
   "إدخال رصيد الصندوق": ["Kassenbestand eintragen","Enter cash balance"],
   "إدخال رصيد البنك": ["Kontostand eintragen","Enter bank balance"],
   "تكبير الخط": ["Schrift vergrößern","Larger text"],
-  "تصغير الخط": ["Schrift verkleinern","Smaller text"]
+  "تصغير الخط": ["Schrift verkleinern","Smaller text"],
+  "سحب من الصندوق": ["Aus der Kasse entnehmen","Withdraw from cash"],
+  "إيداع في الصندوق": ["In die Kasse einzahlen","Deposit to cash"],
+  "سحب من البنك": ["Vom Bankkonto abheben","Withdraw from bank"],
+  "سحب وإيداع": ["Ein- und Auszahlung","Withdraw, deposit"],
+  "سحب": ["Abheben","Withdraw"],
+  "إيداع": ["Einzahlen","Deposit"],
+  "شخصي": ["Privat","Personal"],
+  "من الصندوق": ["Aus der Kasse","From cash"],
+  "إلى الصندوق": ["In die Kasse","To cash"],
+  "الغرض": ["Zweck","Purpose"]
 };
 const at = { de: 0, en: 1 }[Prefs.lang];
 window.t = s => { if (at == null) return s; const k = s.trim(), r = D[k]?.[at]; return r ? s.replace(k, () => r) : s; };

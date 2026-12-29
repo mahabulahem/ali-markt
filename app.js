@@ -42,7 +42,7 @@ const rblank = () => ({ id: '', dir: 'out', who: '', cat: '', g7: '', g19: '', g
 let st = { view: 'home', fg: 'all', up: [], upg: 'auto', twin: false, x: xblank(), rule: rblank(), unit: 'month', at: today(), pu: 'month', pat: today(), pa: '', pb: '', q: '', f: 'all', show: 60, draft: blank() };
 let photo = '', attach = null, attSrc = null, incoming = [], later = new Set(), keyAt, newKey = '', as = '', adm = null, pay = null, logs = null, reading = null, toastT, bk = null, depth = 0, shown = 0;
 // VERSION رقم داخلي للمقارنة فقط. ما يراه المستخدم: 1.01 ثم 1.02 وهكذا
-const VERSION = 30, SHOWN = '1.' + String(VERSION - 14).padStart(2, '0');
+const VERSION = 31, SHOWN = '1.' + String(VERSION - 14).padStart(2, '0');
 
 const ICON = {
   home: '<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/>', entries: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>', add: '<path d="M12 5v14M5 12h14"/>',
@@ -91,7 +91,7 @@ const show = f => () => { st.f = f; st.q = ''; st.show = 60; go('entries'); };
 // لكل صفحة: المفتاح، الاسم، الأيقونة، وما يحدث
 const FAN = {
   add: () => st.twin ? [['sale', XK.sale, 'profit', () => addX('sale')], ['expense', XK.expense, 'card', () => addX('expense')], ['purchase', XK.purchase, 'projects', () => addX('purchase')], ['income', XK.income, 'fixed', () => addX('income')]]
-    : [['sale', t('مبيعات'), 'profit', () => addKind('sale')], ['expense', t('مصروف'), 'card', () => addKind('expense')], ['purchase', t('مشتريات'), 'projects', () => addKind('purchase')], ['doc', t('مستند'), 'doc', () => addKind('doc')]],
+    : [['sale', t('مبيعات'), 'profit', () => addKind('sale')], ['expense', t('مصروف'), 'card', () => addKind('expense')], ['purchase', t('مشتريات'), 'projects', () => addKind('purchase')], ['doc', t('مستند'), 'doc', () => addKind('doc')], ['cash', t('سحب وإيداع'), 'cash', () => go('cash')]],
   home: () => [['day', t('اليوم'), 'day'], ['month', t('الشهر'), 'month'], ['quarter', t('الربع'), 'quarter'], ['year', t('السنة'), 'year']].map(x => [...x, () => { per(x[0])(); go('home'); }]),
   entries: () => st.twin ? [['all', t('الكل'), 'list', show('all')], ['in', t('الداخل'), 'profit', show('in')], ['out', t('الخارج'), 'card', show('out')], ['mine', t('الإضافية'), 'twin', show('mine')]]
     : [['all', t('الكل'), 'list', show('all')], ['sale', t('مبيعات'), 'profit', show('sale')], ['expense', t('مصاريف'), 'card', show('expense')], ['purchase', t('مشتريات'), 'projects', show('purchase')]],
@@ -180,7 +180,7 @@ const Hw = {
     const p = P(), T = today(), [a, b] = C.range(st.unit, st.at), tw = st.twin, f = tw && C.flow(p, p.all, a, b, T), r = tw ? { profit: f.net, any: f.in || f.out } : C.profit(p, a, b, T), end = b < T ? b : T, sum = k => tw ? (k === 'sale' ? f.in : k === 'purchase' ? f.goods : f.out - f.goods) : C.sum(C.pick(p, k, a, end), C.gross);
     const noSale = !tw && st.unit === 'day' && !C.pick(p, 'sale', a, b).length, loss = r.profit < 0 && !noSale, title = !r.any ? t('لا توجد حركات في هذه الفترة') : noSale ? t('لم تُسجَّل مبيعات هذا اليوم') : r.profit === 0 ? t('لا ربح ولا خسارة') : loss ? t('خسارة') : t('ربح');
     const l = [[t('إجمالي المشتريات'), sum('purchase'), ''], [tw ? t('إجمالي الدخل') : t('إجمالي المبيعات'), sum('sale'), 'y'], [t('إجمالي المصاريف'), sum('expense'), '']], hi = Math.max(1, ...l.map(x => x[1]));
-    const bal = k => { const v = C.balance(p, k, end, T), h = `${svg(k)}<span>${Ca.BAL[k]}</span><b class="${v < 0 ? 'red' : ''}">${eur(v)}</b>`, x = !Ca.has(k) && !tw ? `<small>${t('إدخال الرصيد')}</small>` : ''; return tw ? `<div class="bal">${h}</div>` : `<a class="bal" href="#cash" ${x ? `data-cm="set:${k}"` : ''}>${h}${x}</a>`; };
+    const bal = k => { const v = C.balance(p, k, end, T), h = `${svg(k)}<span>${Ca.BAL[k]}</span><b class="${v < 0 ? 'red' : ''}">${eur(v)}</b>`, x = !Ca.has(k) && !tw ? `<small>${t('إدخال الرصيد')}</small>` : ''; return tw ? `<div class="bal">${h}</div>` : `<div class="balc"><a class="bal" href="#cash" ${x ? `data-cm="set:${k}"` : ''}>${h}${x}</a><div class="bacts">${Ca.btns(k)}</div></div>`; };
     return `<div class="stackv"><section class="hero rep"><div class="tag ${loss ? 'loss' : ''}">${SUN}<h1>${title}</h1>${price(noSale ? 0 : r.profit)}<p>${perName(st.unit, st.at)}${b > T && a <= T ? t('، حتى اليوم') : ''}</p>${r.any && !noSale ? delta(r.profit, (x, y) => { if (tw) { const o = C.flow(p, p.all, x, y, T); return o.in || o.out ? o.net : null; } const o = C.profit(p, x, y, T); return o.any ? o.profit : null; }) : ''}</div>
 <div class="side"><div class="bals">${bal('cash')}${bal('bank')}</div><dl class="flow">${l.map(([n, v, c]) => `<div><dt>${n}</dt><dd>${eur(v)}</dd><span class="track"><i class="${c}" style="width:${Math.max(0, v / hi * 100).toFixed(2)}%"></i></span></div>`).join('')}</dl></div></section>
 ${!tw && r.est && !C.avgRatio(p) ? `<p class="note">${t('لا يشمل الربح تكلفة البضاعة لعدم إدخال مشتريات.')}</p>` : ''}</div>`;
@@ -1180,7 +1180,7 @@ const Hm = HomeUI({ C, $, esc, eur, nf, n0, L, KIND, WD, M, dm, dfull, today, pe
 Object.assign(WI, { find: '<circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/>', moon: '<path d="M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10z"/>', wheel: '<path d="M4 3.500a8.500 8.500 0 0 1 0 17zM4 12h8.500M4 12l6-6M4 12l6 6"/>' });
 const wait = ms => new Promise(ok => setTimeout(ok, ms)), press1 = (k, v) => { const b = document.createElement('button'); b.dataset[k] = v; b.hidden = true; document.body.append(b); b.click(); b.remove(); };
 const Dl = DialUI({ C, $, esc, st, V, TV, P: () => cur, L, act, toast, why, head, today, go: v => go(v), goThen, press, per, prof, addKind, addX, show, render: () => render(), repaint: v => go(v), wait, still, change: (...a) => change(...a), print: () => print(), shops: () => shops, cats: () => { const u = catUse(''); return [...new Set([...catBase(''), ...u.keys()])].sort((a, b) => (u.get(b)?.score || 0) - (u.get(a)?.score || 0)); }, icon: k => WI[k] || ICON[k],
-  setPref: (k, v) => press1('pref', `${k}:${v}`), info: () => press1('c', 'info'), chat: () => press1('ad', 'chat'), out: () => press1('out', ''), newRule: () => FAN.fixed()[1][3](), cash: (k, x) => Ca.start(k, x), addCat: c => { addKind('expense'); st.draft.cat = c; if (st.view === 'add') render(); } });
+  setPref: (k, v) => press1('pref', `${k}:${v}`), info: () => press1('c', 'info'), chat: () => press1('ad', 'chat'), out: () => press1('out', ''), newRule: () => FAN.fixed()[1][3](), cash: (k, x) => Ca.start(k, x), side: s => Ca.side(s), addCat: c => { addKind('expense'); st.draft.cat = c; if (st.view === 'add') render(); } });
 navigator.serviceWorker?.register('sw.js').catch(e => console.warn(e));
 (async () => {
   if (!Store.demo && top !== self) { $('view').textContent = t('افتح البرنامج من رابطه المباشر.'); return; }

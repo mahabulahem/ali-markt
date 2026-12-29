@@ -5,17 +5,22 @@ const NAME = { cash: t('الصندوق'), bank: t('البنك') }, BAL = { cash:
 // الأنواع: الاسم، الأيقونة، من أي حساب. فارغ = يختاره المستخدم
 const KD = { out: [t('سحب شخصي'), 'out'], dep: [t('إيداع في البنك'), 'bank', 'cash'], wd: [t('سحب من البنك إلى الصندوق'), 'cash', 'bank'], in: [t('إيداع شخصي'), 'in'], tax: [t('دفع ضريبة المبيعات'), 'pct'] };
 const what = m => m.kind === 'move' ? (m.acc === 'cash' ? KD.dep : KD.wd)[0] : m.kind === 'set' ? BAL[m.acc] : KD[m.kind][0];
+// سحب أو إيداع في حساب محدد: العنوان، ثم الغرض الذي يختاره المستخدم
+const SIDE = { 'cash-': [t('سحب من الصندوق'), ['out', 'dep', 'tax']], 'cash+': [t('إيداع في الصندوق'), ['in', 'wd']], 'bank-': [t('سحب من البنك'), ['out', 'wd', 'tax']], 'bank+': [t('إيداع في البنك'), ['in', 'dep']] };
+const WHY = { out: t('شخصي'), in: t('شخصي'), 'cash-dep': t('إلى البنك'), 'bank+dep': t('من الصندوق'), 'cash+wd': t('من البنك'), 'bank-wd': t('إلى الصندوق'), tax: t('ضريبة المبيعات') };
+const side = s => { const k = SIDE[s][1][0]; start(k, { side: s, acc: s.slice(0, 4) }); };
+const btns = acc => ['-', '+'].map(x => `<button type="button" class="btn" data-cm="side:${acc}${x}" aria-label="${SIDE[acc + x][0]}">${x === '-' ? t('سحب') : t('إيداع')}</button>`).join('');
 const T = () => today(), span = () => { const [a, b] = C.range(st.unit, st.at); return [a, b < T() ? b : T()]; };
 const has = acc => P().cash.some(m => m.kind === 'set' && m.acc === acc), onDay = (acc, d) => C.between(C.money(P(), T()), acc, d, d);
 const signed = s => { const m = String(s).trim().match(/^([-−–])?\s*(.*)$/), v = parse(m[2]); return m[1] ? -v : v; }, sback = v => (v < 0 ? '-' : '') + (v ? back(Math.abs(v)) : '0,00');
 const flows = acc => { const [a, b] = span(), l = C.money(P(), T()).filter(x => x.acc === acc && x.at >= a && x.at <= b); return { in: C.sum(l.filter(x => x.amount > 0), x => x.amount), out: C.sum(l.filter(x => x.amount < 0), x => -x.amount) }; };
 const seg = (k, l, v, label) => `<div class="seg full pays" role="group" aria-label="${label}">${l.map(([x, n, i]) => `<button type="button" data-cm="${k}:${x}" aria-pressed="${v === x}">${svg(i)}${n}</button>`).join('')}</div>`;
-const card = acc => { const [, b] = span(), v = C.balance(P(), acc, b, T()), f = flows(acc); return `<section class="acc ${acc} ${v < 0 ? 'neg' : ''}"><h2>${svg(acc)}${BAL[acc]}</h2>${price(v)}<dl><div><dt>${t('الداخل')}</dt><dd>${eur(f.in)}</dd></div><div><dt>${t('الخارج')}</dt><dd>${eur(f.out)}</dd></div></dl><button class="btn" data-cm="set:${acc}">${has(acc) ? t('تصحيح الرصيد') : t('إدخال الرصيد')}</button></section>`; };
-const title = d => d.kind === 'set' ? has(d.acc) ? t('تصحيح الرصيد') : t('إدخال الرصيد') : KD[d.kind][0];
+const card = acc => { const [, b] = span(), v = C.balance(P(), acc, b, T()), f = flows(acc); return `<section class="acc ${acc} ${v < 0 ? 'neg' : ''}"><h2>${svg(acc)}${BAL[acc]}</h2>${price(v)}<dl><div><dt>${t('الداخل')}</dt><dd>${eur(f.in)}</dd></div><div><dt>${t('الخارج')}</dt><dd>${eur(f.out)}</dd></div></dl><div class="acts">${btns(acc)}<button class="lnk" data-cm="set:${acc}">${has(acc) ? t('تصحيح الرصيد') : t('إدخال الرصيد')}</button></div></section>`; };
+const title = d => d.side ? SIDE[d.side][0] : d.kind === 'set' ? has(d.acc) ? t('تصحيح الرصيد') : t('إدخال الرصيد') : KD[d.kind][0];
 // الفرق بين الرصيد المحسوب والرصيد الفعلي
 const diff = d => { if (d.kind !== 'set' || !d.date) return ''; const was = d.id ? null : C.balance(P(), d.acc, d.date, T()), v = signed(d.amount); if (was == null || !has(d.acc) && !was) return ''; return `${t('الرصيد المحسوب:')} <b>${eur(was)}</b>${String(d.amount).trim() && !Number.isNaN(v) ? `${t('،')} ${t('الفرق:')} <b class="${v < was ? 'red' : ''}">${eur(v - was)}</b>` : ''}`; };
 const form = d => `<form id="cform" class="box" novalidate><h2>${title(d)}</h2>
-${d.kind === 'set' || !KD[d.kind][2] ? seg('acc', [['cash', d.kind === 'set' ? NAME.cash : t('نقداً'), 'cash'], ['bank', NAME.bank, 'bank']], d.acc, t('الحساب')) : ''}
+${d.side ? `<div class="seg full why" role="group" aria-label="${t('الغرض')}">${SIDE[d.side][1].map(k => `<button type="button" data-cm="kind:${k}" aria-pressed="${d.kind === k}">${WHY[d.side + k] || WHY[k]}</button>`).join('')}</div>` : d.kind === 'set' || !KD[d.kind][2] ? seg('acc', [['cash', d.kind === 'set' ? NAME.cash : t('نقداً'), 'cash'], ['bank', NAME.bank, 'bank']], d.acc, t('الحساب')) : ''}
 <div class="g2"><label for="c-amount">${d.kind === 'set' ? t('الرصيد الفعلي') : t('المبلغ')}<input id="c-amount" class="bigin" ${d.kind === 'set' && d.acc === 'bank' ? '' : 'inputmode="decimal"'} autocomplete="off" placeholder="0,00" value="${esc(d.amount)}"></label><label for="c-date">${t('التاريخ')}<input id="c-date" type="date" max="${T()}" value="${esc(d.date)}"></label></div>
 ${d.kind === 'set' ? `<p class="soft" id="cdiff" aria-live="polite">${diff(d)}</p>` : ''}<label for="c-note">${t('ملاحظة')}<input id="c-note" dir="auto" autocomplete="off" maxlength="200" value="${esc(d.note)}"></label>
 <p id="cerr" class="red" role="alert" hidden></p><div class="acts"><button class="btn">${t('حفظ')}</button>${d.id ? `<button type="button" class="btn no" data-cm="del">${t('حذف')}</button>` : ''}<button type="button" class="btn alt" data-cm="cancel">${t('إلغاء')}</button></div></form>`;
@@ -43,11 +48,12 @@ function save() {
 }
 const ACT = {
   new: k => start(k), set: k => start('set', { acc: k }), cancel: () => { st.cm = null; render(); }, f: k => { st.cf = k; st.show = 60; render(); }, acc: k => { st.cm.acc = k; render(); },
+  side, kind: k => { Object.assign(st.cm, { kind: k, acc: KD[k][2] || st.cm.side.slice(0, 4) }); render(); },
   open: id => { const m = P().cash.find(x => x.id === id); if (!m) return; start(m.kind === 'move' ? m.acc === 'cash' ? 'dep' : 'wd' : m.kind, { id, acc: m.acc, date: m.date, note: m.note, amount: m.kind === 'set' ? sback(m.amount + onDay(m.acc, m.date)) : back(m.amount) }); },
   del: () => { const p = P(), m = p.cash.find(x => x.id === st.cm.id); act(() => del(p, m.id), () => { st.cm = null; render(); toast(t('تم حذف الحركة'), () => put(p, m)); }); }
 };
 document.addEventListener('click', ev => { const el = ev.target.closest('[data-cm]'); if (!el || !P() || !el.dataset.cm) return; const [k, v] = el.dataset.cm.split(/:(.*)/s); if (Object.hasOwn(ACT, k)) ACT[k](v || ''); });
 document.addEventListener('input', ev => { if (ev.target.form?.id !== 'cform' || !st.cm) return; st.cm[ev.target.id.slice(2)] = ev.target.value; if ($('cdiff')) $('cdiff').innerHTML = diff(st.cm); });
 document.addEventListener('submit', ev => { if (ev.target.id === 'cform') { ev.preventDefault(); save(); } });
-return { NAME, BAL, has, start, bal: acc => C.balance(P(), acc, span()[1], T()), dirty: () => !!st.cm?.amount, reset() { st.cm = null; st.cf = 'all'; } };
+return { NAME, BAL, has, start, side, btns, bal: acc => C.balance(P(), acc, span()[1], T()), dirty: () => !!st.cm?.amount, reset() { st.cm = null; st.cf = 'all'; } };
 };
