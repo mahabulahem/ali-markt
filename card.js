@@ -84,7 +84,7 @@ const face = (d, img) => {
 };
 
 // رموز QR: رابط البطاقة، ورمز التحويل البنكي الأوروبي (EPC) الذي تقرؤه تطبيقات البنوك
-let lib; const qrLib = () => window.qrcode ? Promise.resolve(window.qrcode) : lib ||= new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'inv/qrcode.js'; s.onload = () => ok(window.qrcode); s.onerror = () => { lib = null; no(new Error('load')); }; document.head.append(s); });
+const ROOT = (document.currentScript?.src || '').replace(/card\.js.*$/, ''); let lib; const qrLib = () => window.qrcode ? Promise.resolve(window.qrcode) : lib ||= new Promise((ok, no) => { const s = document.createElement('script'); s.src = ROOT + 'inv/qrcode.js'; s.onload = () => ok(window.qrcode); s.onerror = () => { lib = null; no(new Error('load')); }; document.head.append(s); });
 const make = async x => { const f = await qrLib(), q = f(0, 'M'), was = f.stringToBytes; f.stringToBytes = s => [...new TextEncoder().encode(s)]; try { q.addData(x, 'Byte'); q.make(); } finally { f.stringToBytes = was; } return q; };
 const giro = (d, c, ref) => ['BCD', '002', '1', 'SCT', String(d.bic || '').replace(/\s/g, '').toUpperCase(), [...(d.owner || d.name)].slice(0, 70).join(''), iban(d), 'EUR' + (c / 100).toFixed(2), '', '', String(ref || '').replace(/\s+/g, ' ').trim().slice(0, 140)].join('\n');
 const draw = async (el, x) => { el.innerHTML = (await make(x)).createSvgTag({ cellSize: 6, margin: 12, scalable: true }); };
@@ -128,7 +128,7 @@ if (box) {
   const dir = () => { document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'; }, say = (a, b, x = '') => { box.innerHTML = `<div class="vc-msg"><h1>${a}</h1><p>${b}</p>${x}</div>`; };
   const show = d => { now = d; const dark = d.look?.dark !== false; dir(); document.title = d.name; document.body.classList.toggle('dark', dark); document.querySelector('meta[name=theme-color]').content = dark ? '#100f0b' : '#eceae4'; box.innerHTML = html(d, lang); wire(box, d, lang, location.href, { lang: x => { const y = scrollY; lang = x; show(now); scrollTo(0, y); } }); };
   const load = async () => {
-    const k = location.hash.slice(1), t = L[lang]; dir(); document.title = t.title; const rep = k.endsWith('-a'); if (/^demo(-a)?$/.test(k)) return show({ ...SAMPLE, rep }); if (!/^[0-9a-f]{32}(-a)?$/.test(k) || !CONFIG.url) return say(t.off, t.offS);
+    const k = location.hash.slice(1), t = L[lang]; dir(); document.title = t.title; const rep = k.endsWith('-a'); if (/^demo(-a)?$/.test(k)) return show({ ...SAMPLE, rep }); if (!/^[a-z0-9-]{3,34}$/i.test(k)) return say(t.off, t.offS); if (!CONFIG.url) return /^[0-9a-f]{32}/.test(k) ? say(t.off, t.offS) : show({ ...SAMPLE, rep });
     try { const r = await fetch(CONFIG.url + '/rest/v1/rpc/visit_card', { method: 'POST', headers: { apikey: CONFIG.key, 'content-type': 'application/json' }, body: JSON.stringify({ p_token: k }) }); if (!r.ok) throw new Error(r.status); const d = await r.json(); d ? show({ ...d, rep }) : say(t.off, t.offS); }
     catch (e) { console.error(e); say(t.net, t.netS, `<button id="vagain">${t.again}</button>`); document.getElementById('vagain').onclick = load; }
   };

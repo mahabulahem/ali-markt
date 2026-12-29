@@ -1716,7 +1716,20 @@ const D = {
   "بريد وكيل الأعمال": ["E-Mail der Geschäftsvertretung","Representative's email"],
   "الاسم على البطاقة": ["Name auf der Karte","Name on the card"],
   "صاحب المنشأة": ["Inhaber/in","Owner"],
-  "يُرجى إدخال اسم وكيل الأعمال أولاً.": ["Bitte zuerst den Namen der Geschäftsvertretung eingeben.","Please enter the representative's name first."]
+  "يُرجى إدخال اسم وكيل الأعمال أولاً.": ["Bitte zuerst den Namen der Geschäftsvertretung eingeben.","Please enter the representative's name first."],
+  "الرابط المختصر": ["Kurzer Link","Short link"],
+  "الاسم في الرابط": ["Name im Link","Name in the link"],
+  "إزالة الرابط المختصر": ["Kurzen Link entfernen","Remove short link"],
+  "إزالة الرابط المختصر؟": ["Kurzen Link entfernen?","Remove short link?"],
+  "أُزيل الرابط المختصر": ["Kurzer Link entfernt","Short link removed"],
+  "تم حفظ الرابط المختصر": ["Kurzer Link gespeichert","Short link saved"],
+  "تغيير الرابط المختصر؟": ["Kurzen Link ändern?","Change short link?"],
+  "يتوقف الرابط المختصر القديم ورموز QR المطبوعة منه.": ["Der alte kurze Link und seine gedruckten QR-Codes funktionieren dann nicht mehr.","The old short link and its printed QR codes will stop working."],
+  "يتوقف الرابط الطويل القديم ورموز QR المطبوعة منه، ويبقى الرابط المختصر.": ["Der alte lange Link und seine gedruckten QR-Codes funktionieren dann nicht mehr. Der kurze Link bleibt.","The old long link and its printed QR codes will stop working. The short link stays."],
+  "يُكتب الاسم بأحرف لاتينية أو أرقام، من 3 إلى 30 حرفاً.": ["Der Name besteht aus 3 bis 30 lateinischen Buchstaben oder Ziffern.","The name needs 3 to 30 Latin letters or digits."],
+  "هذا الاسم مستخدم. يُرجى اختيار اسم آخر.": ["Dieser Name ist vergeben. Bitte wähle einen anderen.","This name is taken. Please choose another one."],
+  "إظهار معلومات الفاتورة والتحويل في الرابط المختصر": ["Rechnungs- und Bankdaten auch im kurzen Link zeigen","Show billing and bank details in the short link too"],
+  "نسخ رابط معلومات الفاتورة": ["Link mit Rechnungsdaten kopieren","Copy link with billing details"]
 };
 const at = { de: 0, en: 1 }[Prefs.lang];
 window.t = s => { if (at == null) return s; const k = s.trim(), r = D[k]?.[at]; return r ? s.replace(k, () => r) : s; };
