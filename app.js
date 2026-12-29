@@ -40,7 +40,7 @@ const xblank = (dir = 'out') => ({ id: '', dir, date: today(), who: '', cat: '',
 const rblank = () => ({ id: '', dir: 'out', who: '', cat: '', g7: '', g19: '', g0: '', day: '1', from: today().slice(0, 7), to: '' });
 let st = { view: 'home', fg: 'all', up: [], upg: 'purchase', twin: false, x: xblank(), rule: rblank(), unit: 'month', at: today(), year: +today().slice(0, 4), q: '', f: 'all', show: 60, draft: blank() };
 let photo = '', attach = null, attSrc = null, incoming = [], later = new Set(), keyAt, newKey = '', as = '', adm = null, pay = null, reading = null, toastT, bk = null, depth = 0, shown = 0;
-const VERSION = 11;
+const VERSION = 12;
 
 const ICON = {
   home: '<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/>', entries: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>', add: '<path d="M12 5v14M5 12h14"/>',
@@ -421,7 +421,7 @@ async function share() {
   download(ready.file.name, ready.file, 'application/zip'); location.href = `mailto:${encodeURIComponent(ready.mail).replace('%40', '@')}?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(text)}`;
 }
 // الاشتراكات
-const PLAN = { week: [t('أسبوعي'), 400, t('كل أسبوع')], month: [t('شهري'), 1200, t('كل شهر')], year: [t('سنوي'), 12000, t('كل سنة، أي 10 € في الشهر')], free: [t('مجاني'), 0, ''] };
+const PLAN = { week: [t('أسبوعي'), 400, t('كل أسبوع')], month: [t('شهري'), 1200, t('كل شهر')], year: [t('سنوي'), 12000, ''], free: [t('مجاني'), 0, ''] };
 const dlong = s => `${dm(s)} <bdi>${s.slice(0, 4)}</bdi>`;
 const subLine = a => !a.plan ? t('الاشتراك غير مفعّل') : a.plan === 'free' && !a.until ? t('مجاني، بلا نهاية') : a.active ? `${PLAN[a.plan][0]}${t('، صالح حتى')} ${dlong(a.until)}` : `${t('انتهى في')} ${dlong(a.until)}`;
 const daysLeft = a => Math.round((C.day(a.until) - C.day(today())) / 864e5);
@@ -431,7 +431,7 @@ function notice() {
   if (st.view === 's-sub' || a.active && (!a.until || daysLeft(a) > 3)) return '';
   return `<div class="bar2 ${a.active ? '' : 'stop'}"><span>${a.active ? `${t('ينتهي اشتراكك في')} ${dlong(a.until)}` : `${subLine(a)}. ${t('بياناتك محفوظة ويمكنك قراءتها وتنزيلها، لكن لا يمكن إضافة شيء أو تعديله.')}`}</span><a class="btn alt" href="#s-sub">${t('تجديد الاشتراك')}</a></div>`;
 }
-const priceList = () => `<ul class="list plans">${['week', 'month', 'year'].map(k => `<li><span><b>${PLAN[k][0]}</b><small>${PLAN[k][2]}</small></span><span class="amt">${eur(PLAN[k][1])}</span></li>`).join('')}</ul>`;
+const priceList = () => `<ul class="list plans">${['week', 'month', 'year'].map(k => `<li><span><b>${PLAN[k][0]}</b>${PLAN[k][2] && `<small>${PLAN[k][2]}</small>`}</span><span class="amt">${eur(PLAN[k][1])}</span></li>`).join('')}</ul>`;
 V['s-sub'] = () => Store.demo || Store.admin ? V.business() : `${head(t('الاشتراك'), `<bdi>${esc(Store.email)}</bdi>`)}
 <div class="two"><section class="fin"><h2>${t('اشتراكك الآن')}</h2><p class="subnow">${subLine(Store.access)}</p><p class="soft">${t('عند انتهاء الاشتراك لا يُحذف شيء. تبقى بياناتك للقراءة والتنزيل.')}</p></section>
 <section class="fin"><h2>${t('الأنواع والأسعار')}</h2>${priceList()}<div class="acts" style="margin-top:16px">${pay ? `<a class="btn tagb" href="${esc(pay)}" target="_blank" rel="noopener noreferrer">${t('الدفع عبر PayPal')}</a>` : ''}</div><p class="small soft" style="margin-top:12px">${pay ? t('اكتب بريدك المسجّل في ملاحظة الدفع. يفعّل المدير الاشتراك بعد وصول المبلغ.') : t('للاشتراك أو التجديد تواصل مع المدير.')}</p></section></div>`;

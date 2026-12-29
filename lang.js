@@ -501,7 +501,6 @@ const D = {
   "شهري": ["Monatlich","Monthly"],
   "كل شهر": ["pro Monat","per month"],
   "سنوي": ["Jährlich","Yearly"],
-  "كل سنة، أي 10 € في الشهر": ["pro Jahr, also 10 € im Monat","per year, i.e. 10 € a month"],
   "مجاني": ["Kostenlos","Free"],
   "الاشتراك غير مفعّل": ["Abo nicht aktiviert","Subscription not activated"],
   "مجاني، بلا نهاية": ["Kostenlos, unbegrenzt","Free, no end date"],
