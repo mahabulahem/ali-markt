@@ -297,5 +297,5 @@ document.addEventListener('input', ev => {
 document.addEventListener('change', ev => { if (ev.target.id === 'logo' && ev.target.files[0]) setLogo(ev.target.files[0]); });
 document.addEventListener('submit', ev => { ({ ivform: issue, cuform: saveCust, arform: saveArt, mvform: saveMove, pfform: saveProf })[ev.target.id]?.(); });
 addEventListener('resize', () => live(300));
-return { after, reset() { Object.assign(st, { iv: null, iid: '', cu: null, ar: null, pf: null, mv: '', mw: 'in', iq: '', cq: '', aq: '', itab: 'invoice', ifl: 'all', alow: false }); pvKey = ''; pvEl = null; }, open: id => ACT.open(id), has: id => !!by(id)?.no };
+return { after, late: () => B().invoices.filter(i => stat(i) === 'late').map(i => ({ id: i.id, who: i.who, no: i.no, due: i.due, sum: sum(i) })), reset() { Object.assign(st, { iv: null, iid: '', cu: null, ar: null, pf: null, mv: '', mw: 'in', iq: '', cq: '', aq: '', itab: 'invoice', ifl: 'all', alow: false }); pvKey = ''; pvEl = null; }, open: id => ACT.open(id), has: id => !!by(id)?.no };
 };

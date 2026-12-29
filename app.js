@@ -35,18 +35,19 @@ const TCATS = /*raw*/ { out: ['مصاريف شخصية', 'سكن', 'سحب ال�
 const KNOWN = new Set([...CATS, ...TCATS.out, ...TCATS.in, GOODS]), L = c => KNOWN.has(c) ? t(c) : c;
 const remember = v => { try { localStorage.setItem('ali-markt-shop', v); } catch {} };
 const recall = () => { try { return localStorage.getItem('ali-markt-shop'); } catch { return null; } };
-const blank = (kind = 'sale') => ({ id: '', kind, date: today(), who: '', no: '', cat: '', note: '', fixed: false, monthly: false, card: '', g7: '', g19: '', g0: '', msg: '' });
+const blank = (kind = 'sale') => ({ id: '', kind, date: today(), who: '', no: '', cat: '', note: '', fixed: false, monthly: false, later: false, due: C.addDays(today(), 14), card: '', g7: '', g19: '', g0: '', msg: '' });
 const xblank = (dir = 'out') => ({ id: '', dir, date: today(), who: '', cat: '', amount: '', monthly: false });
 const rblank = () => ({ id: '', dir: 'out', who: '', cat: '', g7: '', g19: '', g0: '', day: '1', from: today().slice(0, 7), to: '' });
 let st = { view: 'home', fg: 'all', up: [], upg: 'auto', twin: false, x: xblank(), rule: rblank(), unit: 'month', at: today(), year: +today().slice(0, 4), q: '', f: 'all', show: 60, draft: blank() };
 let photo = '', attach = null, attSrc = null, incoming = [], later = new Set(), keyAt, newKey = '', as = '', adm = null, pay = null, reading = null, toastT, bk = null, depth = 0, shown = 0;
 // VERSION رقم داخلي للمقارنة فقط. ما يراه المستخدم: 1.01 ثم 1.02 وهكذا
-const VERSION = 21, SHOWN = '1.' + String(VERSION - 14).padStart(2, '0');
+const VERSION = 22, SHOWN = '1.' + String(VERSION - 14).padStart(2, '0');
 
 const ICON = {
   home: '<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/>', entries: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>', add: '<path d="M12 5v14M5 12h14"/>',
   profit: '<path d="M4 20h16M7 16v-5M12 16V5M17 16v-8"/>', tax: '<path d="M6 18L18 6"/><circle cx="7.5" cy="7.5" r="2.5"/><circle cx="16.5" cy="16.5" r="2.5"/>', fixed: '<path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2"/><path d="M20 4v5h-5M4 20v-5h5"/>', business: '<circle cx="12" cy="12" r="3.2"/><path d="M12 3.5v2.6M12 17.9v2.6M3.5 12h2.6M17.9 12h2.6M6 6l1.8 1.8M16.2 16.2L18 18M6 18l1.8-1.8M16.2 7.8L18 6"/>',
   invoices: '<path d="M6 3h8.500L19 7.500V21H6z"/><path d="M14 3v5h5M9 12.500h6.500M9 16.500h4"/>',
+  dates: '<rect x="4" y="5.500" width="16" height="14.500" rx="1.500"/><path d="M4 10h16M8.500 3.500v4M15.500 3.500v4M9 14.500l2 2 4-4"/>',
   offers: '<path d="M4 10v4h3l7 4V6l-7 4z"/><path d="M17.500 9.500a4 4 0 0 1 0 5M8 14.500V19h2.500v-3"/>',
   back: '<path d="M9 5l7 7-7 7"/>', refresh: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3L20 9.2"/><path d="M20 4.2v5h-5"/>',
   projects: '<path d="M4 9l2-5h12l2 5M5 9v11h14V9M4 9h16"/>', twin: '<rect x="4" y="4" width="11" height="11" rx="1.5"/><path d="M9 18.5V20h11V9h-1.5"/>', data: '<path d="M4 7c0-2 3.6-3 8-3s8 1 8 3-3.6 3-8 3-8-1-8-3z"/><path d="M4 7v10c0 2 3.6 3 8 3s8-1 8-3V7M4 12c0 2 3.6 3 8 3s8-1 8-3"/>',
@@ -55,7 +56,7 @@ const ICON = {
   look: '<path d="M12 4a8 8 0 1 0 0 16c1.6 0 2-1 1.6-2.2-.5-1.5.4-2.8 2-2.8H18c1.300 0 2-1 2-2.500C20 7.500 16.400 4 12 4z"/><circle cx="8" cy="11" r=".6"/><circle cx="11" cy="8" r=".6"/><circle cx="15" cy="8.500" r=".6"/>', lock: '<rect x="5" y="11" width="14" height="9" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   users: '<circle cx="9" cy="8.500" r="3.500"/><path d="M3 20c0-3.500 2.700-5.500 6-5.500s6 2 6 5.500M16 5.300a3.500 3.500 0 0 1 0 6.400M18 14.900c1.900.8 3 2.600 3 5.100"/>', about: '<circle cx="12" cy="12" r="8.500"/><path d="M12 11v5.500M12 7.500v.1"/>'
 };
-const NAV = [['home', t('الرئيسية')], ['entries', t('الحركات')], ['add', t('إدخال')], ['profit', t('الأرباح')], ['tax', t('الضريبة')], ['invoices', t('فواتير البيع')], ['offers', t('عروض الواتساب')], ['files', t('الملفات')], ['fixed', t('المبالغ الثابتة')], ['business', t('الإعدادات')]];
+const NAV = [['home', t('الرئيسية')], ['entries', t('الحركات')], ['add', t('إدخال')], ['profit', t('الأرباح')], ['tax', t('الضريبة')], ['invoices', t('فواتير البيع')], ['offers', t('عروض الواتساب')], ['files', t('الملفات')], ['dates', t('المواعيد')], ['fixed', t('المبالغ الثابتة')], ['business', t('الإعدادات')]];
 const svg = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
 const WORD = /*raw*/ '<svg class="wm" aria-hidden="true" viewBox="-7.0 -70.0 416.0 104.0"><g transform="translate(-26 0)"><g fill="none" stroke="currentColor" stroke-width="16"><g transform="translate(164 -145) rotate(90)"><path d="M128 0V-25a17 17 0 0 1 34 0V0"/></g></g></g><g transform="translate(-31 0)"><g fill="none" stroke="currentColor" stroke-width="16"><path d="M92 -25V4a22 22 0 0 1 -22 22H54a22 22 0 0 1 -22 -22V-12"/><circle cx="75" cy="-25" r="17"/><circle cx="135" cy="-25" r="17"/><path d="M152 -25V9a17 17 0 0 1 -17 17H115"/></g><circle cx="65" cy="-62" r="7.5" fill="currentColor"/><circle cx="85" cy="-62" r="7.5" fill="currentColor"/></g><g fill="none" stroke="currentColor" stroke-width="16"><path d="M268.500 -25V-3.500a34 34 0 0 1 -68 0V-25" stroke-width="8"/><path d="M267 -8H384a17 17 0 0 0 0 -34H350a17 17 0 0 0 -17 17V-8M304 -8V-34"/></g><circle class="c" cx="234.5" cy="-37" r="9" fill="none" stroke="currentColor" stroke-width="5.500"/><path d="M218.5 -37.0L215.5 -37.0" fill="none" stroke="currentColor" stroke-width="5.500"/><path d="M220.6 -45.0L216.7 -47.3" fill="none" stroke="currentColor" stroke-width="5.500"/><path d="M226.5 -50.9L223.4 -56.2" fill="none" stroke="currentColor" stroke-width="5.500"/><path d="M234.5 -53.0L234.5 -60.8" fill="none" stroke="currentColor" stroke-width="5.500"/><path d="M242.5 -50.9L247.2 -59.0" fill="none" stroke="currentColor" stroke-width="5.500"/><path d="M248.4 -45.0L257.9 -50.5" fill="none" stroke="currentColor" stroke-width="5.500"/><path d="M250.5 -37.0L263.1 -37.0" fill="none" stroke="currentColor" stroke-width="5.500"/></svg>';
 const WL = '<svg class="lt" aria-hidden="true" viewBox="0 -70 421 109"><g fill="none" stroke="currentColor" stroke-width="16"><path d="M44 -62H21.500a13.500 13.500 0 0 0 0 27H28.500a13.500 13.500 0 0 1 0 27H4"/><path d="M68 -50V-25a17 17 0 0 0 34 0V-50"/><path d="M128 0V-25a17 17 0 0 1 34 0V0"/><path d="M188 0V-62H205a27 27 0 0 1 0 54H188"/><g stroke-width="8"><circle cx="273" cy="-25" r="21"/><circle cx="331" cy="-25" r="21"/></g><path d="M374 -70V0M374 -35H396a17 17 0 0 0 17 -17V-70M396 -35a17 17 0 0 1 17 17V0"/></g><path class="sm" d="M267.7 22Q302 46 336.3 22" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round"/><path d="M261.2 -53.1L258.3 -60.0" fill="none" stroke="currentColor" stroke-width="5.500"/><path d="M273.0 -55.5L273.0 -63.0" fill="none" stroke="currentColor" stroke-width="5.500"/><path d="M284.8 -53.1L287.7 -60.0" fill="none" stroke="currentColor" stroke-width="5.500"/><path d="M319.2 -53.1L316.3 -60.0" fill="none" stroke="currentColor" stroke-width="5.500"/><path d="M331.0 -55.5L331.0 -63.0" fill="none" stroke="currentColor" stroke-width="5.500"/><path d="M342.8 -53.1L345.7 -60.0" fill="none" stroke="currentColor" stroke-width="5.500"/></svg>';
@@ -69,7 +70,7 @@ function chrome() {
   $('gear').toggleAttribute('aria-current', st.view === 'business' || isSet());
   $('nav').setAttribute('aria-label', t('القائمة'));
   document.body.classList.toggle('twin', st.twin);
-  $('nav').innerHTML = NAV.filter(([v]) => !st.twin || !/^(tax|files|invoices|offers)$/.test(v)).map(([v, x]) => `<a href="#${v}" class="${/^(profit|invoices|business)$/.test(v) ? 'grp ' : ''}${v === 'add' ? 'add' : v === 'business' || v === 'files' || v === 'invoices' || v === 'offers' || v === 'fixed' && !st.twin ? 'biz' : ''}" ${st.view === v || v === 'add' && st.view === 'doc' || v === 'business' && isSet() || v === 'invoices' && st.view.startsWith('inv-') || v === 'offers' && st.view === 'offer' ? 'aria-current="page"' : ''} ${v === 'add' && !st.twin ? 'aria-haspopup="menu" draggable="false"' : ''}>${svg(v)}${x}</a>`).join('');
+  $('nav').innerHTML = NAV.filter(([v]) => !st.twin || !/^(tax|files|invoices|offers|dates)$/.test(v)).map(([v, x]) => `<a href="#${v}" class="${/^(profit|invoices|business)$/.test(v) ? 'grp ' : ''}${v === 'add' ? 'add' : v === 'business' || v === 'files' || v === 'invoices' || v === 'offers' || v === 'dates' || v === 'fixed' && !st.twin ? 'biz' : ''}" ${st.view === v || v === 'add' && st.view === 'doc' || v === 'business' && isSet() || v === 'invoices' && st.view.startsWith('inv-') || v === 'offers' && st.view === 'offer' ? 'aria-current="page"' : ''} ${v === 'add' && !st.twin ? 'aria-haspopup="menu" draggable="false"' : ''}>${svg(v)}${x}</a>`).join('');
 }
 // زر الإضافة: نصف دائرة مقسّمة إلى قطع. نقرة ثم اختيار، أو سحب الإصبع إلى القطعة مباشرة
 const SL = [['sale', t('مبيع')], ['expense', t('مصروف')], ['purchase', t('شراء')], ['doc', t('مستند')]];
@@ -147,7 +148,8 @@ ${C.pick(p, 'sale', a, b).length + C.pick(p, 'purchase', a, b).length + C.pick(p
 ${buy.length ? `<div class="info"><dt>${t('للعلم: مشتريات هذه الفترة شاملةً الضريبة')} <bdi>(${buy.length})</bdi></dt><dd>${eur(C.sum(buy, C.gross))}</dd></div>` : ''}</dl></section>
 ${r.est && !C.avgRatio(p) ? `<p class="note">${t('لم تُدخل مشتريات بعد، لذلك لا يشمل هذا الربح تكلفة البضاعة.')}</p>` : r.est ? `<p class="note">${t('تكلفة البضاعة مقدّرة بنسبة')} <bdi>${(C.avgRatio(p) * 100).toFixed(1).replace('.', ',')} %</bdi> ${t('من المبيعات، لأن جرد نهاية الشهر لم يُدخل بعد. أدخله في صفحة الأرباح ليصبح الرقم دقيقاً.')}</p>` : ''}
 ${missing.length ? `<p class="note">${t('لم يُدخل تقرير الصندوق ليوم')} ${missing.slice(0, 3).map(dfull).join(t('، '))}${missing.length > 3 ? `${t('، وأيام أخرى عددها')} ${missing.length - 3}` : ''}. <button class="btn alt" data-fill="${missing[0]}">${t('إدخاله الآن')}</button></p>` : ''}
-<div class="tiles" role="navigation" aria-label="${t('اختصارات')}"><a class="tile broad" href="#offers">${svg('offers')}<span><b>${t('عروض الواتساب')}</b><small>${t('صورة وسعران، والتصميم جاهز للمشاركة')}</small></span></a>${[['invoices', t('فواتير البيع')], ['files', t('الملفات')], ['doc', t('مستندات')], ['fixed', t('المبالغ الثابتة')]].map(([k, x]) => `<a class="tile" href="#${k}">${svg(k)}<span>${x}</span></a>`).join('')}</div>
+<div class="tiles" role="navigation" aria-label="${t('اختصارات')}"><a class="tile broad" href="#offers">${svg('offers')}<span><b>${t('عروض الواتساب')}</b><small>${t('صورة وسعران، والتصميم جاهز للمشاركة')}</small></span></a>${[['invoices', t('فواتير البيع')], ['files', t('الملفات')], ['dates', t('المواعيد')], ['fixed', t('المبالغ الثابتة')]].map(([k, x]) => `<a class="tile" href="#${k}">${svg(k)}<span>${x}</span></a>`).join('')}</div>
+${Dt.box()}
 <div class="two"><section class="fin"><h2>${q.due < 0 ? t('مستحق لك من مصلحة الضرائب') : t('مستحق عليك لمصلحة الضرائب')}</h2><p class="big">${eur(Math.abs(q.due))}</p><p class="soft">${perName('quarter', st.at)}${qb >= T ? t(' حتى اليوم') : ''}${t('، آخر موعد')} ${dfull(C.dueDate(qb))} <bdi>${C.dueDate(qb).slice(0, 4)}</bdi></p><p style="margin-top:14px"><a class="btn alt" href="#tax">${t('تفاصيل الضريبة')}</a></p></section>
 <section class="fin"><h2>${t('آخر الحركات')}</h2>${last.length ? `<ul class="list">${last.map(row).join('')}</ul>` : `<p class="soft">${t('لا توجد حركات بعد. ابدأ بإدخال تقرير الصندوق لهذا اليوم.')}</p>`}</section></div>
 <section><h2>${t('الربح والخسارة، حسب الأشهر')}</h2>${bars(chart, ym)}<p class="small soft" style="margin-top:8px">${t('الأرقام تحت الأعمدة هي أرقام الأشهر. اضغط على شهر لعرضه.')}</p></section>`;
@@ -184,6 +186,7 @@ ${d.kind === 'expense' ? `<label for="cat">${t('نوع المصروف')}${catSel
 ${sale ? fl('card', t('منها مدفوع بالبطاقة'), t('اختياري، والباقي نقداً')) : ''}
 <div class="sumup" id="sumup"></div></fieldset>
 ${d.kind === 'expense' && !d.id ? `<fieldset><legend>${t('التكرار')}</legend><label class="check" for="monthly"><input id="monthly" type="checkbox" ${d.monthly ? 'checked' : ''}><span>${t('يتكرر كل شهر')}<br><small>${t('تُدخله مرة واحدة، ثم يُحتسب تلقائياً في كل شهر ابتداءً من شهر التاريخ أعلاه. مثل الإيجار والاشتراكات.')}</small></span></label><p><a class="btn alt" href="#fixed">${t('عرض المبالغ الشهرية الثابتة')}</a></p></fieldset>` : ''}
+${!sale && !d.id ? `<fieldset class="later"><legend>${t('الدفع')}</legend><label class="check" for="later"><input id="later" type="checkbox" ${d.later ? 'checked' : ''}><span>${t('لم أدفعها بعد، ذكّرني')}</span></label><label for="due" class="dueat">${t('آخر يوم للدفع')}<input id="due" type="date" value="${esc(d.due)}"></label></fieldset>` : ''}
 <p id="err" class="red" role="alert" hidden></p>
 <div class="acts"><button class="btn" type="submit">${d.id ? t('حفظ التعديل') : t('حفظ')}</button>${d.id ? `<button class="btn no" type="button" data-del>${t('حذف الحركة')}</button>` : ''}</div></form>
 <section class="drop ${d.id ? '' : 'first'}" id="drop"><h2 style="margin:0">${sale ? t('إرفاق تقرير الصندوق أو فاتورة البيع') : t('قراءة الفاتورة تلقائياً')}</h2><p class="soft">${sale ? t('صورة أو PDF. يُقرأ التقرير على جهازك وتُعبّأ الحقول لتراجعها، ثم يُحفظ الملف في مجموعته باسم واضح.') : t('صورة أو PDF أو فاتورة إلكترونية XML. تتم القراءة على جهازك، ويُحفظ الملف مع الحركة في مجموعته باسم واضح. احتفظ بالأصل.')}</p>
@@ -310,6 +313,7 @@ ${setRow('invoices', 'invoices', t('فواتير البيع'), t('إنشاء ا�
 ${setRow('offers', 'offers', t('عروض الواتساب'), t('تصميم العروض ومشاركتها في مجموعة الزبائن'))}
 ${setRow('files', 'files', t('الملفات والمحاسب الضريبي'), `${t('عدد الملفات:')} <bdi>${P().files.length}</bdi>`)}
 ${Store.access.archive ? setRow('s-space', 'share', t('رفع الملفات إلى السيرفر'), t('لتوفير المساحة، مع بقاء كل الحسابات')) : ''}
+${setRow('dates', 'dates', t('المواعيد'), t('فسخ العقود ودفع الفواتير وغيرها'))}
 ${setRow('fixed', 'fixed', t('المبالغ الشهرية الثابتة'), t('الإيجار والاشتراكات وما يتكرر كل شهر'))}
 ${setRow('s-share', 'share', t('المشاركة من الهاتف'), t('إرسال فاتورة إلى البرنامج من زر المشاركة'))}</ul></section>
 <section><h2>${t('المشروع «')}${n}»</h2><ul class="list card">
@@ -428,7 +432,7 @@ V.doc = () => {
   const l = P().files.filter(f => f.grp === 'doc').sort((a, b) => b.date.localeCompare(a.date));
   return `<div class="top"><h1>${t('إضافة مستند')}</h1><p class="soft">${t('عقد أو تأمين أو أي ورقة ليست فاتورة. لا تدخل في الحسابات ولا تُرسل للمحاسب الضريبي.')}</p></div>
 <div class="two"><section class="drop" id="drop"><h2 style="margin:0">${t('اختيار المستند')}</h2><p class="soft">${t('صورة أو PDF. اكتب اسماً واضحاً ثم احفظ.')}</p>${upPick()}${upList()}</section>
-<section class="fin"><h2>${t('المستندات المحفوظة')} <bdi>(${l.length})</bdi></h2><ul class="list">${l.map(fileRow).join('') || `<li class="soft">${t('لا توجد مستندات بعد.')}</li>`}</ul></section></div>`;
+<section class="fin"><h2>${t('المستندات المحفوظة')} <bdi>(${l.length})</bdi></h2><ul class="list">${l.map(fileRow).join('') || `<li class="soft">${t('لا توجد مستندات بعد.')}</li>`}</ul><p class="soft" style="margin-top:14px">${t('هل هو عقد؟ احفظ آخر يوم لفسخه حتى لا يتجدد دون علمك.')}</p><p><button class="btn alt" data-d="new:contract">${t('إضافة موعد الفسخ')}</button></p></section></div>`;
 };
 // المساحة والرفع إلى السيرفر بطلب المستخدم
 const FULL = 200 * 1048576; let space = null;
@@ -740,7 +744,7 @@ async function introEnd() {
   const el = $('intro'); if (el.hidden || el.classList.contains('bye')) return; await new Promise(ok => setTimeout(ok, still() ? 0 : Math.max(0, INTRO - (performance.now() - introAt))));
   el.classList.add('bye'); await new Promise(ok => setTimeout(ok, still() ? 0 : 320)); el.hidden = true; el.innerHTML = ''; if (signedIn) { askPush(); askNext(); }
 }
-const dirty = () => { const d = st.draft; return st.up.length || attach || Off.dirty() || /^inv-/.test(st.view) || st.view === 'add' && (d.id || d.g7 || d.g19 || d.g0 || d.who); };
+const dirty = () => { const d = st.draft; return st.up.length || attach || Off.dirty() || Dt.dirty() || /^inv-/.test(st.view) || st.view === 'add' && (d.id || d.g7 || d.g19 || d.g0 || d.who); };
 async function refresh() {
   if (busy || !cur) return; busy = true; working(true); const id = cur.id, tw = st.twin; intro();
   try { await reloadAll(id, tw); } finally { await introEnd(); }
@@ -769,12 +773,12 @@ async function openShop(id, view = 'home', twin = false) {
   try {
     const x = shops.find(s => s.id === id) || shops[0], d = x && await Store.load(x.id);
     if (!signedIn) return;
-    cur = x ? mix({ ...x, ...d }) : null; as = ''; st.up = []; st.fg = 'all'; space = null; Inv.reset(); Off.reset(); st.twin = !!(x?.twin && twin); loadedAt = Date.now(); extra = null; bk = null; if (x) remember(x.id + (st.twin ? '|t' : ''));
+    cur = x ? mix({ ...x, ...d }) : null; as = ''; st.up = []; st.fg = 'all'; space = null; Inv.reset(); Off.reset(); Dt.reset(); st.twin = !!(x?.twin && twin); loadedAt = Date.now(); extra = null; bk = null; if (x) remember(x.id + (st.twin ? '|t' : ''));
     clearPhoto(); Object.assign(st, { draft: blank(), x: xblank(), rule: rblank(), q: '', f: 'all', show: 60, at: today(), year: +today().slice(0, 4) }); $('dlg').close(); if (cur) { go(view); Off.load(); } else render(1);
   } catch (e) { if (cur) toast(t('تعذّر فتح المشروع. ') + why(e)); else $('view').innerHTML = `<div class="gate"><h1>${t('تعذّر التحميل')}</h1><p>${why(e)}</p><button class="btn" data-again>${t('إعادة المحاولة')}</button></div>`; } finally { working(false); }
 }
 async function enter() { signedIn = true; touch(); Store.setLang(Prefs.lang).catch(why); try { shops = await Store.shops(); } catch (e) { cur = null; document.body.classList.add('out'); $('view').innerHTML = `<div class="gate"><h1>${t('تعذّر التحميل')}</h1><p>${why(e)}</p><button class="btn" data-again>${t('إعادة المحاولة')}</button></div>`; return; } const [id, tw] = (recall() || '').split('|'); await openShop(id, V[location.hash.slice(1)] ? location.hash.slice(1) : 'home', !!tw); checkIn(); loadSpace(); }
-function leave() { signedIn = false; history.replaceState(null, '', location.pathname); shops = []; cur = null; incoming = []; later.clear(); keyAt = undefined; newKey = ''; as = ''; adm = null; pay = null; st.up = []; extra = null; bk = null; depth = 0; shown = 0; working(false); clearPhoto(); st.draft = blank(); st.x = xblank(); st.rule = rblank(); Inv.reset(); Off.reset(); st.twin = false; document.body.classList.remove('twin'); st.q = ''; $('toast').hidden = true; $('dlg').close(); render(1); }
+function leave() { signedIn = false; history.replaceState(null, '', location.pathname); shops = []; cur = null; incoming = []; later.clear(); keyAt = undefined; newKey = ''; as = ''; adm = null; pay = null; st.up = []; extra = null; bk = null; depth = 0; shown = 0; working(false); clearPhoto(); st.draft = blank(); st.x = xblank(); st.rule = rblank(); Inv.reset(); Off.reset(); Dt.reset(); st.twin = false; document.body.classList.remove('twin'); st.q = ''; $('toast').hidden = true; $('dlg').close(); render(1); }
 async function loadExtra() {
   if (Store.demo || !cur) return; const id = cur.id;
   try { const [members, keys] = await Promise.all([Store.admin ? Store.members(id) : [], Store.passkeys().catch(e => { why(e); return []; })]); if (cur?.id !== id) return; extra = { members, keys };
@@ -833,6 +837,7 @@ function submitEntry() {
   if (!d.date || d.date > today()) bad('date', t('اختر تاريخاً صحيحاً ليس في المستقبل.'));
   if (!er.length && !(g[7] + g[19] + g[0])) bad('g7', t('أدخل مبلغاً واحداً على الأقل.'));
   if (!er.length && card > g[7] + g[19] + g[0]) bad('card', t('المدفوع بالبطاقة أكبر من مجموع المبيعات.'));
+  if (d.kind !== 'sale' && !d.id && d.later && !d.due) bad('due', t('اختر التاريخ.'));
   if (d.kind === 'expense' && !d.cat) bad('cat', t('اختر نوع المصروف.'));
   if (er.length) { $('err').textContent = er[0][1]; $('err').hidden = false; $(er[0][0])?.focus(); return; }
   const twinOf = !d.id && !d.monthly && !d.sure && same({ id: '', kind: d.kind, date: d.date, who: d.kind === 'sale' ? '' : d.who.trim(), no: d.no.trim(), g });
@@ -843,8 +848,8 @@ function submitEntry() {
   }
   const p = P(), e = { id: d.id || (d.nid ||= uid()), kind: d.kind, date: d.date, who: d.kind === 'sale' ? '' : d.who.trim(), no: d.no.trim(), cat: d.kind === 'expense' ? d.cat : '', note: d.note, fixed: d.kind === 'expense' && d.fixed, card, g };
   const old = p.raw.find(x => x.id === e.id), twin = !old && e.kind === 'sale' && p.entries.some(x => x.kind === 'sale' && x.date === e.date);
-  const att = attach, src = attSrc; let saved;
-  act(async () => { await putEntry(p, e); if (att) saved = await addFile(p, att, metaOf(e)); await used(src); }, () => { if (cur !== p) return; clearPhoto(); st.draft = blank(e.kind); seek(e.date); render(1); fly(e.kind); setTimeout(askNext, 1200); loadSpace(); toast(twin ? t('تم الحفظ، لكن يوجد الآن تقريران لليوم نفسه') : `${t('تم الحفظ في')} ${plain(perName('month', e.date))}`, async () => { if (saved) await delFile(p, saved); await (old ? putEntry(p, old) : delEntry(p, e.id)); }, seeIt); });
+  const att = attach, src = attSrc, later = d.kind !== 'sale' && !d.id && d.later ? d.due : ''; let saved;
+  act(async () => { await putEntry(p, e); if (att) saved = await addFile(p, att, metaOf(e)); await used(src); if (later) await Dt.bill(p, e, later); }, () => { if (cur !== p) return; clearPhoto(); st.draft = blank(e.kind); seek(e.date); render(1); fly(e.kind); setTimeout(askNext, 1200); loadSpace(); toast(twin ? t('تم الحفظ، لكن يوجد الآن تقريران لليوم نفسه') : `${t('تم الحفظ في')} ${plain(perName('month', e.date))}`, async () => { if (saved) await delFile(p, saved); if (later) await Dt.del(p, e.id); await (old ? putEntry(p, old) : delEntry(p, e.id)); }, seeIt); });
 }
 const upsert = (l, e) => { const i = l.findIndex(x => x.id === e.id); if (i < 0) l.push(e); else l[i] = e; };
 async function putEntry(p, e) {
@@ -987,11 +992,12 @@ setInterval(lock, 30e3);
 document.addEventListener('visibilitychange', async () => {
   if (!document.hidden && signedIn && !idle()) checkIn();
   if (!document.hidden && signedIn && Date.now() - loadedAt > 60e3) checkNew();
-  if (document.hidden || !signedIn || lock() || Store.demo || !cur || busy || /add|fixed|^inv-|^offer$/.test(st.view) || Date.now() - loadedAt < 60e3) return;
-  const p = cur; try { const d = await Store.load(p.id); if (cur === p && !busy && !/add|fixed|^inv-|^offer$/.test(st.view)) { Object.assign(p, d); mix(p); loadedAt = Date.now(); if (!document.activeElement?.matches('input')) render(); } } catch (e) { why(e); }
+  if (document.hidden || !signedIn || lock() || Store.demo || !cur || busy || /add|fixed|^inv-|^offer$|^dates$/.test(st.view) || Date.now() - loadedAt < 60e3) return;
+  const p = cur; try { const d = await Store.load(p.id); if (cur === p && !busy && !/add|fixed|^inv-|^offer$|^dates$/.test(st.view)) { Object.assign(p, d); mix(p); loadedAt = Date.now(); if (!document.activeElement?.matches('input')) render(); } } catch (e) { why(e); }
 });
 const Inv = InvoiceUI({ C, $, esc, eur, nf, parse, back, uid, P, st, V, render, redraw: () => redraw(), go: v => go(v), act, ask, toast, OK, head, svg, dm, dlong, today, download, why, mix, addFile, upsert: (l, e) => upsert(l, e) });
 const Off = OffersUI({ C, $, esc, nf, parse, back, uid, P, st, V, render, redraw: () => redraw(), go: v => go(v), act, ask, toast, OK, head, svg, dfull, today, download, why });
+const Dt = DatesUI({ C, $, esc, eur, parse, back, uid, P, st, V, render, redraw: () => redraw(), act, ask, toast, OK, head, dfull, dlong, today, download, ics: Off.ics, late: Inv.late, go: v => go(v) });
 navigator.serviceWorker?.register('sw.js').catch(e => console.warn(e));
 (async () => {
   if (!Store.demo && top !== self) { $('view').textContent = t('افتح البرنامج من رابطه المباشر.'); return; }
