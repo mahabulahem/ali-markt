@@ -55,7 +55,7 @@
       r.sales += s;
       if (c && x === ma && y === mb) r.goods += c.cost;
       else if (c && c.sales > 0) r.goods += Math.round(s * c.cost / c.sales);
-      else if (none) r.goods += sum(pick(p, 'purchase', x, y), net);
+      else if (none || !Object.keys(p.stock).length) r.goods += sum(pick(p, 'purchase', x, y), net); // بلا جرد: المشتريات الفعلية مثل حساب الدخل والمصروف (EÜR)
       else { r.goods += Math.round(s * avg); if (s) r.est = true; }
       for (const e of pick(p, 'expense', ma, mb)) {
         if (!e.fixed) { if (e.date >= x && e.date <= y) r.costs += net(e); continue; }
