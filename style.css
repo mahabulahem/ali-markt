@@ -198,3 +198,8 @@ dl.kv{display:grid;margin-bottom:0}.kv div{display:flex;justify-content:space-be
 dialog{max-height:calc(100dvh - 32px);overflow-y:auto}
 @media print{.bar2{display:none}}
 .nm bdi,dialog h2 bdi,.kv dd bdi{white-space:normal;overflow-wrap:anywhere}.up{grid-template-columns:minmax(0,1fr)}.subnow{font-size:1.25rem;font-weight:700;line-height:1.45;margin-bottom:8px}
+#inprev img{max-width:100%;max-height:26vh;border-radius:8px;display:block;margin-inline:auto}
+/* المشاركة */
+.kinds{display:grid;gap:10px}.kinds button{min-height:64px;border-radius:10px;background:var(--shelf);padding:10px 16px;text-align:start;font-weight:600;font-size:1.0625rem}.kinds button small{display:block;font-weight:400;color:var(--soft);font-size:.875rem}.kinds button:hover,.kinds button:active{background:var(--tag);color:var(--tag-ink)}.kinds button:hover small,.kinds button:active small{color:inherit}
+.key{direction:ltr;display:block;background:var(--field);border:1px solid var(--line);border-radius:8px;padding:12px 14px;font-family:ui-monospace,monospace;font-size:.9375rem;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all;text-align:left}
+ol.steps{list-style:decimal;margin:0;padding-inline-start:22px;display:grid;gap:10px}

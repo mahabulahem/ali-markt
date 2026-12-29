@@ -39,8 +39,8 @@ const blank = (kind = 'sale') => ({ id: '', kind, date: today(), who: '', no: ''
 const xblank = (dir = 'out') => ({ id: '', dir, date: today(), who: '', cat: '', amount: '', monthly: false });
 const rblank = () => ({ id: '', dir: 'out', who: '', cat: '', g7: '', g19: '', g0: '', day: '1', from: today().slice(0, 7), to: '' });
 let st = { view: 'home', fg: 'all', up: [], upg: 'purchase', twin: false, x: xblank(), rule: rblank(), unit: 'month', at: today(), year: +today().slice(0, 4), q: '', f: 'all', show: 60, draft: blank() };
-let photo = '', attach = null, as = '', adm = null, pay = null, reading = null, toastT, bk = null, depth = 0, shown = 0;
-const VERSION = 10;
+let photo = '', attach = null, attSrc = null, incoming = [], later = new Set(), keyAt, newKey = '', as = '', adm = null, pay = null, reading = null, toastT, bk = null, depth = 0, shown = 0;
+const VERSION = 11;
 
 const ICON = {
   home: '<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/>', entries: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>', add: '<path d="M12 5v14M5 12h14"/>',
@@ -48,6 +48,7 @@ const ICON = {
   back: '<path d="M9 5l7 7-7 7"/>', refresh: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3L20 9.2"/><path d="M20 4.2v5h-5"/>',
   projects: '<path d="M4 9l2-5h12l2 5M5 9v11h14V9M4 9h16"/>', twin: '<rect x="4" y="4" width="11" height="11" rx="1.5"/><path d="M9 18.5V20h11V9h-1.5"/>', data: '<path d="M4 7c0-2 3.6-3 8-3s8 1 8 3-3.6 3-8 3-8-1-8-3z"/><path d="M4 7v10c0 2 3.6 3 8 3s8-1 8-3V7M4 12c0 2 3.6 3 8 3s8-1 8-3"/>',
   files: '<path d="M3.500 7.500V18a1.500 1.500 0 0 0 1.500 1.500h14a1.500 1.500 0 0 0 1.500-1.500V9a1.500 1.500 0 0 0-1.500-1.500h-7L10 5H5a1.500 1.500 0 0 0-1.500 1.500z"/><path d="M8 12h8M8 15.500h5"/>', card: '<rect x="3.500" y="6" width="17" height="12.500" rx="1.500"/><path d="M3.500 10h17M7 15h4"/>',
+  share: '<path d="M12 15V4M8 7.500L12 3.500l4 4"/><path d="M8 11H5.500v9h13v-9H16"/>',
   look: '<path d="M12 4a8 8 0 1 0 0 16c1.6 0 2-1 1.6-2.2-.5-1.5.4-2.8 2-2.8H18c1.300 0 2-1 2-2.500C20 7.500 16.400 4 12 4z"/><circle cx="8" cy="11" r=".6"/><circle cx="11" cy="8" r=".6"/><circle cx="15" cy="8.500" r=".6"/>', lock: '<rect x="5" y="11" width="14" height="9" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   users: '<circle cx="9" cy="8.500" r="3.500"/><path d="M3 20c0-3.500 2.700-5.500 6-5.500s6 2 6 5.500M16 5.300a3.500 3.500 0 0 1 0 6.400M18 14.900c1.900.8 3 2.600 3 5.100"/>', about: '<circle cx="12" cy="12" r="8.500"/><path d="M12 11v5.500M12 7.500v.1"/>'
 };
@@ -137,7 +138,7 @@ ${sale ? fl('card', t('منها مدفوع بالبطاقة'), t('اختياري
 ${d.kind === 'expense' && !d.id ? `<label class="check" for="monthly"><input id="monthly" type="checkbox" ${d.monthly ? 'checked' : ''}><span>${t('يتكرر كل شهر')}<br><small>${t('تُدخله مرة واحدة، ثم يُحتسب تلقائياً في كل شهر ابتداءً من شهر التاريخ أعلاه. مثل الإيجار والاشتراكات.')}</small></span></label><p><a class="btn alt" href="#fixed">${t('عرض المبالغ الشهرية الثابتة')}</a></p>` : ''}
 <div class="sumup" id="sumup"></div><p id="err" class="red" role="alert" hidden></p>
 <div class="acts"><button class="btn" type="submit">${d.id ? t('حفظ التعديل') : t('حفظ')}</button>${d.id ? `<button class="btn no" type="button" data-del>${t('حذف الحركة')}</button>` : ''}</div></form>
-<section class="drop" id="drop"><h2 style="margin:0">${sale ? t('إرفاق تقرير الصندوق أو فاتورة البيع') : t('قراءة الفاتورة تلقائياً')}</h2><p class="soft">${sale ? t('صورة أو PDF. يُحفظ الملف مع الحركة في مجموعته، باسم واضح.') : t('صورة أو PDF أو فاتورة إلكترونية XML. تتم القراءة على جهازك، ويُحفظ الملف مع الحركة في مجموعته باسم واضح. احتفظ بالأصل.')}</p>
+<section class="drop" id="drop"><h2 style="margin:0">${sale ? t('إرفاق تقرير الصندوق أو فاتورة البيع') : t('قراءة الفاتورة تلقائياً')}</h2><p class="soft">${sale ? t('صورة أو PDF. يُقرأ التقرير على جهازك وتُعبّأ الحقول لتراجعها، ثم يُحفظ الملف في مجموعته باسم واضح.') : t('صورة أو PDF أو فاتورة إلكترونية XML. تتم القراءة على جهازك، ويُحفظ الملف مع الحركة في مجموعته باسم واضح. احتفظ بالأصل.')}</p>
 <div class="acts"><label class="btn tagb" for="file" tabindex="0" role="button">${sale ? t('اختيار ملف') : t('اختيار فاتورة')}</label><input id="file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,.pdf,.xml">${Store.demo && !sale ? `<button type="button" class="btn alt" data-try>${t('تجربة فاتورة وهمية')}</button>` : ''}</div>
 ${attach ? `<div class="picked"><span><b dir="auto">${esc(attach.name)}</b><small class="soft">${t('يُحفظ عند حفظ الحركة')}</small></span><button type="button" class="btn alt" data-unattach>${t('إزالة')}</button></div>` : ''}<div id="readst" role="status"></div>${photo ? `<img src="${photo}" alt="${t('الفاتورة المختارة')}">` : ''}${linked.length ? `<h2 style="margin:8px 0 0">${t('الملفات المرفقة')}</h2><ul class="list">${linked.map(f => fileRow(f)).join('')}</ul>` : ''}</section></div>`;
 };
@@ -265,6 +266,7 @@ ${Store.admin && !Store.demo ? setRow('s-users', 'users', t('المستخدمو�
 <section><h2>${t('البرنامج والحساب')}</h2><ul class="list card">
 ${Store.demo ? '' : Store.admin ? setRow('s-accounts', 'users', t('الحسابات والاشتراكات'), t('كل من يستخدم البرنامج، واشتراكاتهم')) : setRow('s-sub', 'card', t('الاشتراك'), subLine(Store.access))}
 ${setRow('s-projects', 'projects', t('المشاريع'), t('التبديل بين المشاريع وإضافة مشروع جديد'))}
+${setRow('s-share', 'share', t('المشاركة من الهاتف'), t('إرسال فاتورة إلى البرنامج من زر المشاركة'))}
 ${setRow('s-look', 'look', t('المظهر واللغة'), t('الألوان، حجم الخط، اللغة، الحركة'))}
 ${Store.demo ? '' : setRow('s-security', 'lock', t('الأمان وتسجيل الدخول'), t('البصمة أو الوجه، كلمة المرور'))}
 ${setRow('s-about', 'about', t('حول البرنامج'), t('الإصدار والإضافة إلى الشاشة الرئيسية'))}</ul></section></div>
@@ -459,6 +461,43 @@ function setPlan(a, k) {
   $('dlg').innerHTML = `<h2>${t('تفعيل الاشتراك؟')}</h2><dl class="kv"><div><dt>${t('الحساب')}</dt><dd dir="ltr">${esc(a.email)}</dd></div><div><dt>${t('النوع')}</dt><dd>${PLAN[k][0]}</dd></div><div><dt>${t('صالح حتى')}</dt><dd>${dlong(until)}</dd></div></dl><label class="check" for="got"><input id="got" type="checkbox" checked><span>${t('استلمت المبلغ')} ${eur(cents)}</span></label><div class="acts"><button class="btn" id="yes">${t('تفعيل')}</button><button class="btn alt" data-close>${t('إلغاء')}</button></div>`;
   $('yes').onclick = () => { const got = $('got').checked ? cents : 0; $('dlg').close(); run(got); };
 }
+// ملفات وصلت من زر المشاركة: من أندرويد عبر sw.js، ومن الآيفون عبر الاختصار. تبقى في الانتظار حتى تُحفظ
+const SHARE = 'sandook-share';
+async function used(src) { if (!src) return; incoming = incoming.filter(x => x !== src); try { await src.drop(); } catch (e) { console.warn(e); } }
+async function checkIn() {
+  if (!signedIn || !cur) return; const l = [];
+  try { const c = await caches.open(SHARE); for (const q of await c.keys()) { const r = await c.match(q); l.push({ key: q.url, at: +r.headers.get('x-at') || 0, async get() { const b = await (await c.match(q)).blob(); return new File([b], decodeURIComponent(r.headers.get('x-name')) || t('ملف مشترك'), { type: b.type }); }, drop: () => c.delete(q) }); } } catch (e) { console.warn(e); }
+  try { for (const x of await Store.inbox()) l.push({ key: x.id, at: +new Date(x.at), size: x.size, async get() { return new File([await Store.inboxBlob(x)], `${t('ملف مشترك')} ${stamp(x.at).replace(/<[^>]+>/g, '').replace(/:/g, '-')}.${x.ext}`, { type: x.ext === 'heic' ? 'image/heic' : MIME[x.ext] }); }, drop: () => Store.delInbox(x) }); } catch (e) { console.warn(e); }
+  if (!signedIn) return; const old = attSrc?.key; incoming = l.filter(x => x.key !== old).sort((a, b) => a.at - b.at); askNext();
+}
+function askNext() {
+  incoming.sort((a, b) => later.has(a.key) - later.has(b.key)); const x = incoming[0];
+  if (!x || later.has(x.key) || attach || reading || $('dlg').open || busy || !cur || st.up.length || document.hidden || st.view === 'add' && (st.draft.id || st.draft.g7 || st.draft.g19 || st.draft.g0)) return;
+  $('dlg').innerHTML = `<h2 tabindex="-1" autofocus style="outline:0">${t('وصل ملف جديد')}</h2><p class="soft nm" id="inname">&nbsp;</p><div id="inprev"></div>${shops.length > 1 ? `<label for="inshop">${t('المشروع')}<select id="inshop">${shops.map(s => `<option value="${esc(s.id)}" ${s.id === cur.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>` : ''}
+<h3>${t('ما نوع هذا الملف؟')}</h3><div class="kinds"><button data-inkind="purchase">${t('مشتريات')}<small>${t('فاتورة بضاعة من مورّد')}</small></button><button data-inkind="sale">${t('مبيعات')}<small>${t('تقرير الصندوق أو فاتورة بيع')}</small></button><button data-inkind="expense">${t('مصروف')}<small>${t('كهرباء، إيجار، صيانة وغيرها')}</small></button></div>
+<p class="small soft">${t('تُقرأ المعلومات بعد اختيارك، ثم تراجعها وتحفظ.')}${incoming.length > 1 ? ` ${t('ملفات أخرى بانتظارك:')} <bdi>${incoming.length - 1}</bdi>` : ''}</p><div class="acts"><button class="btn alt" data-inlater>${t('لاحقاً')}</button><button class="btn no" data-indrop>${t('حذف الملف')}</button></div>`;
+  $('dlg').showModal();
+  x.file ||= x.get().then(toPic); x.file.then(f => { if (incoming[0] !== x || !$('inname')) return; $('inname').innerHTML = `<bdi>${esc(f.name.replace(/\.\w+$/, ''))}</bdi> <bdi style="white-space:nowrap">${size(f.size)}</bdi>`; if (f.type.startsWith('image/')) { dropUrl(); blobUrl = URL.createObjectURL(f); $('inprev').innerHTML = `<img class="inimg" src="${blobUrl}" alt="${t('صورة الملف')}">`; } }).catch(e => { x.file = null; if ($('inname')) $('inname').textContent = t('تعذّر فتح الملف.') + ' ' + why(e); });
+}
+// صور الآيفون الأصلية (HEIC) تُحوّل إلى JPG
+async function toPic(f) {
+  if (!/heic|heif/.test(f.type)) return f; const u = URL.createObjectURL(f);
+  try { const im = new Image(); im.src = u; await im.decode(); const k = Math.min(1, 2400 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); const b = await new Promise(ok => c.toBlob(ok, 'image/jpeg', .86)); return new File([b], f.name.replace(/\.hei[cf]$/i, '') + '.jpg', { type: 'image/jpeg' }); } finally { URL.revokeObjectURL(u); }
+}
+async function takeIn(kind) {
+  const x = incoming[0], shop = $('inshop')?.value || cur.id; if (!x || busy) return; let f;
+  try { f = await (x.file ||= x.get().then(toPic)); } catch (e) { x.file = null; return toast(t('تعذّر فتح الملف.') + ' ' + why(e)); }
+  if (!extOf(f)) return toast(t('نوع الملف غير مدعوم. استخدم صورة أو PDF أو XML.'));
+  $('dlg').close(); if (shop !== cur.id || st.twin) await openShop(shop, 'add'); if (cur?.id !== shop) return;
+  clearPhoto(); st.draft = blank(kind); attSrc = x; incoming = incoming.filter(i => i !== x); if (st.view !== 'add') { location.hash = 'add'; await new Promise(ok => setTimeout(ok, 60)); } readFile(f);
+}
+async function loadKey() { if (Store.demo) return; try { keyAt = await Store.shareKey(); if (st.view === 's-share') render(); } catch (e) { why(e); } }
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || /Mac/.test(navigator.platform || '') && navigator.maxTouchPoints > 1;
+V['s-share'] = () => {
+  const and = `<section class="fin"><h2>${t('أندرويد')}</h2><ol class="steps"><li>${t('افتح البرنامج في Chrome، ثم القائمة، ثم «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».')}</li><li>${t('افتح أي فاتورة، واضغط مشاركة، ثم اختر صندوق.')}</li><li>${t('اختر النوع: مبيعات أو مشتريات أو مصروف، فتُقرأ المعلومات.')}</li></ol><p class="small soft" style="margin-top:12px">${t('لا يحتاج إلى أي إعداد آخر. إذا كان البرنامج مثبتاً من قبل ولم يظهر في القائمة، فاحذفه وثبّته مجدداً.')}</p></section>`;
+  const ios = `<section class="fin"><h2>${t('آيفون')}</h2><p class="soft" style="margin-bottom:14px">${t('يحتاج الآيفون إلى اختصار يُضاف مرة واحدة.')}</p>${Store.demo ? `<p class="soft">${t('غير متاح في النسخة التجريبية.')}</p>` : `<ol class="steps"><li>${t('أنشئ رمز المشاركة وانسخه. يُعرض مرة واحدة فقط.')}<div style="margin-top:10px">${newKey ? `<code class="key">${newKey}</code><div class="acts" style="margin-top:10px"><button class="btn" data-cpkey>${t('نسخ الرمز')}</button></div>` : keyAt === undefined ? '<div class="skel"></div>' : `${keyAt ? `<p class="small soft" style="margin-bottom:10px">${t('يوجد رمز فعّال منذ')} ${stamp(keyAt)}. ${t('الرمز الجديد يلغي القديم.')}</p>` : ''}<div class="acts"><button class="btn ${keyAt ? 'alt' : ''}" data-mkkey>${t('إنشاء رمز جديد')}</button>${keyAt ? `<button class="btn no" data-rmkey>${t('إلغاء الرمز')}</button>` : ''}</div>`}</div></li><li>${t('أضف الاختصار إلى الآيفون، والصق الرمز عندما يطلبه.')}<div style="margin-top:10px"><a class="btn alt" href="SunDooK.shortcut" download>${t('إضافة الاختصار')}</a></div></li><li>${t('افتح أي فاتورة، واضغط مشاركة، ثم اختر صندوق من القائمة.')}</li><li>${t('افتح البرنامج، فيسألك عن النوع ويقرأ المعلومات.')}</li></ol><p class="small soft" style="margin-top:12px">${t('يسمح الرمز بإرسال ملفات إلى حسابك فقط، ولا يسمح بقراءة أي شيء. لا تعطه لأحد.')}</p>`}</section>`;
+  return `${head(t('المشاركة من الهاتف'), t('افتح أي فاتورة في هاتفك، واضغط زر المشاركة، ثم اختر صندوق.'))}<div class="two">${isIOS ? ios + and : and + ios}</div>`;
+};
 // نقرات الملفات والاشتراكات. تعيد true إذا كانت النقرة لها
 function fileClick(el, s) {
   if (s.file) { const f = P().files.find(x => x.id === s.file); if (f) showFile(f); }
@@ -475,6 +514,13 @@ function fileClick(el, s) {
   else if (s.acc) { const a = adm?.accounts.find(x => x.id === s.acc); if (a) showAcc(a); }
   else if (s.plan) { const [id, k] = s.plan.split(':'), a = adm?.accounts.find(x => x.id === id); if (a) setPlan(a, k); }
   else if (s.enter) { const e = s.as; act(async () => { shops = await Store.shops(); }, () => openShop(s.enter).then(() => { as = e; render(); })); }
+  else if (s.inkind) takeIn(s.inkind);
+  else if ('inlater' in s) { later.add(incoming[0]?.key); $('dlg').close(); askNext(); }
+  else if ('indrop' in s) { const x = incoming[0]; $('dlg').close(); act(() => x.drop(), () => { incoming = incoming.filter(i => i !== x); toast(t('تم حذف الملف'), null, OK); askNext(); }); }
+  else if ('inopen' in s) { later.clear(); checkIn(); }
+  else if ('mkkey' in s) act(async () => { newKey = await Store.newShareKey(); keyAt = new Date().toISOString(); }, () => render());
+  else if ('rmkey' in s) act(() => Store.delShareKey(), () => { newKey = ''; keyAt = null; render(); toast(t('أُلغي الرمز'), null, OK); });
+  else if ('cpkey' in s) navigator.clipboard.writeText(newKey).then(() => toast(t('تم نسخ الرمز'), null, OK), () => toast(t('تعذّر النسخ. حدّد الرمز وانسخه يدوياً.')));
   else if ('leaveas' in s) { as = ''; go('s-accounts'); }
   else return false;
   return true;
@@ -527,18 +573,18 @@ async function refresh() {
     await Store.sync(); shops = await Store.shops(); const x = shops.find(s => s.id === id); busy = false; working(false);
     if (!x) return openShop();
     const d = await Store.load(id); if (cur?.id !== id) return;
-    cur = mix({ ...x, ...d }); st.twin = !!(x.twin && tw); loadedAt = Date.now(); render(0, 1); extras();
+    cur = mix({ ...x, ...d }); st.twin = !!(x.twin && tw); loadedAt = Date.now(); render(0, 1); extras(); checkIn();
     if (v?.v > VERSION) return newer(); toast(t('تم التحديث'), null, OK);
   } catch (e) { busy = false; working(false); toast(t('تعذّر التحديث. ') + why(e)); }
 }
 const newer = () => toast(t('يتوفر إصدار جديد من البرنامج'), null, { label: t('تحديث الآن'), run: () => location.reload() });
-const extras = () => { if (/^s-(accounts|sub)$/.test(st.view)) loadAdm(); if (/^s-(users|security)$/.test(st.view)) loadExtra(); if (/^(s-data|business)$/.test(st.view)) loadBk(); };
+const extras = () => { if (/^s-(accounts|sub)$/.test(st.view)) loadAdm(); if (st.view === 's-share') loadKey(); else newKey = ''; if (/^s-(users|security)$/.test(st.view)) loadExtra(); if (/^(s-data|business)$/.test(st.view)) loadBk(); };
 async function loadBk() { if (!cur) return; const id = cur.id; try { const l = await Store.backups(id); if (cur?.id !== id) return; bk = l; if (/^(s-data|business)$/.test(st.view)) render(); } catch (e) { why(e); if (st.view === 's-data') toast(t('تعذّر تحميل النسخ. ') + why(e)); } }
 const fileName = (n, d) => `SunDooK ${n} ${d}.json`;
 const restored = () => { const v = st.view, tw = st.twin; openShop(cur.id, v, tw).then(() => toast(t('تمت استعادة النسخة الاحتياطية'), null, OK)); };
 const noteDown = () => { try { localStorage.setItem('sandook-down-' + cur.id, Date.now()); } catch {} };
 const go = v => { if (location.hash === '#' + v) route(); else location.hash = v; };
-const clearPhoto = () => { if (photo.startsWith('blob:')) URL.revokeObjectURL(photo); photo = ''; reading = null; attach = null; };
+const clearPhoto = () => { if (photo.startsWith('blob:')) URL.revokeObjectURL(photo); photo = ''; reading = null; attach = null; attSrc = null; };
 async function openShop(id, view = 'home', twin = false) {
   working(true);
   try {
@@ -548,8 +594,8 @@ async function openShop(id, view = 'home', twin = false) {
     clearPhoto(); Object.assign(st, { draft: blank(), x: xblank(), rule: rblank(), q: '', f: 'all', show: 60, at: today(), year: +today().slice(0, 4) }); $('dlg').close(); if (cur) go(view); else render(1);
   } catch (e) { if (cur) toast(t('تعذّر فتح المشروع. ') + why(e)); else $('view').innerHTML = `<div class="gate"><h1>${t('تعذّر التحميل')}</h1><p>${why(e)}</p><button class="btn" data-again>${t('إعادة المحاولة')}</button></div>`; } finally { working(false); }
 }
-async function enter() { signedIn = true; touch(); try { shops = await Store.shops(); } catch (e) { cur = null; document.body.classList.add('out'); $('view').innerHTML = `<div class="gate"><h1>${t('تعذّر التحميل')}</h1><p>${why(e)}</p><button class="btn" data-again>${t('إعادة المحاولة')}</button></div>`; return; } const [id, tw] = (recall() || '').split('|'); await openShop(id, V[location.hash.slice(1)] ? location.hash.slice(1) : 'home', !!tw); }
-function leave() { signedIn = false; history.replaceState(null, '', location.pathname); shops = []; cur = null; as = ''; adm = null; pay = null; st.up = []; extra = null; bk = null; depth = 0; shown = 0; working(false); clearPhoto(); st.draft = blank(); st.x = xblank(); st.rule = rblank(); st.twin = false; document.body.classList.remove('twin'); st.q = ''; $('toast').hidden = true; $('dlg').close(); render(1); }
+async function enter() { signedIn = true; touch(); try { shops = await Store.shops(); } catch (e) { cur = null; document.body.classList.add('out'); $('view').innerHTML = `<div class="gate"><h1>${t('تعذّر التحميل')}</h1><p>${why(e)}</p><button class="btn" data-again>${t('إعادة المحاولة')}</button></div>`; return; } const [id, tw] = (recall() || '').split('|'); await openShop(id, V[location.hash.slice(1)] ? location.hash.slice(1) : 'home', !!tw); checkIn(); }
+function leave() { signedIn = false; history.replaceState(null, '', location.pathname); shops = []; cur = null; incoming = []; later.clear(); keyAt = undefined; newKey = ''; as = ''; adm = null; pay = null; st.up = []; extra = null; bk = null; depth = 0; shown = 0; working(false); clearPhoto(); st.draft = blank(); st.x = xblank(); st.rule = rblank(); st.twin = false; document.body.classList.remove('twin'); st.q = ''; $('toast').hidden = true; $('dlg').close(); render(1); }
 async function loadExtra() {
   if (Store.demo || !cur) return; const id = cur.id;
   try { const [members, keys] = await Promise.all([Store.admin ? Store.members(id) : [], Store.passkeys().catch(e => { why(e); return []; })]); if (cur?.id !== id) return; extra = { members, keys };
@@ -580,14 +626,13 @@ async function readFile(file) {
   if (photo.startsWith('blob:')) URL.revokeObjectURL(photo);
   if (!extOf(file)) { photo = ''; attach = null; render(); return toast(t('نوع الملف غير مدعوم. استخدم صورة أو PDF أو XML.')); }
   photo = file.type.startsWith('image/') ? URL.createObjectURL(file) : ''; attach = file;
-  if (kind === 'sale') { reading = null; return render(); }
   render();
   try {
     const r = await Reader.read(file, p => { job.p = p; if (reading === job) status(); });
     if (reading !== job || cur?.id !== shop) return;
     reading = null; const d = st.draft;
-    Object.assign(d, { kind: d.kind === 'sale' ? kind : d.kind, who: r.who, no: r.no, date: r.date && r.date <= today() ? r.date : d.date, g7: back(r.g[7]), g19: back(r.g[19]), g0: back(r.g[0]) });
-    const old = r.no && P().entries.find(e => e.id !== d.id && e.no === r.no && e.who === r.who);
+    Object.assign(d, { kind: d.kind === 'sale' ? kind : d.kind, who: d.kind === 'sale' ? '' : r.who, no: r.no, date: r.date && r.date <= today() ? r.date : d.date, g7: back(r.g[7]), g19: back(r.g[19]), g0: back(r.g[0]) });
+    const old = r.no && P().entries.find(e => e.id !== d.id && e.kind === d.kind && e.no === r.no && e.who === d.who);
     if (!d.cat && d.kind === 'expense') d.cat = P().entries.filter(e => e.who === r.who && e.cat).pop()?.cat || '';
     d.msg = old ? `${t('تنبيه: هذه الفاتورة محفوظة سابقاً بتاريخ')} ${dm(old.date)}. ${t('لا تحفظها مرتين.')}` : !r.total ? t('تعذّر العثور على المبالغ. أدخلها يدوياً أو جرّب صورة أوضح.') : r.exact && r.sure ? t('فاتورة إلكترونية: أُخذت المعلومات منها مباشرة. راجعها ثم احفظ.') : r.sure ? t('تمت قراءة الفاتورة، والمجموع مطابق للضريبة. قارن الأرقام بالفاتورة ثم احفظ.') : t('تمت قراءة الفاتورة، لكن تقسيم الضريبة غير مؤكد. راجع مبالغ 7 و19 بالمئة قبل الحفظ.');
     if (r.date > today()) d.msg += t(' تاريخ الفاتورة في المستقبل، فوُضع تاريخ اليوم.');
@@ -609,12 +654,12 @@ function submitEntry() {
   if (er.length) { $('err').textContent = er[0][1]; $('err').hidden = false; $(er[0][0])?.focus(); return; }
   if (d.kind === 'expense' && d.monthly && !d.id) {
     const p = P(), m = { id: uid(), twin: false, dir: 'out', who: d.who.trim(), cat: d.cat, g, day: +d.date.slice(8), from: d.date.slice(0, 7), to: null };
-    const att = attach; return act(async () => { await putRules(p, [m]); if (att) await addFile(p, att, { ...metaOf({ ...m, kind: 'expense', no: d.no.trim(), date: d.date }), entry: null }); }, () => { clearPhoto(); st.draft = blank('expense'); render(1); toast(t('تم الحفظ، ويُحتسب المبلغ تلقائياً كل شهر'), () => delRule(p, m.id)); });
+    const att = attach, src = attSrc; return act(async () => { await putRules(p, [m]); if (att) await addFile(p, att, { ...metaOf({ ...m, kind: 'expense', no: d.no.trim(), date: d.date }), entry: null }); await used(src); }, () => { clearPhoto(); st.draft = blank('expense'); render(1); toast(t('تم الحفظ، ويُحتسب المبلغ تلقائياً كل شهر'), () => delRule(p, m.id)); });
   }
   const p = P(), e = { id: d.id || (d.nid ||= uid()), kind: d.kind, date: d.date, who: d.kind === 'sale' ? '' : d.who.trim(), no: d.no.trim(), cat: d.kind === 'expense' ? d.cat : '', note: d.note, fixed: d.kind === 'expense' && d.fixed, card, g };
   const old = p.raw.find(x => x.id === e.id), twin = !old && e.kind === 'sale' && p.entries.some(x => x.kind === 'sale' && x.date === e.date);
-  const att = attach; let saved;
-  act(async () => { await putEntry(p, e); if (att) saved = await addFile(p, att, metaOf(e)); }, () => { if (cur !== p) return; clearPhoto(); st.draft = blank(e.kind); render(1); toast(twin ? t('تم الحفظ، لكن يوجد الآن تقريران لليوم نفسه') : t('تم الحفظ'), async () => { if (saved) await delFile(p, saved); await (old ? putEntry(p, old) : delEntry(p, e.id)); }); });
+  const att = attach, src = attSrc; let saved;
+  act(async () => { await putEntry(p, e); if (att) saved = await addFile(p, att, metaOf(e)); await used(src); }, () => { if (cur !== p) return; clearPhoto(); st.draft = blank(e.kind); render(1); setTimeout(askNext, 1200); toast(twin ? t('تم الحفظ، لكن يوجد الآن تقريران لليوم نفسه') : t('تم الحفظ'), async () => { if (saved) await delFile(p, saved); await (old ? putEntry(p, old) : delEntry(p, e.id)); }); });
 }
 const upsert = (l, e) => { const i = l.findIndex(x => x.id === e.id); if (i < 0) l.push(e); else l[i] = e; };
 async function putEntry(p, e) {
@@ -748,10 +793,12 @@ const lock = () => { if (signedIn && idle()) { leave(); Store.signOut().catch(()
 for (const x of ['pointerdown', 'keydown']) addEventListener(x, () => { if (signedIn && !lock()) touch(); }, true);
 setInterval(lock, 30e3);
 document.addEventListener('visibilitychange', async () => {
+  if (!document.hidden && signedIn && !idle()) checkIn();
   if (!document.hidden && signedIn && Date.now() - loadedAt > 60e3) checkNew();
   if (document.hidden || !signedIn || lock() || Store.demo || !cur || busy || /add|fixed/.test(st.view) || Date.now() - loadedAt < 60e3) return;
   const p = cur; try { const d = await Store.load(p.id); if (cur === p && !busy && !/add|fixed/.test(st.view)) { Object.assign(p, d); mix(p); loadedAt = Date.now(); if (!document.activeElement?.matches('input')) render(); } } catch (e) { why(e); }
 });
+navigator.serviceWorker?.register('sw.js').catch(e => console.warn(e));
 (async () => {
   if (!Store.demo && top !== self) { $('view').textContent = t('افتح البرنامج من رابطه المباشر.'); return; }
   document.title = Prefs.lang === 'ar' ? /*raw*/ 'صندوق' : 'SunDooK'; $('demo').textContent = t('نسخة تجريبية. جميع الأرقام وهمية وتُحفظ في هذا المتصفح فقط، فلا تُدخل بيانات حقيقية.'); $('demo').hidden = !Store.demo; $('demo').classList.toggle('on', Store.demo);
