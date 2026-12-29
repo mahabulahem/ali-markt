@@ -5,7 +5,7 @@ const pq = s => { s = String(s ?? '').replace(/[٠-٩]/g, d => /*raw*/ '٠١٢٣
 const qs = q => String(q / 1000).replace('.', ','), nq = q => `<bdi>${q < 0 ? '−' : ''}${new Intl.NumberFormat('de-DE', { maximumFractionDigits: 3 }).format(Math.abs(q) / 1000)}</bdi>`;
 const UNITS = /*raw*/ { 'Stk.': t('قطعة'), kg: t('كيلو'), g: t('غرام'), l: t('لتر'), m: t('متر'), Karton: t('كرتونة'), Pkg: t('عبوة'), Kiste: t('صندوق بضاعة'), Palette: t('طبلية'), Std: t('ساعة') };
 const TN = { klassik: t('كلاسيكي'), modern: t('حديث'), seite: t('شريط جانبي'), schlicht: t('بسيط'), markt: t('المتجر') };
-const DEF = { name: '', owner: '', street: '', zip: '', city: '', phone: '', email: '', web: '', kind: '', slogan: '', whatsapp: '', insta: '', fb: '', hours: '', taxNo: '', vatId: '', register: '', bank: '', iban: '', bic: '', small: false, qr: true, logo: '', template: 'klassik', color: '#17140d', prefix: 'RE-', offerPrefix: 'AN-', start: '', days: '14', skPct: '', skDays: '', intro: '', outro: '', lang: 'de', gross: true };
+const DEF = { name: '', owner: '', street: '', zip: '', city: '', phone: '', email: '', web: '', kind: '', slogan: '', whatsapp: '', insta: '', fb: '', hours: '', taxNo: '', vatId: '', register: '', bank: '', iban: '', bic: '', paypal: '', small: false, qr: true, logo: '', template: 'klassik', color: '#17140d', prefix: 'RE-', offerPrefix: 'AN-', start: '', days: '14', skPct: '', skDays: '', intro: '', outro: '', lang: 'de', gross: true };
 const prof = () => ({ ...DEF, name: P().name, ...(B().profile || {}) });
 const SELL = ['name', 'owner', 'street', 'zip', 'city', 'phone', 'email', 'web', 'taxNo', 'vatId', 'register', 'bank', 'iban', 'bic', 'small', 'qr'];
 const KN = { invoice: t('فاتورة'), offer: t('عرض سعر'), cancel: t('فاتورة إلغاء') };
@@ -226,6 +226,7 @@ const NEED = [['logo', t('الشعار')], ['street', t('العنوان')], ['ph
 V.profile = () => {
   const p = st.pf ||= { ...prof() }, f = (k, l, o = {}) => inp(k, l, { w: 'pf', v: p[k], ...o }), no = lacks(prof());
   return `${head(t('الملف التعريفي للمتجر'), t('اكتب معلومات متجرك وأضف شعاره مرة واحدة. تأخذها الفواتير وتصميم العروض والتقارير من هنا تلقائياً.'))}
+${X.cardTop()}
 ${no.length ? `<p class="note">${t('ينقص الملف:')} ${no.map(x => x[1]).join(t('، '))}.</p>` : ''}
 <div class="two wide"><form id="pfform" novalidate>
 <fieldset><legend>${t('الشعار')}</legend>${logoBox(p)}</fieldset>
@@ -233,7 +234,7 @@ ${no.length ? `<p class="note">${t('ينقص الملف:')} ${no.map(x => x[1]).
 <fieldset><legend>${t('العنوان')}</legend>${f('street', t('الشارع والرقم'))}<div class="g2">${f('zip', t('الرمز البريدي'), { len: 12, dir: 'ltr' })}${f('city', t('المدينة'))}</div><label>${t('أوقات الدوام')}<textarea data-pf="hours" id="pf-hours" dir="auto" rows="2" maxlength="160" placeholder="Mo–Sa 8–20 Uhr">${esc(p.hours)}</textarea></label></fieldset>
 <fieldset><legend>${t('التواصل')}</legend><div class="g2">${f('phone', t('الهاتف'), { type: 'tel', dir: 'ltr', len: 40 })}${f('whatsapp', t('رقم الواتساب'), { type: 'tel', dir: 'ltr', len: 40 })}${f('email', t('البريد الإلكتروني'), { type: 'email', dir: 'ltr' })}${f('web', t('الموقع الإلكتروني'), { dir: 'ltr' })}${f('insta', 'Instagram', { dir: 'ltr', ph: '@name', len: 60 })}${f('fb', 'Facebook', { dir: 'ltr', len: 60 })}</div></fieldset>
 <fieldset><legend>${t('الضريبة')}</legend><p class="small soft">${t('يلزم أحد الرقمين على كل فاتورة.')}</p><div class="g2">${f('taxNo', t('الرقم الضريبي (Steuernummer)'), { dir: 'ltr' })}${f('vatId', 'USt-IdNr.', { dir: 'ltr' })}</div>${f('register', t('السجل التجاري، إن وُجد'), { ph: 'HRB 12345 Kiel' })}<label class="check"><input type="checkbox" data-pf="small" ${p.small ? 'checked' : ''}><span>${t('منشأة صغيرة دون ضريبة مبيعات')}<br><small>Kleinunternehmer, § 19 UStG</small></span></label></fieldset>
-<fieldset><legend>${t('الحساب البنكي')}</legend>${f('iban', 'IBAN', { dir: 'ltr', len: 42 })}<div class="g2">${f('bank', t('اسم البنك'))}${f('bic', 'BIC', { dir: 'ltr', len: 11 })}</div></fieldset>
+<fieldset><legend>${t('البنك و PayPal')}</legend>${f('iban', 'IBAN', { dir: 'ltr', len: 42 })}<div class="g2">${f('bank', t('اسم البنك'))}${f('bic', 'BIC', { dir: 'ltr', len: 11 })}</div>${f('paypal', 'PayPal', { dir: 'ltr', len: 120, ph: 'paypal.me/name', sm: t('يظهر فقط في معلومات الفاتورة التي ترسلها لزبون.') })}</fieldset>
 <div class="acts"><button class="btn">${t('حفظ الملف')}</button></div></form>
 <section class="pv always"><h2>${t('هكذا يظهر في العروض')}</h2><canvas id="pfoffer" class="pfoffer" width="1080" height="1350" role="img" aria-label="${t('معاينة')}"></canvas><p class="small soft">${t('الرقم الضريبي والحساب البنكي يظهران على الفواتير فقط، ولا يظهران في العروض.')}</p><h2>${t('وعلى الفاتورة')}</h2><div id="ivprev" class="paper"><div class="skel"></div></div></section></div>`;
 };

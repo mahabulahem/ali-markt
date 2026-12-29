@@ -300,7 +300,9 @@ html:not([data-motion=off]) .hub path{animation:cross .3s cubic-bezier(.34,1.5,.
 .facts{display:grid;gap:0;margin:0 0 14px}.facts div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.facts dt{color:var(--soft)}.facts dd{margin:0;font-weight:600;text-align:end}.legal p+p{margin-top:8px}.legal .soft{max-width:72ch}
 .about .brand{min-height:260px}.loop .wm,.loop .lt{overflow:visible}
 #wheel .cap{position:absolute;margin:0;text-align:center;color:#fff;font-weight:700;font-size:1.125rem}.sl text{font-size:15px}.hub.pg circle{fill:var(--tag);stroke:#17140d}.hub.pg g{fill:none;stroke:var(--tag-ink);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.hub.pg g path{stroke:var(--tag-ink);stroke-width:1.8;transform:none;animation:none!important}.hub.pg{outline:0}.hub.pg:focus-visible circle{stroke:#fff}
-@media(prefers-reduced-motion:no-preference){html:not([data-motion=off]) #loop{animation:loopout 4s infinite}@keyframes loopout{0%,93%{opacity:1}99%,to{opacity:0}}
+@media(prefers-reduced-motion:no-preference){html:not([data-motion=off]) #loop{animation:loopout 5s infinite}@keyframes loopout{0%,86%{opacity:1}92%,to{opacity:0}}
+/* الخلفية تتبدل بين الأصفر والأسود والشعار مخفي، بعد أن يقف مكتملاً ثانية كاملة */
+html:not([data-motion=off]) section.brand:has(#loop){animation:twotone 10s linear infinite}html:not([data-motion=off]) section.brand:has(#loop) small{color:inherit}@keyframes twotone{0%,46%,to{background:#ffd60a;color:#17140d;box-shadow:inset 0 -8px #d9b200}49.5%,96%{background:#17140d;color:#ffd60a;box-shadow:inset 0 -8px #000}}
 html:not([data-motion=off]) #wheel svg{animation:fromkey .34s cubic-bezier(.23,1,.32,1)}@keyframes fromkey{from{transform:translateX(var(--ox))}}}
 .shop i.pic,.pcard img{background:#fff;overflow:hidden;padding:3px;box-shadow:inset 0 0 0 1px var(--line)}.shop i.pic img{width:100%;height:100%;object-fit:contain}.pcard img{width:52px;height:52px;object-fit:contain;border-radius:12px;flex:none}
 .pfoffer{display:block;width:100%;max-width:340px;height:auto;border-radius:14px;margin:0 auto 12px;box-shadow:0 0 0 1px var(--line)}.pv h2+.paper{margin-top:10px}
@@ -324,3 +326,8 @@ nav{order:3;flex:none;position:static;padding:4px 4px max(4px,env(safe-area-inse
 #toast{inset-block-end:calc(84px + env(safe-area-inset-bottom,0px))}
 }
 #toast{pointer-events:none}#toast button{pointer-events:auto}
+
+.cardacts{margin-bottom:18px}.cardprev{display:grid;gap:16px;align-content:start}.cardprev .acts{justify-content:center}.cardqr{background:#fff;border-radius:14px;width:min(240px,100%);aspect-ratio:1;margin:14px auto;box-shadow:0 0 0 1px var(--line);overflow:hidden}.cardqr svg{width:100%;height:100%;display:block}
+.pick2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}.pick2 button{font:inherit;color:inherit;text-align:start;background:var(--shelf);border:0;border-radius:14px;padding:14px;cursor:pointer;display:grid;gap:4px;align-content:start;min-width:0}.pick2 small{color:var(--soft);line-height:1.5}.pick2 [aria-pressed=true]{background:var(--tag);color:var(--tag-ink)}.pick2 [aria-pressed=true] small{color:var(--tag-ink)}
+#citext{width:100%;margin:12px 0;font-size:1rem;line-height:1.6}@media(max-width:480px){.cardacts .btn,.cardacts+* .acts .btn{white-space:normal}}
+#citext{field-sizing:content;max-height:48dvh}

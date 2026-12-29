@@ -41,7 +41,7 @@ const Cloud = () => {
     async signOut() { await sb.auth.signOut({ scope: 'local' }); },
     async shops() { return ok(await sb.from('businesses').select('id,name,kind,twin,advisor').order('created_at')); },
     async load(b) {
-      const [inv, m, x, e, s, fs, dates] = await Promise.all([loadInv(b), all(() => sb.from('monthly').select('*').eq('business_id', b).order('from_month').order('id')), all(() => sb.from('extras').select('id,dir,date,who,cat,amount').eq('business_id', b).order('date').order('id')), all(() => sb.from('entries').select('id,kind,date,who,no,cat,note,fixed,card,g7,g19,g0').eq('business_id', b).order('date').order('id')), all(() => sb.from('stock').select('month,value').eq('business_id', b).order('month')), all(() => sb.from('files').select('id,grp,date,who,no,cat,amount,ext,size,entry_id,cloud').eq('business_id', b).order('date').order('id')), all(() => sb.from('dates').select('id,kind,title,date,amount,data,done_at').eq('business_id', b).order('date').order('id'))]);
+      const [inv, m, x, e, s, fs, dates, card] = await Promise.all([loadInv(b), all(() => sb.from('monthly').select('*').eq('business_id', b).order('from_month').order('id')), all(() => sb.from('extras').select('id,dir,date,who,cat,amount').eq('business_id', b).order('date').order('id')), all(() => sb.from('entries').select('id,kind,date,who,no,cat,note,fixed,card,g7,g19,g0').eq('business_id', b).order('date').order('id')), all(() => sb.from('stock').select('month,value').eq('business_id', b).order('month')), all(() => sb.from('files').select('id,grp,date,who,no,cat,amount,ext,size,entry_id,cloud').eq('business_id', b).order('date').order('id')), all(() => sb.from('dates').select('id,kind,title,date,amount,data,done_at').eq('business_id', b).order('date').order('id')), sb.from('cards').select('token,live').eq('business_id', b).maybeSingle().then(ok)]);
       return { inv, dates, raw: e.map(outRow), rules: m.map(outRule), extras: x, files: fs.map(outFile), stock: Object.fromEntries(s.map(x => [x.month, x.value])) };
     },
     async put(b, e) { ok(await sb.from('entries').upsert(inRow(b, e))); },
@@ -97,6 +97,7 @@ const Cloud = () => {
     async delDate(b, id) { ok(await sb.from('dates').delete().eq('business_id', b).eq('id', id)); },
     async wa(b) { return ok(await sb.from('wa_groups').select('data').eq('business_id', b).maybeSingle())?.data || {}; },
     async putWa(b, data) { ok(await sb.from('wa_groups').upsert({ business_id: b, data })); },
+    async setCard(b, live, fresh) { return ok(await sb.rpc('set_card', { p_business: b, p_live: live, p_new: !!fresh })); },
     async setAdvisor(b, advisor) { ok(await sb.from('businesses').update({ advisor }).eq('id', b)); },
     async accounts() { return ok(await sb.rpc('list_accounts')); },
     async setSub(u, plan, until, paid) { ok(await sb.rpc('set_subscription', { p_user: u, p_plan: plan, p_until: until, p_paid: paid })); },
@@ -112,7 +113,7 @@ const Cloud = () => {
     async removeMember(b, u) { ok(await sb.rpc('remove_member', { p_business: b, p_user: u })); }
   };
   // القاعدة ترفض الكتابة بلا اشتراك سارٍ، لكن الحذف والتعديل يمران فيها بصمت. لذلك يُمنع هنا أيضاً ليظهر السبب
-  for (const k of ['put', 'putMany', 'del', 'putRules', 'delRule', 'putExtras', 'delExtra', 'setTwin', 'setStock', 'makeBackup', 'restoreBackup', 'restoreFile', 'addShop', 'putFile', 'setFile', 'delFile', 'setAdvisor', 'putProfile', 'putCustomer', 'delCustomer', 'putArticle', 'delArticle', 'moveStock', 'putInvoice', 'delInvoice', 'issueInvoice', 'cancelInvoice', 'markInvoice', 'putPost', 'delPost', 'putWa', 'putDate', 'delDate']) { const f = api[k]; api[k] = async (...a) => { if (!access.active) throw Object.assign(new Error('subscription'), { code: 'sub' }); return f(...a); }; }
+  for (const k of ['put', 'putMany', 'del', 'putRules', 'delRule', 'putExtras', 'delExtra', 'setTwin', 'setStock', 'makeBackup', 'restoreBackup', 'restoreFile', 'addShop', 'putFile', 'setFile', 'delFile', 'setAdvisor', 'putProfile', 'putCustomer', 'delCustomer', 'putArticle', 'delArticle', 'moveStock', 'putInvoice', 'delInvoice', 'issueInvoice', 'cancelInvoice', 'markInvoice', 'putPost', 'delPost', 'putWa', 'putDate', 'delDate', 'setCard']) { const f = api[k]; api[k] = async (...a) => { if (!access.active) throw Object.assign(new Error('subscription'), { code: 'sub' }); return f(...a); }; }
   return api;
 };
 
@@ -133,7 +134,7 @@ const Demo = () => {
     signIn: none, signInPasskey: none, addPasskey: none, delPasskey: none, setPassword: none, addMember: none, removeMember: none,
     async passkeys() { return []; }, async members() { return []; }, async signOut() {},
     async shops() { return db.map(({ id, name, kind, twin, advisor = '' }) => ({ id, name, kind, twin, advisor })); },
-    async load(b) { return copy({ raw: S(b).entries, stock: S(b).stock, rules: S(b).rules, extras: S(b).extras, files: S(b).files || [], dates: S(b).dates ||= demoDates(), inv: S(b).inv ||= demoInv(S(b)) }); },
+    async load(b) { return copy({ raw: S(b).entries, stock: S(b).stock, rules: S(b).rules, extras: S(b).extras, files: S(b).files || [], dates: S(b).dates ||= demoDates(), inv: S(b).inv ||= demoInv(S(b)), card: S(b).card || null }); },
     async putFile(b, f, blob) { blobs.set(f.id, blob); up(S(b).files ||= [], [f]); }, async space(b) { return S(b).files.reduce((s, f) => s + f.size, 0); }, async setFile(b, f) { up(S(b).files, [f]); }, async delFile(b, f) { S(b).files = S(b).files.filter(x => x.id !== f.id); save(); },
     async inbox() { return []; }, inboxUrl: '',
     async fileBlob(b, f) { return blobs.get(f.id) || (await fetch('rechnung.png')).blob(); }, async setAdvisor(b, v) { S(b).advisor = v; save(); },
@@ -150,6 +151,7 @@ const Demo = () => {
     async restoreFile(b, d) { await this.makeBackup(b, 'safety'); const { entries, rules, extras, stock } = copy(d); Object.assign(S(b), { entries, rules, extras, stock, twin: S(b).twin || d.twin }); save(); },
     async restoreBackup(id) { const s = db.find(s => s.backups?.some(x => x.id === id)); await this.restoreFile(s.id, s.backups.find(x => x.id === id).data); },
     async delBackup(id) { for (const s of db) if (s.backups) s.backups = s.backups.filter(x => x.id !== id); save(); },
+    async setCard(b, live) { S(b).card = { token: 'demo', live }; save(); return 'demo'; },
     async putProfile(b, d) { S(b).inv.profile = copy(d); save(); },
     async posts(b) { return copy((S(b).posts || []).map(p => ({ id: p.id, title: p.title, at: p.at, posted_at: p.posted_at, thumb: p.data.thumb, kind: p.data.kind, weekly: p.data.weekly }))); }, async post(b, id) { return copy(S(b).posts.find(p => p.id === id)); },
     async putPost(b, p) { up(S(b).posts ||= [], [p]); }, async delPost(b, id) { S(b).posts = S(b).posts.filter(p => p.id !== id); save(); }, async putDate(b, x) { up(S(b).dates ||= [], [x]); }, async delDate(b, id) { S(b).dates = S(b).dates.filter(x => x.id !== id); save(); }, async wa(b) { return copy(S(b).wa || {}); }, async putWa(b, d) { S(b).wa = copy(d); save(); },
