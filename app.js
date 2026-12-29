@@ -40,7 +40,8 @@ const xblank = (dir = 'out') => ({ id: '', dir, date: today(), who: '', cat: '',
 const rblank = () => ({ id: '', dir: 'out', who: '', cat: '', g7: '', g19: '', g0: '', day: '1', from: today().slice(0, 7), to: '' });
 let st = { view: 'home', fg: 'all', up: [], upg: 'purchase', twin: false, x: xblank(), rule: rblank(), unit: 'month', at: today(), year: +today().slice(0, 4), q: '', f: 'all', show: 60, draft: blank() };
 let photo = '', attach = null, attSrc = null, incoming = [], later = new Set(), keyAt, newKey = '', as = '', adm = null, pay = null, reading = null, toastT, bk = null, depth = 0, shown = 0;
-const VERSION = 14;
+// VERSION رقم داخلي للمقارنة فقط. ما يراه المستخدم: 1.01 ثم 1.02 وهكذا
+const VERSION = 15, SHOWN = '1.' + String(VERSION - 14).padStart(2, '0');
 
 const ICON = {
   home: '<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/>', entries: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>', add: '<path d="M12 5v14M5 12h14"/>',
@@ -301,7 +302,7 @@ V['s-look'] = () => `${head(t('المظهر واللغة'), t('تُحفظ هذه
 <section class="fin"><h2>${t('الحركة والمؤثرات')}</h2>${opt('motion', { on: t('مفعّلة'), off: t('متوقفة') })}</section></div></div>`;
 const installed = () => navigator.standalone || matchMedia('(display-mode: standalone)').matches;
 V['s-about'] = () => `${head(t('حول البرنامج'))}
-<div class="two"><section class="brand"><div role="img" aria-label="SunDooK">${WORD}</div>${WL}<small>${t('الإصدار')} <bdi>${VERSION}</bdi></small></section>
+<div class="two"><section class="brand"><div role="img" aria-label="SunDooK">${WORD}</div>${WL}<small>${t('الإصدار')} <bdi>${SHOWN}</bdi></small></section>
 <section class="fin"><h2>${t('إضافة البرنامج إلى الشاشة الرئيسية')}</h2>${installed() ? `<p class="soft">${t('البرنامج مضاف إلى هذا الجهاز ويعمل الآن كتطبيق.')}</p>` : `<ul class="steps"><li><b>${t('آيفون:')}</b> ${t('افتح الرابط في Safari، ثم زر المشاركة، ثم «إضافة إلى الشاشة الرئيسية».')}</li><li><b>${t('أندرويد:')}</b> ${t('افتح الرابط في Chrome، ثم القائمة، ثم «إضافة إلى الشاشة الرئيسية».')}</li></ul>`}</section></div>`;
 // الملفات: ثلاث مجموعات، والاسم يُبنى من البيانات نفسها
 const FG = { purchase: t('فواتير الشراء'), sale: t('تقارير الصندوق وفواتير البيع'), expense: t('فواتير المصاريف') };
