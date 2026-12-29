@@ -21,11 +21,11 @@ const all = () => {
   for (const [u, n, i] of [['month', t('أرباح الشهر'), 'month'], ['quarter', t('أرباح الربع'), 'quarter'], ['year', t('أرباح السنة'), 'year'], ['range', t('أرباح مدة محددة'), 'range']]) a('p-' + u, 'rep', n, i, () => { prof(u)(); X.repaint('profit'); });
   a('stockval', 'rep', t('جرد نهاية الشهر'), 'projects', () => goThen('profit', () => $('stock')?.scrollIntoView({ block: 'center' })), m);
   a('pprint', 'rep', t('طباعة الأرباح PDF'), 'doc', () => goThen('profit', () => wait(500).then(print)), m);
-  a('tax', 'rep', t('ضريبة الربع الحالي'), 'tax', () => { per('quarter')(); X.repaint('tax'); }, m);
+  a('tax', 'rep', t('ضريبة الربع الحالي'), 'tax', () => { per('quarter')(); X.repaint('tax'); }, { ...m, w: t('إقرار ضريبة المبيعات') });
   a('taxprev', 'rep', t('ضريبة الربع السابق'), 'prev', () => { per('quarter')(); st.at = C.shift('quarter', today(), -1); X.repaint('tax'); }, m);
   a('tprint', 'rep', t('طباعة الضريبة PDF'), 'doc', () => goThen('tax', () => wait(500).then(print)), m);
   a('hedit', 'rep', t('تعديل النوافذ'), 'home', page('hedit'), { w: t('نوافذ الرئيسية') });
-  a('cash', 'cash', t('الصندوق والبنك'), 'cash', page('cash'), m); a('c-setc', 'cash', t('إدخال رصيد الصندوق'), 'cash', () => X.cash('set', { acc: 'cash' }), m); a('c-setb', 'cash', t('إدخال رصيد البنك'), 'bank', () => X.cash('set', { acc: 'bank' }), m);
+  a('cash', 'cash', t('المالية'), 'cash', page('cash'), { ...m, w: t('الصندوق والبنك') }); a('c-setc', 'cash', t('إدخال رصيد الصندوق'), 'cash', () => X.cash('set', { acc: 'cash' }), m); a('c-setb', 'cash', t('إدخال رصيد البنك'), 'bank', () => X.cash('set', { acc: 'bank' }), m);
   for (const [k, n, i, s] of [['out', t('سحب من الصندوق'), 'out', 'cash-'], ['in', t('إيداع في الصندوق'), 'in', 'cash+'], ['wd', t('سحب من البنك'), 'bank', 'bank-'], ['dep', t('إيداع في البنك'), 'bank', 'bank+'], ['tax', t('دفع ضريبة المبيعات'), 'pct']]) a('c-' + k, 'cash', n, i, () => s ? X.side(s) : X.cash(k), m);
   a('l-all', 'list', t('كل الحركات'), 'list', show('all'));
   a('l-sale', 'list', t('قائمة المبيعات'), 'profit', show('sale'), m); a('l-buy', 'list', t('قائمة المشتريات'), 'projects', show('purchase'), m); a('l-exp', 'list', t('قائمة المصاريف'), 'card', show('expense'), m);
