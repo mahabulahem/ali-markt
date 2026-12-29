@@ -18,7 +18,11 @@ const Cloud = () => {
   const outRule = r => ({ id: r.id, twin: r.twin, dir: r.dir, who: r.who, cat: r.cat, g: { 7: r.g7, 19: r.g19, 0: r.g0 }, day: r.day, from: r.from_month, to: r.to_month });
   const enter = async () => { const s = ok(await sb.auth.getSession()).session; user = s?.user || null; await sync(); return user; };
   const sync = async () => { access = user ? ok(await sb.rpc('my_access')) : {}; admin = !!access.admin; };
+  // الملفات القديمة في الأرشيف: لا يصل إليها المتصفح مباشرة، بل عبر دالة تتحقق من الصلاحية
+  const cloud = async (d, x = {}) => { const { data, error } = await sb.functions.invoke('archive', { body: { do: d, ...x } }); if (error) { const c = await error.context?.json?.().catch(() => null); throw c?.error ? Object.assign(new Error('cloud'), { code: 'cloud-' + c.error }) : error; } return data; };
+  const inCloud = async f => !!ok(await sb.from('files').select('cloud').eq('id', f.id).maybeSingle())?.cloud;
   const api = {
+    cloud,
     demo: false, uuid, sync, get access() { return access; }, get admin() { return admin; }, get email() { return user?.email || ''; },
     async init(onOut) {
       await script('supabase.js');
@@ -60,8 +64,8 @@ const Cloud = () => {
       try { ok(await sb.from('files').insert(inFile(b, f))); } catch (e) { await sb.storage.from(BOX).remove([path(b, f)]).catch(() => {}); throw e; }
     },
     async setFile(b, f) { const { grp, date, who, no, cat, amount, entry_id } = inFile(b, f); ok(await sb.from('files').update({ grp, date, who, no, cat, amount, entry_id }).eq('business_id', b).eq('id', f.id)); },
-    async delFile(b, f) { ok(await sb.storage.from(BOX).remove([path(b, f)])); ok(await sb.from('files').delete().eq('business_id', b).eq('id', f.id)); },
-    async fileBlob(b, f) { return ok(await sb.storage.from(BOX).download(path(b, f))); },
+    async delFile(b, f) { if (await inCloud(f)) return void await cloud('del', { id: f.id }); ok(await sb.storage.from(BOX).remove([path(b, f)])); ok(await sb.from('files').delete().eq('business_id', b).eq('id', f.id)); },
+    async fileBlob(b, f) { const r = await sb.storage.from(BOX).download(path(b, f)); return r.error && await inCloud(f) ? cloud('get', { id: f.id }) : ok(r); },
     // ملفات وصلت من اختصار الآيفون وتنتظر اختيار نوعها
     async inbox() { return ok(await sb.from('inbox').select('id,ext,size,at').order('at')); },
     async inboxBlob(x) { return ok(await sb.storage.from('eingang').download(`${user.id}/${x.id}.${x.ext}`)); },

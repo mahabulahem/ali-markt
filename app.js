@@ -40,7 +40,7 @@ const xblank = (dir = 'out') => ({ id: '', dir, date: today(), who: '', cat: '',
 const rblank = () => ({ id: '', dir: 'out', who: '', cat: '', g7: '', g19: '', g0: '', day: '1', from: today().slice(0, 7), to: '' });
 let st = { view: 'home', fg: 'all', up: [], upg: 'purchase', twin: false, x: xblank(), rule: rblank(), unit: 'month', at: today(), year: +today().slice(0, 4), q: '', f: 'all', show: 60, draft: blank() };
 let photo = '', attach = null, attSrc = null, incoming = [], later = new Set(), keyAt, newKey = '', as = '', adm = null, pay = null, reading = null, toastT, bk = null, depth = 0, shown = 0;
-const VERSION = 13;
+const VERSION = 14;
 
 const ICON = {
   home: '<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/>', entries: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>', add: '<path d="M12 5v14M5 12h14"/>',
@@ -347,7 +347,7 @@ ${show.map(g => { const x = l.filter(f => f.grp === g); return x.length || st.fg
 <div class="acts"><label class="btn" for="ups" tabindex="0" role="button">${t('اختيار ملفات')}</label><input id="ups" type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf,.pdf,.xml"></div>
 ${st.up.map(x => `<div class="up"><div class="uph"><b dir="auto">${esc(x.file.name)}</b><button class="btn alt" data-updrop="${x.id}">${t('إزالة')}</button></div>${x.wait ? `<p class="soft">${t('جارٍ قراءة الفاتورة…')}</p><div class="skel"></div>` : `${fFields(x, k => `data-up="${x.id}:${k}" id="u-${x.id}-${k}"`)}<p class="small nm"><span class="soft">${t('الاسم عند الحفظ:')}</span><br><span id="un-${x.id}">${upName(x)}</span></p>`}</div>`).join('')}
 ${st.up.length ? `<button class="btn" data-upsave ${st.up.some(x => x.wait) ? 'disabled' : ''}>${t('حفظ الملفات')} <bdi>(${st.up.length})</bdi></button>` : ''}
-<p class="small soft">${t('الرفع هنا يحفظ الملف فقط. لتُحسب الفاتورة في الأرباح والضريبة أدخلها من صفحة الإدخال، ويُحفظ ملفها هنا تلقائياً.')}</p></section></div>`;
+<p class="small soft">${t('الرفع هنا يحفظ الملف فقط. لتُحسب الفاتورة في الأرباح والضريبة أدخلها من صفحة الإدخال، ويُحفظ ملفها هنا تلقائياً.')}</p>${Store.access.archive ? `<p class="small soft">${t('تُنقل ملفات الأشهر المنتهية إلى أرشيف مدير البرنامج في OneDrive، وتبقى متاحة لك هنا كالمعتاد.')}</p>` : ''}</section></div>`;
 };
 // إعادة الرسم مع بقاء المؤشر في مكانه
 function redraw() { const a = document.activeElement, id = a?.id, at = a?.type === 'date' ? null : a?.selectionStart; render(); if (id && $(id)) { $(id).focus(); if (at != null) try { $(id).setSelectionRange(at, at); } catch {} } }
@@ -427,6 +427,8 @@ const subLine = a => !a.plan ? t('الاشتراك غير مفعّل') : a.plan 
 const daysLeft = a => Math.round((C.day(a.until) - C.day(today())) / 864e5);
 function notice() {
   if (Store.demo) return ''; const a = Store.access;
+  const bad = st.view !== 's-accounts' && Store.access.admin && (Store.access.cloud_error ? t('توقف نقل الملفات إلى OneDrive.') : Store.access.full ? t('امتلأ أكثر من 70% من مساحة الملفات.') : '');
+  if (bad && !as) return `<div class="bar2 stop"><span>${bad}</span><a class="btn alt" href="#s-accounts">${t('التفاصيل')}</a></div>`;
   if (Store.admin) return as ? `<div class="bar2"><span>${t('أنت داخل حساب')} <bdi>${esc(as)}</bdi></span><button class="btn alt" data-leaveas>${t('العودة إلى الحسابات')}</button></div>` : '';
   if (st.view === 's-sub' || a.active && (!a.until || daysLeft(a) > 3)) return '';
   return `<div class="bar2 ${a.active ? '' : 'stop'}"><span>${a.active ? `${t('ينتهي اشتراكك في')} ${dlong(a.until)}` : `${subLine(a)}. ${t('بياناتك محفوظة ويمكنك قراءتها وتنزيلها، لكن لا يمكن إضافة شيء أو تعديله.')}`}</span><a class="btn alt" href="#s-sub">${t('تجديد الاشتراك')}</a></div>`;
@@ -439,10 +441,33 @@ V['s-accounts'] = () => Store.demo || !Store.admin ? V.business() : `${head(t('�
 <div class="two"><section class="fin"><h2>${t('الحسابات')}${adm ? ` <bdi>(${adm.accounts.length})</bdi>` : ''}</h2>${adm ? `<ul class="list">${adm.accounts.map(a => `<li><button class="row" data-acc="${esc(a.id)}"><span><b dir="ltr">${esc(a.email)}</b><small>${a.shops.map(s => esc(s.name)).join(t('، ')) || t('لا توجد مشاريع')}</small></span><span class="amt"><span class="pill ${a.active ? '' : 'off'}">${a.active ? PLAN[a.plan][0] : a.plan ? t('منتهٍ') : t('غير مفعّل')}</span><small>${a.until ? dlong(a.until) : ''}</small></span></button></li>`).join('') || `<li class="soft">${t('لا توجد حسابات أخرى بعد.')}</li>`}</ul>${adm.free.length ? `<h2 style="margin-top:28px">${t('مشاريع بلا مستخدم')}</h2><ul class="list">${adm.free.map(s => `<li><button class="row" data-shop="${esc(s.id)}"><span><b>${esc(s.name)}</b></span><span class="amt">${t('فتح')}</span></button></li>`).join('')}</ul>` : ''}` : '<div class="skel"></div><div class="skel"></div>'}</section>
 <div class="stackv"><section class="fin"><h2>${t('الأنواع والأسعار')}</h2>${priceList()}</section>
 <section class="fin"><h2>${t('رابط الدفع')}</h2><p class="soft" style="margin-bottom:14px">${t('يظهر للمستخدمين في صفحة اشتراكهم. اتركه فارغاً لإخفائه.')}</p><form id="payform" novalidate><label for="plink">PayPal<input id="plink" type="url" dir="ltr" autocomplete="off" maxlength="300" placeholder="https://www.paypal.com/…" value="${esc(pay || '')}"></label><div><button class="btn">${t('حفظ')}</button></div></form></section>
-<section class="fin"><h2>${t('مساحة الملفات')}</h2>${adm ? `<p>${size(adm.bytes)} ${t('من أصل')} <bdi>1 GB</bdi></p><div class="meter"><i style="width:${Math.min(100, adm.bytes / 1073741824 * 100).toFixed(1)}%"></i></div><p class="small soft" style="margin-top:8px">${t('لكل الحسابات معاً، وبحد أقصى 400 MB لكل مشروع.')}</p>` : '<div class="skel"></div>'}</section></div></div>`;
+<section class="fin"><h2>${t('مساحة الملفات')}</h2>${adm ? `<p>${size(adm.bytes)} ${t('من أصل')} <bdi>1 GB</bdi></p><div class="meter"><i style="width:${Math.min(100, adm.bytes / 1073741824 * 100).toFixed(1)}%"></i></div><p class="small soft" style="margin-top:8px">${t('لكل الحسابات معاً، وبحد أقصى 400 MB لكل مشروع.')}</p>` : '<div class="skel"></div>'}</section>
+${cloudBox()}</div></div>`;
+// نقل ملفات الأشهر المنتهية إلى OneDrive الخاص بالمدير
+let cl, clCode = 0;
+const CLE = { link: t('انتهت صلاحية الربط مع مايكروسوفت. اربط OneDrive من جديد.'), full: t('مساحة OneDrive ممتلئة.'), check: t('لم تتطابق إحدى النسخ مع الأصل، فبقي الأصل في مكانه.'), client: t('رقم التطبيق غير صحيح، أو أن التطبيق لا يقبل الحسابات الشخصية.'), public: t('لم تقبل مايكروسوفت الربط. فعّل خيار Allow public client flows في صفحة التطبيق ثم أعد المحاولة.'), expired: t('انتهت مدة الرمز. ابدأ الربط من جديد.'), busy: t('النقل يعمل الآن. حاول بعد ثلاث دقائق.'), gone: t('الملف غير موجود في مجلد OneDrive.'), off: t('الأرشيف غير مربوط الآن. تواصل مع المدير.'), ms: t('لم تستجب مايكروسوفت. حاول لاحقاً.') };
+function cloudBox() {
+  const h = x => `<section class="fin" id="cloud"><h2>${t('نقل الملفات إلى OneDrive')}</h2>${x}</section>`; if (cl === undefined) return h('<div class="skel"></div>'); if (!cl) return h(`<p class="red">${t('تعذّر التحميل')}</p>`);
+  const e = cl.error ? `<p class="note" style="margin-bottom:14px">${CLE[cl.error] || CLE.ms}</p>` : '';
+  return h(e + (cl.linked ? `<p class="soft" style="margin-bottom:12px">${t('تُنقل ملفات كل شهر بعد انتهائه تلقائياً. لا يُحذف أي ملف من المساحة المؤقتة قبل التأكد من وصوله كاملاً.')}</p><dl class="kv"><div><dt>${t('نُقل حتى الآن')}</dt><dd><bdi>${cl.done}</bdi> (${size(cl.bytes)})</dd></div><div><dt>${t('ينتظر النقل')}</dt><dd><bdi>${cl.due}</bdi></dd></div>${cl.run ? `<div><dt>${t('آخر محاولة')}</dt><dd>${stamp(cl.run)}</dd></div>` : ''}</dl><div class="acts" style="margin-top:14px"><button class="btn" data-clrun>${t('نقل الآن')}</button>${cl.url ? `<a class="btn alt" href="${esc(cl.url)}" target="_blank" rel="noopener noreferrer">${t('فتح المجلد')}</a>` : ''}<button class="btn no" data-cloff>${t('فصل')}</button></div><p class="small soft" style="margin-top:12px">${t('لا تحذف الملفات من المجلد ولا تنقلها منه، وإلا لن تُفتح من البرنامج.')}</p>` : '')
+    + (!cl.linked || cl.error === 'link' ? `<form id="clform" novalidate style="margin-top:12px"><p class="soft">${t('يصل البرنامج إلى مجلده الخاص فقط، ولا يرى بقية ملفاتك.')}</p><label for="clid">${t('رقم التطبيق')}<small class="soft">Application (client) ID</small><input id="clid" dir="ltr" autocomplete="off" spellcheck="false" maxlength="36" placeholder="00000000-0000-0000-0000-000000000000" value="${esc(cl.client || '')}"></label><div><button class="btn">${t('ربط OneDrive')}</button></div></form>` : ''));
+}
+async function linkCloud() {
+  const client = $('clid').value.trim(); if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(client)) { $('clid').focus(); return toast(CLE.client); }
+  let x; await act(async () => { x = await Store.cloud('link', { client }); }); if (!x) return; const me = ++clCode;
+  $('dlg').innerHTML = `<h2>${t('ربط OneDrive')}</h2><ol class="steps"><li>${t('انسخ هذا الرمز.')}<br><code class="key" id="clcode">${esc(x.code)}</code></li><li>${t('افتح صفحة مايكروسوفت، والصق الرمز، وادخل بحسابك ووافق.')}</li><li>${t('ارجع إلى هنا. يكتمل الربط وحده.')}</li></ol><p class="soft" id="clst" role="status">${t('بانتظار موافقتك…')}</p><div class="acts"><button class="btn" data-clcopy>${t('نسخ الرمز')}</button><a class="btn alt" href="${/^https:\/\/[a-z.]*microsoft\.com\//.test(x.url) ? esc(x.url) : 'https://www.microsoft.com/link'}" target="_blank" rel="noopener noreferrer">${t('فتح صفحة مايكروسوفت')}</a><button class="btn alt" data-close>${t('إلغاء')}</button></div>`; $('dlg').showModal();
+  while (me === clCode && $('clst') && $('dlg').open) {
+    await new Promise(ok => setTimeout(ok, x.wait * 1000)); if (me !== clCode || !$('clst') || !$('dlg').open) return;
+    try { const r = await Store.cloud('poll'); if (r.wait) continue; cl = r; Store.access.cloud_error = null; Store.access.archive = true; $('dlg').close(); render(); toast(t('تم ربط OneDrive'), null, OK); return runCloud(); }
+    catch (e) { if (/^cloud-/.test(e.code || '')) { if ($('clst')) $('clst').innerHTML = `<span class="red">${why(e)}</span>`; return; } }
+  }
+}
+async function runCloud() {
+  let n = 0, r; await act(async () => { do { r = await Store.cloud('run'); n += r.moved; } while (r.moved && r.due && !r.error); cl = await Store.cloud('state'); Store.access.cloud_error = cl.error; }, () => { if (st.view === 's-accounts') render(); toast(r.error ? CLE[r.error] || CLE.ms : n ? `${t('تم نقل الملفات. العدد:')} ${n}` : t('لا توجد ملفات تنتظر النقل.'), null, r.error ? null : OK); });
+}
 async function loadAdm() {
   if (Store.demo) return; const v = st.view;
-  try { const [x, l] = await Promise.all([Store.admin && v === 's-accounts' ? Store.accounts() : adm, Store.payLink()]); if (!signedIn) return; adm = x; pay = l; if (st.view === v) redraw(); } catch (e) { toast(t('تعذّر التحميل') + '. ' + why(e)); }
+  try { const [x, l] = await Promise.all([Store.admin && v === 's-accounts' ? Store.accounts() : adm, Store.payLink()]); if (!signedIn) return; adm = x; pay = l; if (st.view === v) redraw(); if (Store.admin && v === 's-accounts') { cl = await Store.cloud('state').catch(e => { why(e); return null; }); if (st.view === v) redraw(); } } catch (e) { toast(t('تعذّر التحميل') + '. ' + why(e)); }
 }
 const plusMonths = (d, n) => { const m = C.addMonths(d.slice(0, 7), n); return `${m}-${C.pad(Math.min(+d.slice(8), C.dim(m)))}`; };
 const nextEnd = (a, k) => { const base = a.active && a.until ? a.until : C.addDays(today(), -1); return k === 'week' ? C.addDays(base, 7) : plusMonths(base, k === 'year' ? 12 : 1); };
@@ -508,6 +533,9 @@ function fileClick(el, s) {
   else if ('unattach' in s) { clearPhoto(); render(); }
   else if ('fedit' in s) editFile();
   else if ('fdel' in s) { const p = P(), f = openF; ask(t('حذف هذا الملف؟'), `<bdi dir="ltr">${esc(fname(f))}</bdi><br>${t('يُحذف الملف نهائياً، وتبقى الحركة كما هي. يُلزم القانون بحفظ الفواتير سنوات عدة، فتأكد أن الأصل عندك.')}`, t('حذف نهائي'), () => act(() => delFile(p, f), () => { render(); toast(t('تم حذف الملف'), null, OK); }), true); }
+  else if ('clrun' in s) runCloud();
+  else if ('clcopy' in s) navigator.clipboard.writeText($('clcode').textContent).then(() => toast(t('تم نسخ الرمز'), null, OK), () => toast(t('تعذّر النسخ. حدّد الرمز وانسخه يدوياً.')));
+  else if ('cloff' in s) ask(t('فصل OneDrive؟'), t('تبقى الملفات المنقولة في مجلدك، لكنها لا تُفتح من البرنامج حتى تعيد الربط بالحساب نفسه.'), t('فصل'), () => act(async () => { cl = await Store.cloud('unlink'); }, () => { render(); toast(t('تم الفصل'), null, OK); }), true);
   else if ('send' in s) askSend();
   else if ('share' in s) share();
   else if ('zipdown' in s) { download(ready.file.name, ready.file, 'application/zip'); toast(t('تم تنزيل الملف'), null, OK); }
@@ -547,7 +575,7 @@ function render(top, move = top) {
   // مستمع مباشر: قد يُعاد رسم الصفحة ونافذة اختيار الملف مفتوحة
   $('restore')?.addEventListener('change', e => e.target.files[0] && restore(e.target.files[0]));
 }
-const why = e => { console.error(e); const c = e?.code || '', m = String(e?.message || ''); return /fetch|network|load/i.test(m) ? t('لا يوجد اتصال بالإنترنت أو بقاعدة البيانات.') : c === 'invalid_credentials' ? t('البريد أو كلمة المرور غير صحيحة.') : /rate/.test(c) ? t('محاولات كثيرة. انتظر قليلاً ثم حاول مجدداً.') : c === 'sub' ? t('الاشتراك غير سارٍ. يمكنك القراءة والتنزيل فقط.') : c === '42501' ? t('لا تملك صلاحية لهذا الإجراء.') : /weak/.test(c) ? t('كلمة المرور ضعيفة. اختر كلمة أطول.') : c === 'passkey_disabled' ? t('الدخول بالبصمة غير مفعّل في إعدادات قاعدة البيانات.') : c === 'same_password' ? t('اختر كلمة مرور مختلفة عن الحالية.') : e?.name === 'NotAllowedError' || /ceremony|not allowed|cancel/i.test(c + m) ? t('أُلغيت العملية أو لا توجد بصمة مفعّلة على هذا الجهاز.') : t('حدث خطأ غير متوقع. حاول مرة أخرى.'); };
+const why = e => { console.error(e); const c = e?.code || '', m = String(e?.message || ''); return /fetch|network|load/i.test(m) ? t('لا يوجد اتصال بالإنترنت أو بقاعدة البيانات.') : c === 'invalid_credentials' ? t('البريد أو كلمة المرور غير صحيحة.') : /rate/.test(c) ? t('محاولات كثيرة. انتظر قليلاً ثم حاول مجدداً.') : /^cloud-/.test(c) ? CLE[c.slice(6)] || CLE.ms : c === 'sub' ? t('الاشتراك غير سارٍ. يمكنك القراءة والتنزيل فقط.') : c === '42501' ? t('لا تملك صلاحية لهذا الإجراء.') : /weak/.test(c) ? t('كلمة المرور ضعيفة. اختر كلمة أطول.') : c === 'passkey_disabled' ? t('الدخول بالبصمة غير مفعّل في إعدادات قاعدة البيانات.') : c === 'same_password' ? t('اختر كلمة مرور مختلفة عن الحالية.') : e?.name === 'NotAllowedError' || /ceremony|not allowed|cancel/i.test(c + m) ? t('أُلغيت العملية أو لا توجد بصمة مفعّلة على هذا الجهاز.') : t('حدث خطأ غير متوقع. حاول مرة أخرى.'); };
 // ينفّذ عملية حفظ واحدة في كل مرة، ولا يغيّر الشاشة إلا بعد نجاحها
 const working = on => document.body.classList.toggle('busy', on);
 async function act(f, done) {
@@ -771,6 +799,7 @@ document.addEventListener('submit', ev => {
   if (id === 'fedit') submitFile();
   if (id === 'advform') prepare();
   if (id === 'payform') { const l = $('plink').value.trim(); if (l && !/^https:\/\/(www\.)?(paypal\.com|paypal\.me)\/\S+$/.test(l)) { $('plink').focus(); return toast(t('الصق رابط باي بال كاملاً، ويبدأ بـ https://')); } act(() => Store.setPayLink(l), () => { pay = l; render(); toast(t('تم حفظ رابط الدفع'), null, OK); }); }
+  if (id === 'clform') linkCloud();
   if (id === 'xform') submitExtra();
   if (id === 'login') signIn(() => Store.signIn($('mail').value.trim(), $('pw').value));
   if (id === 'newshop') { const n = $('nname').value.trim(), k = $('nkind').value.trim(); if (!n) { $('nname').focus(); return toast(t('أدخل اسم المشروع أولاً')); } let nid; act(async () => { nid = await Store.addShop(n, k); shops = await Store.shops(); }, () => openShop(nid).then(() => toast(t('أُضيف المشروع وهو جاهز للاستخدام'), null, OK))); }
