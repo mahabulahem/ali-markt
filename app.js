@@ -42,7 +42,7 @@ const rblank = () => ({ id: '', dir: 'out', who: '', cat: '', g7: '', g19: '', g
 let st = { view: 'home', fg: 'all', up: [], upg: 'auto', twin: false, x: xblank(), rule: rblank(), unit: 'month', at: today(), pu: 'month', pat: today(), pa: '', pb: '', q: '', f: 'all', show: 60, draft: blank() };
 let photo = '', attach = null, attSrc = null, incoming = [], later = new Set(), keyAt, newKey = '', as = '', adm = null, pay = null, logs = null, reading = null, toastT, bk = null, depth = 0, shown = 0;
 // VERSION رقم داخلي للمقارنة فقط. ما يراه المستخدم: 1.01 ثم 1.02 وهكذا
-const VERSION = 31, SHOWN = '1.' + String(VERSION - 14).padStart(2, '0');
+const VERSION = 32, SHOWN = '1.' + String(VERSION - 14).padStart(2, '0');
 
 const ICON = {
   home: '<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/>', entries: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>', add: '<path d="M12 5v14M5 12h14"/>',
@@ -106,8 +106,35 @@ const FAN = {
   business: () => [['look', t('المظهر'), 'look', () => go('s-look')], ['projects', t('المشاريع'), 'projects', () => go('s-projects')], ['data', t('النسخ'), 'data', () => go('s-data')], st.twin ? ['about', t('حول'), 'about', () => go('s-about')] : ['profile', t('ملف المتجر'), 'store', () => go('profile')]]
 };
 let wh = null;
+const desk = () => innerWidth > 820;
+// على الكمبيوتر: قائمة صغيرة بجانب الزر بدل نصف الدائرة. pin: فُتحت بنقرة فلا تُغلق بابتعاد الفأرة
+function flyout(btn, key, pin) {
+  if (wh) { const same = wh.btn === btn; wh.remove(); wh = null; btn.parentNode.querySelector('.flyon')?.classList.remove('flyon'); if (same) return; }
+  const page = btn.hash.slice(1), list = FAN[page](), r = btn.getBoundingClientRect(), rtl = document.documentElement.dir === 'rtl', plus = page === 'add', w = document.createElement('div');
+  wh = w; w.id = 'wheel'; w.className = 'fly'; w.btn = btn; w.list = list; w.pin = pin; w.setAttribute('role', 'menu'); w.setAttribute('aria-label', plus ? t('إدخال جديد') : btn.textContent);
+  w.innerHTML = `${plus ? '' : `<button type="button" class="hub" role="menuitem" data-slice="" aria-label="${btn.textContent}: ${t('فتح الصفحة')}"><b>${btn.textContent}</b><i class="chev" aria-hidden="true">›</i></button>`}${list.map(([k, name, icon], i) => `<button type="button" class="sl" role="menuitem" data-slice="${k}" style="--i:${i}"><svg viewBox="0 0 24 24" aria-hidden="true">${WI[icon] || ICON[icon]}</svg><span>${name}</span><kbd>${i + 1}</kbd></button>`).join('')}<span class="tip" aria-hidden="true"></span>`;
+  document.body.append(w); btn.classList.add('flyon'); const W = document.documentElement.clientWidth, h = w.offsetHeight, mid = r.top + r.height / 2, top = Math.max(10, Math.min(mid - 34, innerHeight - h - 10));
+  w.style.top = top + 'px'; if (rtl) w.style.right = W - r.left + 12 + 'px'; else w.style.left = r.right + 12 + 'px'; w.style.setProperty('--ty', mid - top + 'px'); if (key) w.querySelector('.sl').focus();
+}
+// mute: زر اختير للتو، فلا تُفتح قائمته من جديد قبل أن تبتعد عنه الفأرة
+let mute = '', hush;
+{ // يفتح القائمة عند الوقوف على الزر بالفأرة، ويغلقها بعد الابتعاد عنها
+  let it, ot; hush = (h, now) => { if (now) clearTimeout(it); mute = h; }; const on = e => e.pointerType === 'mouse' && !e.buttons && desk() && signedIn;
+  document.addEventListener('pointerover', e => { if (!on(e)) return; const b = e.target.closest?.('#nav a'), old = b && e.relatedTarget?.closest?.('#nav a') === b;
+    if (b?.hash !== mute) mute = '';
+    if (e.target.closest?.('#wheel')) { clearTimeout(ot); clearTimeout(it); return; } if (!b || old) { if (!b) { clearTimeout(it); if (wh && !wh.pin) { clearTimeout(ot); ot = setTimeout(() => wh && !wh.pin && shut(), 280); } } return; }
+    clearTimeout(ot); clearTimeout(it); if (wh?.btn === b) return; if (wh?.pin || mute) return; it = setTimeout(() => { if (!b.isConnected || wh?.btn === b || $('dlg').open) return; if (b.hash === '#home') return wh && shut(); flyout(b); }, wh ? 170 : 130); });
+  document.addEventListener('pointerdown', e => { clearTimeout(it); if (wh?.classList.contains('fly') && !e.target.closest('#wheel,#nav')) shut(); }, true);
+}
+let touchy = false; document.addEventListener('pointerdown', e => { touchy = e.pointerType !== 'mouse'; }, true);
+// النقر على زر القائمة. بالفأرة تُفتح الصفحة مباشرة، وباللمس تُفتح القائمة أولاً
+function navTap(btn, key) {
+  if (!desk()) return wheel(btn, key); const add = btn.hash === '#add', open = wh?.btn === btn;
+  if (add) { if (open && !wh.pin) { wh.pin = true; return; } return flyout(btn, key, true); }
+  if (touchy && !key && !open) return flyout(btn, 0, true); hush(btn.hash, 1); shut(); go(btn.hash.slice(1));
+}
 function wheel(btn, key) {
-  if (wh) return shut(); const page = btn.hash.slice(1), L4 = FAN[page](), n = L4.length, W = 180 / n, r = btn.getBoundingClientRect(), rtl = document.documentElement.dir === 'rtl', side = innerWidth > 820, R = Math.min(side ? 210 : 196, innerWidth / 2 - 8), r0 = 50, plus = page === 'add';
+  if (desk()) return flyout(btn, key, true); if (wh) return shut(); const page = btn.hash.slice(1), L4 = FAN[page](), n = L4.length, W = 180 / n, r = btn.getBoundingClientRect(), rtl = document.documentElement.dir === 'rtl', side = innerWidth > 820, R = Math.min(side ? 210 : 196, innerWidth / 2 - 8), r0 = 50, plus = page === 'add';
   // في الهاتف يبقى القوس في وسط الشاشة ليتسع كاملاً، ويخرج من الزر المضغوط
   const bx = r.left + r.width / 2, cx = side ? (rtl ? r.left : r.right) : innerWidth / 2, cy = side ? Math.min(Math.max(r.top + r.height / 2, R + 46), innerHeight - R - 10) : r.top + 17;
   // الزوايا بالدرجات: في الهاتف قوس فوق الزر، وعلى الشاشة الكبيرة قوس نحو الصفحة
@@ -119,15 +146,17 @@ function wheel(btn, key) {
     return `<g class="sl" role="menuitem" tabindex="0" data-slice="${k}" aria-label="${name}" style="--i:${i};--dx:${dx}px;--dy:${dy}px;--turn:${dir * (i * W + 30)}deg"><path class="base" d="${sec(a, b, r0, R)}"/><path class="crust" d="${sec(a, b, R - 13, R)}"/><g transform="translate(${x} ${y})"><g class="ic" transform="translate(-14 -29) scale(1.17)">${WI[icon] || ICON[icon]}</g>${words(name)}</g></g>`; }).join('')}<g class="hub ${plus ? '' : 'pg'}" data-slice="" ${plus ? '' : `role="menuitem" tabindex="0" aria-label="${t('فتح الصفحة')}"`}><circle r="${plus ? 28 : 32}"/>${plus ? '<path d="M0 -10V10M-10 0H10"/>' : `<g transform="translate(-14 -14) scale(1.17)">${ICON[page]}</g>`}</g></svg>${plus ? '' : `<p class="cap" style="${side ? `left:${rtl ? cx - R : cx}px;width:${R}px` : 'left:0;right:0'};top:${cy - R - 40}px">${btn.textContent}</p>`}`;
   document.body.append(wh); if (key) wh.querySelector('.sl').focus();
 }
-function shut(k) { if (!wh) return; const w = wh; wh = null; w.classList.add('off'); if (k) w.querySelector(`[data-slice=${k}]`).classList.add('hit'); setTimeout(() => w.remove(), still() ? 0 : 190); }
+function shut(k) { if (!wh) return; const w = wh; wh = null; w.btn.classList.remove('flyon'); w.classList.add('off'); if (k) w.querySelector(`[data-slice=${k}]`).classList.add('hit'); setTimeout(() => w.remove(), still() ? 0 : 190); }
 // اختيار قطعة، أو الدائرة الوسطى التي تفتح الصفحة نفسها
-function slice(k) { if (!wh) return; const { btn, list } = wh, page = btn.hash.slice(1); shut(k); if (k) list.find(x => x[0] === k)[3](); else if (page !== 'add') go(page); }
+function slice(k) { if (!wh) return; const { btn, list } = wh, page = btn.hash.slice(1); hush(btn.hash, 1); shut(k); if (k) list.find(x => x[0] === k)[3](); else if (page !== 'add') go(page); }
 { let from = null; const at = e => document.elementFromPoint(e.clientX, e.clientY)?.closest('.sl'), mark = x => wh?.querySelectorAll('.sl').forEach(g => g.classList.toggle('on', g === x));
   document.addEventListener('pointerdown', e => { const b = e.target.closest?.('#nav a:not([href="#home"])'); from = b && e.isPrimary && !e.button ? { b, x: e.clientX, y: e.clientY } : null; });
   document.addEventListener('pointermove', e => { if (!from) return; if (!from.on) { if (Math.hypot(e.clientX - from.x, e.clientY - from.y) < 14) return; from.on = true; if (!wh) wheel(from.b); } mark(at(e)); });
   document.addEventListener('pointerup', e => { const f = from; from = null; if (!f?.on) return; const x = at(e); if (x) slice(x.dataset.slice); else mark(null); });
   document.addEventListener('pointercancel', () => { from = null; mark(null); });
-  document.addEventListener('keydown', e => { if (!wh) return; const l = [...wh.querySelectorAll('[role=menuitem]')], n = l.length, i = l.indexOf(document.activeElement); if (e.key === 'Escape') { const p = wh.btn.hash; shut(); $('nav').querySelector(`[href="${p}"]`)?.focus(); } else if (/^Arrow|^Tab$/.test(e.key)) { e.preventDefault(); l[(i + (/Right|Up/.test(e.key) || e.shiftKey ? -1 : 1) + n) % n].focus(); } else if ((e.key === 'Enter' || e.key === ' ') && i >= 0) { e.preventDefault(); slice(l[i].dataset.slice); } });
+  document.addEventListener('keydown', e => { if (!wh) { const b = e.target.closest?.('#nav a:not([href="#home"])'); if (b && desk() && e.key === (document.documentElement.dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight')) { e.preventDefault(); flyout(b, 1, true); } else if (e.target.closest?.('#nav a') && /^Arrow(Up|Down)$/.test(e.key)) { e.preventDefault(); const n = [...$('nav').children].filter(a => a.offsetParent), i = n.indexOf(e.target.closest('a')) + (e.key === 'ArrowDown' ? 1 : -1); n[(i + n.length) % n.length].focus(); } return; }
+    if (wh.classList.contains('fly')) { if (!wh.pin && !wh.contains(document.activeElement) && e.key !== 'Escape') return; if (/^[1-9]$/.test(e.key) && wh.list[e.key - 1]) { e.preventDefault(); return slice(wh.list[e.key - 1][0]); } }
+    const l = [...wh.querySelectorAll('[role=menuitem]')], n = l.length, i = l.indexOf(document.activeElement); if (e.key === 'Escape') { const p = wh.btn.hash; shut(); $('nav').querySelector(`[href="${p}"]`)?.focus(); } else if (/^Arrow|^Tab$/.test(e.key)) { e.preventDefault(); l[(i + (/Right|Up/.test(e.key) || e.shiftKey ? -1 : 1) + n) % n].focus(); } else if ((e.key === 'Enter' || e.key === ' ') && i >= 0) { e.preventDefault(); slice(l[i].dataset.slice); } });
   addEventListener('resize', () => shut());
 }
 const UN = { day: t('يوم'), month: t('شهر'), quarter: t('ربع'), year: t('سنة') };
@@ -196,7 +225,7 @@ ${r.est && !C.avgRatio(p) ? `<p class="note">${t('لا يشمل الربح تك�
   },
   links: () => `<div class="tiles" role="navigation" aria-label="${t('اختصارات')}"><a class="tile broad" href="#offers">${svg('offers')}<span><b>${t('عروض واتساب')}</b></span></a>${[['invoices', t('فواتير البيع')], ['files', t('الملفات')], ['dates', t('المواعيد')], ['fixed', t('المصاريف الثابتة')]].map(([k, x]) => `<a class="tile" href="#${k}">${svg(k)}<span>${x}</span></a>`).join('')}</div>`,
   vatBox() { const T = today(), [qa, qb] = C.range('quarter', st.at), q = vat(P(), qa, qb); return `<section class="fin"><h2>${q.due < 0 ? t('مستحق لك من مصلحة الضرائب') : t('مستحق عليك لمصلحة الضرائب')}</h2><p class="big">${eur(Math.abs(q.due))}</p><p class="soft">${perName('quarter', st.at)}${qb >= T ? t(' حتى اليوم') : ''}${t('، آخر موعد')} ${dfull(C.dueDate(qb))} <bdi>${C.dueDate(qb).slice(0, 4)}</bdi></p><p style="margin-top:14px"><a class="btn alt" href="#tax">${t('تفاصيل الضريبة')}</a></p></section>`; },
-  lastBox() { const T = today(), p = P(), l = st.twin ? twinList(p).slice(0, 6).map(trow) : [...p.entries].filter(e => e.date <= T).sort((x, y) => y.date.localeCompare(x.date)).slice(0, 5).map(row); return `<section class="fin"><h2>${t('آخر الحركات')}</h2>${l.length ? `<ul class="list">${l.join('')}</ul>` : `<p class="soft">${st.twin ? t('لا توجد حركات بعد.') : t('لا توجد حركات.')}</p>`}</section>`; },
+  lastBox() { const T = today(), p = P(), l = st.twin ? twinList(p).slice(0, 6).map(trow) : [...p.entries].filter(e => e.date <= T).sort((x, y) => y.date.localeCompare(x.date)).slice(0, 5).map(e => row(e)); return `<section class="fin"><h2>${t('آخر الحركات')}</h2>${l.length ? `<ul class="list">${l.join('')}</ul>` : `<p class="soft">${st.twin ? t('لا توجد حركات بعد.') : t('لا توجد حركات.')}</p>`}</section>`; },
   monthBox() { const p = P(), T = today(), now = T.slice(0, 7), ym = st.at.slice(0, 7), chart = Array.from({ length: 12 }, (_, i) => C.addMonths(ym > now ? now : ym, i - 11)).map(m => st.twin ? { m, profit: C.flow(p, p.all, ...C.range('month', m + '-01'), T).net } : { m, ...C.profit(p, ...C.range('month', m + '-01'), T) }); return `<section class="fin"><h2>${t('الربح والخسارة، حسب الأشهر')}</h2>${bars(chart, ym)}</section>`; }
 };
 V.home = () => {
@@ -206,7 +235,7 @@ ${C.pick(p, 'sale', a, b).length + C.pick(p, 'purchase', a, b).length + C.pick(p
 ${missing.length ? `<p class="note">${t('لم يُدخل تقرير الصندوق ليوم')} ${missing.slice(0, 3).map(dfull).join(t('، '))}${missing.length > 3 ? `${t('، وأيام أخرى عددها')} ${missing.length - 3}` : ''}. <button class="btn alt" data-fill="${missing[0]}">${t('إدخاله الآن')}</button></p>` : ''}
 ${Hm.grid()}`;
 };
-const row = e => `<li><button class="row" ${e.rule ? `data-rule="${esc(e.rule)}"` : `data-edit="${esc(e.id)}"`}><span><b>${esc(e.kind === 'sale' ? Inv.has(e.id) ? e.who || t('فاتورة بيع') : t('مبيعات الصندوق') : e.who || L(e.cat) || KIND[e.kind])}</b><small>${dm(e.date)}${e.kind === 'expense' && e.cat ? t('، ') + esc(L(e.cat)) : ''}${e.rule ? t('، شهري ثابت') : ''}${e.kind === 'sale' ? '' : t('، ') + PAY[e.pay || 'cash']}${e.no ? `${t('،')} <bdi>` + esc(e.no) + '</bdi>' : ''}</small></span><span class="amt">${eur(e.kind === 'sale' ? C.gross(e) : -C.gross(e))}<small>${t('ضريبة')} ${eur(C.tax(e))}</small></span></button></li>`;
+const row = (e, tb) => `<li><button class="row${tb ? ' tb' : ''}" ${e.rule ? `data-rule="${esc(e.rule)}"` : `data-edit="${esc(e.id)}"`}><span><b>${esc(e.kind === 'sale' ? Inv.has(e.id) ? e.who || t('فاتورة بيع') : t('مبيعات الصندوق') : e.who || L(e.cat) || KIND[e.kind])}</b><small>${dm(e.date)}${e.kind === 'expense' && e.cat ? t('، ') + esc(L(e.cat)) : ''}${e.rule ? t('، شهري ثابت') : ''}${e.kind === 'sale' ? '' : t('، ') + PAY[e.pay || 'cash']}${e.no ? `${t('،')} <bdi>` + esc(e.no) + '</bdi>' : ''}</small></span><span class="amt">${eur(e.kind === 'sale' ? C.gross(e) : -C.gross(e))}<small>${t('ضريبة')} ${eur(C.tax(e))}</small></span>${tb ? `<span class="xc xd">${dfull(e.date)}</span><span class="xc xk"><i class="k-${e.kind}"></i>${KIND[e.kind]}${e.kind === 'expense' && e.cat ? `<small>${t('، ')}${esc(L(e.cat))}</small>` : ''}</span><span class="xc"><bdi>${esc(e.no || '')}</bdi></span><span class="xc">${e.kind === 'sale' ? '' : PAY[e.pay || 'cash']}</span><span class="xc xt">${eur(C.tax(e))}</span>` : ''}</button></li>`;
 
 V.entries = () => {
   const q = st.q.trim().toLowerCase(), [pa, pb] = C.range(st.unit, st.at), all = P().entries.filter(e => e.date <= today() && (q || e.date >= pa && e.date <= pb) && (st.f === 'all' || e.kind === st.f) && (!q || [e.who, e.no, L(e.cat), e.note, KIND[e.kind], dfull(e.date), back(C.gross(e))].join(' ').toLowerCase().includes(q))).sort((a, b) => b.date.localeCompare(a.date));
@@ -218,7 +247,7 @@ V.entries = () => {
 <div class="filters"><input id="q" type="search" placeholder="${t('ابحث باسم المورّد أو الرقم أو المبلغ')}" aria-label="${t('بحث')}" value="${esc(st.q)}"><div class="seg" role="group" aria-label="${t('النوع')}">${[['all', t('الكل')], ...Object.entries(KIND)].map(([k, x]) => `<button data-f="${k}" aria-pressed="${st.f === k}">${x}</button>`).join('')}</div></div></section>
 ${sums}
 <p class="soft">${t('عدد الحركات:')} <bdi>${all.length}</bdi></p>
-<ul class="list">${all.slice(0, st.show).map(e => (e.date !== d ? `<li class="day">${dfull(d = e.date)} <bdi>${e.date.slice(0, 4)}</bdi></li>` : '') + row(e)).join('') || (q ? `<li class="soft">${t('لا توجد نتائج.')}</li>` : '')}</ul>${all.length || q ? '' : elsewhere(P().entries.filter(e => st.f === 'all' || e.kind === st.f)) || `<p class="soft">${t('لا توجد حركات بعد.')}</p>`}
+<ul class="list tbl">${all.length ? `<li class="thd" aria-hidden="true"><span>${t('التاريخ')}</span><span>${t('الاسم')}</span><span>${t('النوع')}</span><span>${t('الرقم')}</span><span>${t('الدفع')}</span><span>${t('الضريبة')}</span><span>${t('المبلغ')}</span></li>` : ''}${all.slice(0, st.show).map(e => (e.date !== d ? `<li class="day">${dfull(d = e.date)} <bdi>${e.date.slice(0, 4)}</bdi></li>` : '') + row(e, 1)).join('') || (q ? `<li class="soft">${t('لا توجد نتائج.')}</li>` : '')}</ul>${all.length || q ? '' : elsewhere(P().entries.filter(e => st.f === 'all' || e.kind === st.f)) || `<p class="soft">${t('لا توجد حركات بعد.')}</p>`}
 ${all.length > st.show ? `<div><button class="btn alt" data-more>${t('عرض المزيد')}</button></div>` : ''}`;
 };
 
@@ -404,7 +433,7 @@ ${Store.demo ? '' : setRow('s-security', 'lock', t('الأمان وتسجيل ا
 ${Store.demo || Store.admin ? '' : `<li><button class="row set" data-ad="chat">${svg('users')}<span><b>${t('خدمة العملاء')}</b></span><i class="chev" aria-hidden="true">›</i></button></li>`}
 ${setRow('s-data', 'data', t('النسخ الاحتياطي والبيانات'), bk ? (bkLast() ? `${t('آخر نسخة:')} ${stamp(bkLast().at)}` : t('لا توجد نسخ بعد')) : '')}</ul></section>
 <section><h2>${t('البرنامج')}</h2><ul class="list card">
-${setRow('keys', 'look', t('عجلة الاختصارات'), '')}
+${setRow('keys', 'look', t('الاختصارات'), '')}
 ${setRow('s-look', 'look', t('المظهر واللغة'), '')}
 ${setRow('s-about', 'about', t('حول البرنامج'), '')}</ul></section></div>
 ${Store.demo ? '' : `<div class="acts between"><span class="soft"><bdi>${esc(Store.email)}</bdi></span><button class="btn alt" data-out>${t('تسجيل الخروج')}</button></div>`}`; };
@@ -1056,9 +1085,9 @@ function submitExtra() {
 async function setStock(p, m, v) { await Store.setStock(p.id, m, v); if (v == null) delete p.stock[m]; else p.stock[m] = v; }
 
 document.addEventListener('click', ev => {
-  const sl = ev.target.closest('[data-slice]'); if (sl) return slice(sl.dataset.slice); if (ev.target.closest('#wheel')) { const b = wh?.btn.getBoundingClientRect(); return b && ev.clientX >= b.left && ev.clientX <= b.right && ev.clientY >= b.top && ev.clientY <= b.bottom ? slice('') : shut(); }
+  const sl = ev.target.closest('[data-slice]'); if (sl) return slice(sl.dataset.slice); if (ev.target.closest('#wheel')) { if (wh?.classList.contains('fly')) return; const b = wh?.btn.getBoundingClientRect(); return b && ev.clientX >= b.left && ev.clientX <= b.right && ev.clientY >= b.top && ev.clientY <= b.bottom ? slice('') : shut(); }
   const el = ev.target.closest('button,a'); if (!el) return; const s = el.dataset;
-  if (el.matches('#nav a:not([href="#home"])') && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey) { ev.preventDefault(); return wheel(el, !ev.detail); }
+  if (el.matches('#nav a:not([href="#home"])') && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey) { ev.preventDefault(); return navTap(el, !ev.detail); }
   if (el.id === 'back') { if (depth > 1) history.back(); else go(st.view === 's-acc' ? 's-accounts' : isSet() || st.view === 'profile' ? 'business' : st.view === 'card' ? 'profile' : 'home'); }
   else if (el.id === 'refresh') refresh();
   else if (s.pref) { const [k, v] = s.pref.split(':'); if (Prefs[k] === v) return; Prefs.set(k, v); if (k === 'lang') { try { sessionStorage.setItem('sandook-quick', 1); } catch {} return location.reload(); } render(); }
@@ -1150,7 +1179,14 @@ document.addEventListener('submit', ev => {
   if (id === 'pwform') { const a = $('pw0').value, b = $('pw1').value; if (b.length < 12) { $('pw1').focus(); return toast(t('يجب أن تتكون كلمة المرور من 12 حرفاً على الأقل')); } act(() => Store.setPassword(a, b), () => { render(); toast(t('تم تغيير كلمة المرور، وأُغلقت الجلسات على الأجهزة الأخرى'), null, OK); }); }
 });
 document.addEventListener('keydown', ev => { if (ev.target.tagName === 'LABEL' && ev.target.getAttribute('role') === 'button' && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); $(ev.target.htmlFor).click(); } });
-for (const x of ['dragover', 'dragleave', 'drop']) document.addEventListener(x, ev => { const d = $('drop'); if (!d) return; ev.preventDefault(); d.classList.toggle('over', x === 'dragover'); if (x === 'drop' && ev.dataTransfer.files[0]) /^(files|doc)$/.test(st.view) ? queue([...ev.dataTransfer.files]) : readFile(ev.dataTransfer.files[0]); });
+// الملفات: إفلات في أي مكان من الصفحة أو لصق من الحافظة. الصفحات التي لا تستقبل ملفات تنتقل إلى صفحة الملفات
+const isEdit = e => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName), canDrop = () => signedIn && !$('dlg').open && !(st.twin && !$('drop')) && (/^(files|doc|add)$/.test(st.view) ? !!$('drop') : !!V.files && Store.access.active !== false && !document.body.classList.contains('out') && !$('view').querySelector('input[type=file]'));
+const takeFiles = l => { if (/^(files|doc)$/.test(st.view)) return queue(l); if ($('drop')) return readFile(l[0]); st.upg = 'auto'; goThen('files', () => queue(l)); };
+const veil = on => { let v = $('veil'); if (on && !v) { v = document.createElement('div'); v.id = 'veil'; v.innerHTML = `<div>${svg('files')}<b>${t('أفلت الملف هنا')}</b></div>`; document.body.append(v); } else if (!on) v?.remove(); };
+let overAt; const filesIn = e => [...e.dataTransfer?.types || []].includes('Files');
+document.addEventListener('dragover', e => { if (!filesIn(e)) return; e.preventDefault(); const ok = canDrop(); e.dataTransfer.dropEffect = ok ? 'copy' : 'none'; if (!ok) return; if (desk()) veil(true); else $('drop')?.classList.add('over'); clearTimeout(overAt); overAt = setTimeout(() => { veil(false); $('drop')?.classList.remove('over'); }, 400); });
+document.addEventListener('drop', e => { if (!filesIn(e)) return; e.preventDefault(); veil(false); $('drop')?.classList.remove('over'); const l = [...e.dataTransfer.files]; if (l.length && canDrop()) takeFiles(l); });
+document.addEventListener('paste', e => { const l = [...e.clipboardData?.files || []]; if (!l.length || isEdit(e) || !canDrop()) return; e.preventDefault(); takeFiles(l); });
 const route = () => { shut(); if (!signedIn) return; const v = location.hash.slice(1); st.view = (st.twin ? TV : V)[v] ? v : 'home'; if (history.state?.n == null) history.replaceState({ n: ++depth }, ''); else depth = history.state.n; $('dlg').close(); render(1); extras(); };
 addEventListener('hashchange', route);
 // يغلق النقر خارج النافذة النافذة

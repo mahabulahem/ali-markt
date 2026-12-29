@@ -1314,7 +1314,7 @@ const D = {
   "فتح:": ["Öffnen:","Open:"],
   "التوأم:": ["Zwilling:","Twin:"],
   "تحديث البيانات": ["Daten aktualisieren","Refresh data"],
-  "تعديل الاختصارات": ["Schnellrad anpassen","Edit shortcuts"],
+  "تعديل الاختصارات": ["Auswahl anpassen","Edit shortcuts"],
   "قفل البرنامج": ["Programm sperren","Lock the app"],
   "حسابات المستخدمين": ["Konten der Nutzer","User accounts"],
   "رسائل وطلبات المستخدمين": ["Nachrichten der Nutzer","User messages"],
@@ -1597,7 +1597,12 @@ const D = {
   "شخصي": ["Privat","Personal"],
   "من الصندوق": ["Aus der Kasse","From cash"],
   "إلى الصندوق": ["In die Kasse","To cash"],
-  "الغرض": ["Zweck","Purpose"]
+  "الغرض": ["Zweck","Purpose"],
+  "بحث واختصارات": ["Suche und Schnellzugriff","Search and shortcuts"],
+  "ابحث عن أداة أو صفحة": ["Werkzeug oder Seite suchen","Find a tool or page"],
+  "فتح الاختصارات": ["Kürzel öffnen","Open shortcuts"],
+  "أفلت الملف هنا": ["Datei hier ablegen","Drop the file here"],
+  "الرقم": ["Nummer","Number"]
 };
 const at = { de: 0, en: 1 }[Prefs.lang];
 window.t = s => { if (at == null) return s; const k = s.trim(), r = D[k]?.[at]; return r ? s.replace(k, () => r) : s; };
