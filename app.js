@@ -41,7 +41,7 @@ const rblank = () => ({ id: '', dir: 'out', who: '', cat: '', g7: '', g19: '', g
 let st = { view: 'home', fg: 'all', up: [], upg: 'purchase', twin: false, x: xblank(), rule: rblank(), unit: 'month', at: today(), year: +today().slice(0, 4), q: '', f: 'all', show: 60, draft: blank() };
 let photo = '', attach = null, attSrc = null, incoming = [], later = new Set(), keyAt, newKey = '', as = '', adm = null, pay = null, reading = null, toastT, bk = null, depth = 0, shown = 0;
 // VERSION رقم داخلي للمقارنة فقط. ما يراه المستخدم: 1.01 ثم 1.02 وهكذا
-const VERSION = 15, SHOWN = '1.' + String(VERSION - 14).padStart(2, '0');
+const VERSION = 16, SHOWN = '1.' + String(VERSION - 14).padStart(2, '0');
 
 const ICON = {
   home: '<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/>', entries: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>', add: '<path d="M12 5v14M5 12h14"/>',
@@ -305,10 +305,10 @@ V['s-about'] = () => `${head(t('حول البرنامج'))}
 <div class="two"><section class="brand"><div role="img" aria-label="SunDooK">${WORD}</div>${WL}<small>${t('الإصدار')} <bdi>${SHOWN}</bdi></small></section>
 <section class="fin"><h2>${t('إضافة البرنامج إلى الشاشة الرئيسية')}</h2>${installed() ? `<p class="soft">${t('البرنامج مضاف إلى هذا الجهاز ويعمل الآن كتطبيق.')}</p>` : `<ul class="steps"><li><b>${t('آيفون:')}</b> ${t('افتح الرابط في Safari، ثم زر المشاركة، ثم «إضافة إلى الشاشة الرئيسية».')}</li><li><b>${t('أندرويد:')}</b> ${t('افتح الرابط في Chrome، ثم القائمة، ثم «إضافة إلى الشاشة الرئيسية».')}</li></ul>`}</section></div>`;
 // الملفات: ثلاث مجموعات، والاسم يُبنى من البيانات نفسها
-const FG = { purchase: t('فواتير الشراء'), sale: t('تقارير الصندوق وفواتير البيع'), expense: t('فواتير المصاريف') };
+const FG = { purchase: t('فواتير الشراء'), sale: t('تقارير الصندوق وفواتير البيع'), expense: t('فواتير المصاريف'), doc: t('مستندات أخرى') }, INV = Object.entries(FG).filter(([k]) => k !== 'doc');
 const EXT = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'text/xml': 'xml', 'application/xml': 'xml' }, MIME = { pdf: 'application/pdf', jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', xml: 'text/xml' };
 const extOf = f => EXT[f.type] || (/\.(pdf|jpe?g|png|webp|xml)$/i.exec(f.name || '')?.[1].toLowerCase().replace('jpeg', 'jpg')) || '';
-const MAXF = 20 * 1048576, size = b => `<bdi>${b < 1048576 ? Math.max(1, Math.round(b / 1024)) + ' KB' : (b / 1048576).toFixed(1).replace('.', ',') + ' MB'}</bdi>`;
+const MAXF = 20 * 1048576, size = b => `<bdi>${b < 1048576 ? Math.ceil(b / 1024) + ' KB' : (b / 1048576).toFixed(1).replace('.', ',') + ' MB'}</bdi>`;
 const metaOf = e => ({ grp: e.kind, date: e.date, who: e.who, no: e.no, cat: e.cat, amount: C.gross(e), entry: e.id });
 // الصور الكبيرة تُصغَّر قبل الحفظ وتبقى واضحة للقراءة
 async function pack(file) {
@@ -328,23 +328,23 @@ async function addFile(p, file, meta) {
 async function setFile(p, f) { await Store.setFile(p.id, f); upsert(p.files, f); }
 async function delFile(p, f) { await Store.delFile(p.id, f); p.files = p.files.filter(x => x.id !== f.id); }
 const fname = f => Export.fileName(f);
-const fileRow = f => `<li><button class="row file" data-file="${esc(f.id)}"><span class="ft" aria-hidden="true">${f.ext}</span><span><b dir="auto">${esc(f.who || (f.grp === 'sale' ? t('تقرير الصندوق') : L(f.cat) || FG[f.grp]))}</b><small dir="ltr">${esc(fname(f))}</small></span><span class="amt">${f.amount ? eur(f.amount) : ''}<small>${dm(f.date)}</small></span></button></li>`;
-const inPer = () => { const [a, b] = C.range(st.unit, st.at); return P().files.filter(f => f.date >= a && f.date <= b); };
+const fileRow = f => `<li><button class="row file" data-file="${esc(f.id)}"><span class="ft" aria-hidden="true">${f.ext}</span><span><b dir="auto">${esc(f.grp === 'doc' ? f.no : f.who || (f.grp === 'sale' ? t('تقرير الصندوق') : L(f.cat) || FG[f.grp]))}</b><small dir="ltr">${esc(fname(f))}</small></span><span class="amt">${f.amount ? eur(f.amount) : ''}<small>${dm(f.date)}</small></span></button></li>`;
+const inPer = () => { const [a, b] = C.range(st.unit, st.at); return P().files.filter(f => f.grp !== 'doc' && f.date >= a && f.date <= b); };
 const catSel = (attr, v) => `<select ${attr}><option value="">${t('اختر')}</option>${CATS.map(c => `<option value="${c}" ${c === v ? 'selected' : ''}>${L(c)}</option>`).join('')}</select>`;
-const upMeta = x => ({ id: x.id, grp: x.grp, date: x.date || today(), who: x.who.trim(), no: x.no.trim(), cat: x.grp === 'expense' ? x.cat : '', amount: parse(x.amount) || 0, ext: x.ext });
+const upMeta = x => ({ id: x.id, grp: x.grp, date: x.date || today(), who: x.who.trim(), no: x.no.trim(), cat: x.grp === 'expense' ? x.cat : '', amount: x.grp === 'doc' ? 0 : parse(x.amount) || 0, ext: x.ext });
 const upName = x => { const m = upMeta(x), old = P().files.some(f => f.id !== x.id && m.amount && f.amount === m.amount && f.date === m.date && f.no === m.no && f.who === m.who); return `<bdi dir="ltr">${esc(fname(m))}</bdi>${old ? `<br><b class="red">${t('هذا الملف محفوظ سابقاً.')}</b>` : ''}`; };
 // a(k) يعطي سمات الحقل: واحدة لقائمة الرفع وأخرى لنافذة التعديل
-const fFields = (x, a) => `<div class="g2"><label>${t('التاريخ')}<input ${a('date')} type="date" max="${today()}" value="${esc(x.date)}"></label><label>${t('المبلغ')}<input ${a('amount')} inputmode="decimal" autocomplete="off" placeholder="0,00" value="${esc(x.amount)}"></label></div>
+const fFields = (x, a) => x.grp === 'doc' ? `<label>${t('اسم المستند')}<input ${a('no')} dir="auto" autocomplete="off" maxlength="100" placeholder="${t('مثل: عقد إيجار')}" value="${esc(x.no)}"></label><div class="g2"><label>${t('التاريخ')}<input ${a('date')} type="date" max="${today()}" value="${esc(x.date)}"></label><label>${t('الجهة، إن وُجدت')}<input ${a('who')} dir="auto" autocomplete="off" maxlength="200" value="${esc(x.who)}"></label></div>` : `<div class="g2"><label>${t('التاريخ')}<input ${a('date')} type="date" max="${today()}" value="${esc(x.date)}"></label><label>${t('المبلغ')}<input ${a('amount')} inputmode="decimal" autocomplete="off" placeholder="0,00" value="${esc(x.amount)}"></label></div>
 <div class="g2"><label>${x.grp === 'sale' ? t('الزبون، إن وُجد') : x.grp === 'purchase' ? t('المورّد') : t('الجهة المدفوع لها')}<input ${a('who')} dir="auto" autocomplete="off" maxlength="200" value="${esc(x.who)}"></label><label>${x.grp === 'sale' ? t('رقم Z-Bon أو الفاتورة') : t('رقم الفاتورة')}<input ${a('no')} dir="auto" autocomplete="off" maxlength="100" value="${esc(x.no)}"></label></div>
 ${x.grp === 'expense' ? `<label>${t('نوع المصروف')}${catSel(a('cat'), x.cat)}</label>` : ''}`;
 V.files = () => {
-  const p = P(), l = inPer().sort((a, b) => b.date.localeCompare(a.date)), show = st.fg === 'all' ? Object.keys(FG) : [st.fg];
+  const p = P(), l = [...inPer(), ...p.files.filter(f => f.grp === 'doc')].sort((a, b) => b.date.localeCompare(a.date)), show = st.fg === 'all' ? Object.keys(FG) : [st.fg];
   return `<div class="top"><h1>${t('الملفات والفواتير')}</h1>${picker()}</div>
 <section class="send"><div><h2>${t('للمحاسب الضريبي')}</h2><p class="soft">${t('كل ملفات الفترة مفروزة في مجلدات، ومعها جدول Excel بالحركات.')}</p></div><button class="btn tagb" data-send>${t('إرسال للمحاسب الضريبي')}</button></section>
 <div class="two"><section class="fin"><h2>${t('الملفات المحفوظة')} <bdi>(${l.length})</bdi></h2><div class="chips" role="group" aria-label="${t('المجموعة')}">${[['all', t('الكل')], ...Object.entries(FG)].map(([k, x]) => `<button data-fg="${k}" aria-pressed="${st.fg === k}">${x} <bdi>${k === 'all' ? l.length : l.filter(f => f.grp === k).length}</bdi></button>`).join('')}</div>
-${show.map(g => { const x = l.filter(f => f.grp === g); return x.length || st.fg !== 'all' ? `<h3>${FG[g]}</h3><ul class="list">${x.map(fileRow).join('') || `<li class="soft">${t('لا توجد ملفات في هذه المجموعة ضمن هذه الفترة.')}</li>`}</ul>` : ''; }).join('') || `<p class="soft" style="margin-top:14px">${t('لا توجد ملفات في هذه الفترة. ارفع أول ملف، أو أرفقه عند إدخال الحركة.')}</p>`}</section>
+${show.map(g => { const x = l.filter(f => f.grp === g); return x.length || st.fg !== 'all' ? `<h3>${FG[g]}</h3><ul class="list">${x.map(fileRow).join('') || `<li class="soft">${g === 'doc' ? t('لا توجد مستندات بعد.') : t('لا توجد ملفات في هذه المجموعة ضمن هذه الفترة.')}</li>`}</ul>` : ''; }).join('') || `<p class="soft" style="margin-top:14px">${t('لا توجد ملفات في هذه الفترة. ارفع أول ملف، أو أرفقه عند إدخال الحركة.')}</p>`}</section>
 <section class="drop" id="drop"><h2 style="margin:0">${t('رفع ملفات')}</h2><p class="soft">${t('اختر المجموعة أولاً. يقرأ البرنامج كل ملف على جهازك ويقترح له اسماً، وتراجعه أنت قبل الحفظ.')}</p>
-<div class="chips col" role="group" aria-label="${t('المجموعة')}">${Object.entries(FG).map(([k, x]) => `<button data-upg="${k}" aria-pressed="${st.upg === k}">${x}</button>`).join('')}</div>
+<div class="chips col" role="group" aria-label="${t('المجموعة')}">${Object.entries(FG).map(([k, x]) => `<button data-upg="${k}" aria-pressed="${st.upg === k}">${x}</button>`).join('')}</div>${st.upg === 'doc' ? `<p class="small soft">${t('للعقود والكهرباء والتأمين وكل ما ليس فاتورة. تظهر هنا دائماً مهما كانت الفترة، ولا تُرسل للمحاسب الضريبي.')}</p>` : ''}
 <div class="acts"><label class="btn" for="ups" tabindex="0" role="button">${t('اختيار ملفات')}</label><input id="ups" type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf,.pdf,.xml"></div>
 ${st.up.map(x => `<div class="up"><div class="uph"><b dir="auto">${esc(x.file.name)}</b><button class="btn alt" data-updrop="${x.id}">${t('إزالة')}</button></div>${x.wait ? `<p class="soft">${t('جارٍ قراءة الفاتورة…')}</p><div class="skel"></div>` : `${fFields(x, k => `data-up="${x.id}:${k}" id="u-${x.id}-${k}"`)}<p class="small nm"><span class="soft">${t('الاسم عند الحفظ:')}</span><br><span id="un-${x.id}">${upName(x)}</span></p>`}</div>`).join('')}
 ${st.up.length ? `<button class="btn" data-upsave ${st.up.some(x => x.wait) ? 'disabled' : ''}>${t('حفظ الملفات')} <bdi>(${st.up.length})</bdi></button>` : ''}
@@ -353,27 +353,28 @@ ${st.up.length ? `<button class="btn" data-upsave ${st.up.some(x => x.wait) ? 'd
 // إعادة الرسم مع بقاء المؤشر في مكانه
 function redraw() { const a = document.activeElement, id = a?.id, at = a?.type === 'date' ? null : a?.selectionStart; render(); if (id && $(id)) { $(id).focus(); if (at != null) try { $(id).setSelectionRange(at, at); } catch {} } }
 let qBusy = false;
-async function queue(files) {
+async function queue(files, src) {
   const good = files.filter(f => extOf(f) && f.size <= 40 * 1048576); if (good.length < files.length) toast(t('بعض الملفات غير مدعومة. استخدم صورة أو PDF أو XML، حتى 20 ميغابايت.'));
-  st.up.push(...good.map(file => ({ id: uid(), file, ext: extOf(file), grp: st.upg, date: today(), who: '', no: '', cat: '', amount: '', wait: true }))); render();
+  st.up.push(...good.map(file => ({ id: uid(), file, ext: extOf(file), grp: st.upg, date: today(), who: '', no: '', cat: '', amount: '', wait: true, src }))); render();
   if (qBusy) return; qBusy = true; const shop = cur?.id;
   for (let x; cur?.id === shop && (x = st.up.find(u => u.wait));) {
-    try { const r = await Reader.read(x.file); Object.assign(x, { date: r.date && r.date <= today() ? r.date : x.date, who: x.grp === 'sale' ? '' : r.who, no: r.no, amount: back(r.total || r.g[7] + r.g[19] + r.g[0]) }); if (x.grp === 'expense') x.cat = P().entries.filter(e => e.who === x.who && e.cat).pop()?.cat || ''; } catch (e) { console.warn(e); }
+    const doc = x.grp === 'doc'; if (doc) Object.assign(x, { no: x.file.name.replace(/\.\w+$/, '').slice(0, 100), who: '', cat: '', amount: '' });
+    else try { const r = await Reader.read(x.file); if (x.grp === 'doc') continue; Object.assign(x, { date: r.date && r.date <= today() ? r.date : x.date, who: x.grp === 'sale' ? '' : r.who, no: r.no, amount: back(r.total || r.g[7] + r.g[19] + r.g[0]) }); if (x.grp === 'expense') x.cat = P().entries.filter(e => e.who === x.who && e.cat).pop()?.cat || ''; } catch (e) { console.warn(e); }
     x.wait = false; if (st.view === 'files' && cur?.id === shop) redraw();
   }
   qBusy = false; if (st.up.some(u => u.wait)) queue([]);
 }
-const badMeta = x => !x.date || x.date > today() ? t('اختر تاريخاً صحيحاً ليس في المستقبل.') : Number.isNaN(parse(x.amount)) ? t('اكتب المبالغ بهذا الشكل: 1234,56') : x.grp === 'expense' && !x.cat ? t('اختر نوع المصروف.') : '';
+const badMeta = x => x.grp === 'doc' && !x.no.trim() ? t('اكتب اسم المستند.') : !x.date || x.date > today() ? t('اختر تاريخاً صحيحاً ليس في المستقبل.') : Number.isNaN(parse(x.amount || '')) ? t('اكتب المبالغ بهذا الشكل: 1234,56') : x.grp === 'expense' && !x.cat ? t('اختر نوع المصروف.') : '';
 function saveUps() {
   const p = P(), bad = st.up.find(badMeta); if (bad) { $(`u-${bad.id}-date`)?.scrollIntoView({ block: 'center' }); return toast(`${esc(bad.file.name)}: ${badMeta(bad)}`); }
   let n = 0;
-  act(async () => { while (st.up.length) { const x = st.up[0]; await addFile(p, x.file, upMeta(x)); st.up.shift(); n++; } }, () => { render(); toast(`${t('تم حفظ الملفات. العدد:')} ${n}`, null, OK); });
+  act(async () => { while (st.up.length) { const x = st.up[0]; await addFile(p, x.file, upMeta(x)); st.up.shift(); n++; await used(x.src); } }, () => { render(); toast(`${t('تم حفظ الملفات. العدد:')} ${n}`, null, OK); });
 }
 let openF = null, blobUrl = '';
 const dropUrl = () => { if (blobUrl) URL.revokeObjectURL(blobUrl); blobUrl = ''; };
 async function showFile(f) {
   openF = f; dropUrl(); const p = P(), e = f.entry && p.raw.find(x => x.id === f.entry);
-  $('dlg').innerHTML = `<h2>${esc(f.who || FG[f.grp])}</h2><p class="small nm"><bdi dir="ltr">${esc(fname(f))}</bdi></p><p class="soft">${FG[f.grp]}${t('، ')}${dfull(f.date)}${t('، ')}${size(f.size)}</p><div id="prev"><div class="skel"></div></div><div class="acts"><a class="btn" id="fdown" aria-disabled="true">${t('تنزيل')}</a><button class="btn alt" data-fedit>${t('تعديل')}</button>${e ? `<button class="btn alt" data-edit="${esc(e.id)}">${t('فتح الحركة')}</button>` : ''}<button class="btn no" data-fdel>${t('حذف')}</button><button class="btn alt" data-close>${t('إغلاق')}</button></div>`;
+  $('dlg').innerHTML = `<h2>${esc((f.grp === 'doc' ? f.no : f.who) || FG[f.grp])}</h2><p class="small nm"><bdi dir="ltr">${esc(fname(f))}</bdi></p><p class="soft">${FG[f.grp]}${t('، ')}${dfull(f.date)}${t('، ')}${size(f.size)}</p><div id="prev"><div class="skel"></div></div><div class="acts"><a class="btn" id="fdown" aria-disabled="true">${t('تنزيل')}</a><button class="btn alt" data-fedit>${t('تعديل')}</button>${e ? `<button class="btn alt" data-edit="${esc(e.id)}">${t('فتح الحركة')}</button>` : ''}<button class="btn no" data-fdel>${t('حذف')}</button><button class="btn alt" data-close>${t('إغلاق')}</button></div>`;
   $('dlg').showModal();
   try {
     const b = await Store.fileBlob(p.id, f); if (openF !== f || !$('prev')) return;
@@ -393,7 +394,7 @@ const perCode = () => ({ day: st.at, month: st.at.slice(0, 7), quarter: `${st.at
 let ready = null;
 function askSend() {
   const [a, b] = C.range(st.unit, st.at), n = P().entries.filter(e => e.date >= a && e.date <= b && e.date <= today()).length, l = inPer(), miss = P().raw.filter(e => e.date >= a && e.date <= b && e.kind !== 'sale' && !P().files.some(f => f.entry === e.id)).length; ready = null;
-  $('dlg').innerHTML = `<h2>${t('إرسال للمحاسب الضريبي')}</h2><dl class="kv"><div><dt>${t('الفترة')}</dt><dd>${perName(st.unit, st.at)}</dd></div><div><dt>${t('الحركات في جدول Excel')}</dt><dd><bdi>${n}</bdi></dd></div>${Object.entries(FG).map(([k, x]) => `<div><dt>${x}</dt><dd><bdi>${l.filter(f => f.grp === k).length}</bdi></dd></div>`).join('')}</dl>
+  $('dlg').innerHTML = `<h2>${t('إرسال للمحاسب الضريبي')}</h2><dl class="kv"><div><dt>${t('الفترة')}</dt><dd>${perName(st.unit, st.at)}</dd></div><div><dt>${t('الحركات في جدول Excel')}</dt><dd><bdi>${n}</bdi></dd></div>${INV.map(([k, x]) => `<div><dt>${x}</dt><dd><bdi>${l.filter(f => f.grp === k).length}</bdi></dd></div>`).join('')}</dl>
 ${miss ? `<p class="note">${t('مشتريات ومصاريف ليس لها ملف مرفق:')} <bdi>${miss}</bdi></p>` : ''}
 <form id="advform" novalidate><label for="adv">${t('بريد المحاسب الضريبي')}<small class="soft">${t('اختياري، ويُحفظ لهذا المشروع')}</small><input id="adv" type="email" dir="ltr" autocomplete="off" maxlength="200" value="${esc(P().advisor)}"></label><p class="soft" id="advst" role="status"></p><div class="acts" id="advacts"><button class="btn">${t('تجهيز الملف')}</button><button class="btn alt" type="button" data-close>${t('إلغاء')}</button></div></form>`; $('dlg').showModal();
 }
@@ -494,13 +495,13 @@ async function checkIn() {
   if (!signedIn || !cur) return; const l = [];
   try { const c = await caches.open(SHARE); for (const q of await c.keys()) { const r = await c.match(q); l.push({ key: q.url, at: +r.headers.get('x-at') || 0, async get() { const b = await (await c.match(q)).blob(); return new File([b], decodeURIComponent(r.headers.get('x-name')) || t('ملف مشترك'), { type: b.type }); }, drop: () => c.delete(q) }); } } catch (e) { console.warn(e); }
   try { for (const x of await Store.inbox()) l.push({ key: x.id, at: +new Date(x.at), size: x.size, async get() { return new File([await Store.inboxBlob(x)], `${t('ملف مشترك')} ${stamp(x.at).replace(/<[^>]+>/g, '').replace(/:/g, '-')}.${x.ext}`, { type: x.ext === 'heic' ? 'image/heic' : MIME[x.ext] }); }, drop: () => Store.delInbox(x) }); } catch (e) { console.warn(e); }
-  if (!signedIn) return; const old = attSrc?.key; incoming = l.filter(x => x.key !== old).sort((a, b) => a.at - b.at); askNext();
+  if (!signedIn) return; const old = [attSrc?.key, ...st.up.map(x => x.src?.key)]; incoming = l.filter(x => !old.includes(x.key)).sort((a, b) => a.at - b.at); askNext();
 }
 function askNext() {
   incoming.sort((a, b) => later.has(a.key) - later.has(b.key)); const x = incoming[0];
   if (!x || later.has(x.key) || attach || reading || $('dlg').open || busy || !cur || st.up.length || document.hidden || st.view === 'add' && (st.draft.id || st.draft.g7 || st.draft.g19 || st.draft.g0)) return;
   $('dlg').innerHTML = `<h2 tabindex="-1" autofocus style="outline:0">${t('وصل ملف جديد')}</h2><p class="soft nm" id="inname">&nbsp;</p><div id="inprev"></div>${shops.length > 1 ? `<label for="inshop">${t('المشروع')}<select id="inshop">${shops.map(s => `<option value="${esc(s.id)}" ${s.id === cur.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>` : ''}
-<h3>${t('ما نوع هذا الملف؟')}</h3><div class="kinds"><button data-inkind="purchase">${t('مشتريات')}<small>${t('فاتورة بضاعة من مورّد')}</small></button><button data-inkind="sale">${t('مبيعات')}<small>${t('تقرير الصندوق أو فاتورة بيع')}</small></button><button data-inkind="expense">${t('مصروف')}<small>${t('كهرباء، إيجار، صيانة وغيرها')}</small></button></div>
+<h3>${t('ما نوع هذا الملف؟')}</h3><div class="kinds"><button data-inkind="purchase">${t('مشتريات')}<small>${t('فاتورة بضاعة من مورّد')}</small></button><button data-inkind="sale">${t('مبيعات')}<small>${t('تقرير الصندوق أو فاتورة بيع')}</small></button><button data-inkind="expense">${t('مصروف')}<small>${t('كهرباء، إيجار، صيانة وغيرها')}</small></button><button data-inkind="doc">${t('مستند آخر')}<small>${t('عقد أو أي ورقة ليست فاتورة')}</small></button></div>
 <p class="small soft">${t('تُقرأ المعلومات بعد اختيارك، ثم تراجعها وتحفظ.')}${incoming.length > 1 ? ` ${t('ملفات أخرى بانتظارك:')} <bdi>${incoming.length - 1}</bdi>` : ''}</p><div class="acts"><button class="btn alt" data-inlater>${t('لاحقاً')}</button><button class="btn no" data-indrop>${t('حذف الملف')}</button></div>`;
   $('dlg').showModal();
   x.file ||= x.get().then(toPic); x.file.then(f => { if (incoming[0] !== x || !$('inname')) return; $('inname').innerHTML = `<bdi>${esc(f.name.replace(/\.\w+$/, ''))}</bdi> <bdi style="white-space:nowrap">${size(f.size)}</bdi>`; if (f.type.startsWith('image/')) { dropUrl(); blobUrl = URL.createObjectURL(f); $('inprev').innerHTML = `<img class="inimg" src="${blobUrl}" alt="${t('صورة الملف')}">`; } }).catch(e => { x.file = null; if ($('inname')) $('inname').textContent = t('تعذّر فتح الملف.') + ' ' + why(e); });
@@ -515,6 +516,7 @@ async function takeIn(kind) {
   try { f = await (x.file ||= x.get().then(toPic)); } catch (e) { x.file = null; return toast(t('تعذّر فتح الملف.') + ' ' + why(e)); }
   if (!extOf(f)) return toast(t('نوع الملف غير مدعوم. استخدم صورة أو PDF أو XML.'));
   $('dlg').close(); if (shop !== cur.id || st.twin) await openShop(shop, 'add'); if (cur?.id !== shop) return;
+  if (kind === 'doc') { incoming = incoming.filter(i => i !== x); st.upg = 'doc'; if (st.view !== 'files') { location.hash = 'files'; await new Promise(ok => setTimeout(ok, 60)); } return queue([f], x); }
   clearPhoto(); st.draft = blank(kind); attSrc = x; incoming = incoming.filter(i => i !== x); if (st.view !== 'add') { location.hash = 'add'; await new Promise(ok => setTimeout(ok, 60)); } readFile(f);
 }
 async function loadKey() { if (Store.demo) return; try { keyAt = await Store.shareKey(); if (st.view === 's-share') render(); } catch (e) { why(e); } }
@@ -528,7 +530,7 @@ V['s-share'] = () => {
 function fileClick(el, s) {
   if (s.file) { const f = P().files.find(x => x.id === s.file); if (f) showFile(f); }
   else if (s.fg) { st.fg = s.fg; render(); }
-  else if (s.upg) { st.upg = s.upg; st.up.forEach(x => x.grp = s.upg); render(); }
+  else if (s.upg) { st.upg = s.upg; st.up.forEach(x => { if ((x.grp === 'doc') !== (s.upg === 'doc')) x.wait = true; x.grp = s.upg; }); render(); if (!qBusy && st.up.some(x => x.wait)) queue([]); }
   else if (s.updrop) { st.up = st.up.filter(x => x.id !== s.updrop); render(); }
   else if ('upsave' in s) saveUps();
   else if ('unattach' in s) { clearPhoto(); render(); }

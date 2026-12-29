@@ -625,7 +625,16 @@ const D = {
   "لا توجد ملفات تنتظر النقل.": ["Es warten keine Dateien.","No files are waiting."],
   "فصل OneDrive؟": ["OneDrive trennen?","Disconnect OneDrive?"],
   "تبقى الملفات المنقولة في مجلدك، لكنها لا تُفتح من البرنامج حتى تعيد الربط بالحساب نفسه.": ["Verschobene Dateien bleiben in Ihrem Ordner, lassen sich hier aber erst wieder öffnen, wenn Sie dasselbe Konto erneut verbinden.","Moved files stay in your folder, but cannot be opened here until you connect the same account again."],
-  "تم الفصل": ["Getrennt","Disconnected"]
+  "تم الفصل": ["Getrennt","Disconnected"],
+  "مستندات أخرى": ["Weitere Dokumente","Other documents"],
+  "اسم المستند": ["Name des Dokuments","Document name"],
+  "مثل: عقد إيجار": ["z. B. Mietvertrag","e.g. rental contract"],
+  "الجهة، إن وُجدت": ["Von wem (falls bekannt)","From whom, if known"],
+  "لا توجد مستندات بعد.": ["Noch keine Dokumente.","No documents yet."],
+  "للعقود والكهرباء والتأمين وكل ما ليس فاتورة. تظهر هنا دائماً مهما كانت الفترة، ولا تُرسل للمحاسب الضريبي.": ["Für Verträge, Strom, Versicherung und alles, was keine Rechnung ist. Sie erscheinen hier unabhängig vom Zeitraum und gehen nicht an den Steuerberater.","For contracts, electricity, insurance and anything that is not an invoice. They always appear here, whatever the period, and are not sent to the tax adviser."],
+  "اكتب اسم المستند.": ["Geben Sie einen Namen für das Dokument ein.","Enter a name for the document."],
+  "مستند آخر": ["Anderes Dokument","Other document"],
+  "عقد أو أي ورقة ليست فاتورة": ["Vertrag oder anderes Papier, das keine Rechnung ist","A contract or any paper that is not an invoice"]
 };
 const at = { de: 0, en: 1 }[Prefs.lang];
 window.t = s => { if (at == null) return s; const k = s.trim(), r = D[k]?.[at]; return r ? s.replace(k, () => r) : s; };

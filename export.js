@@ -6,7 +6,7 @@
   const CAT = /*raw*/ { 'إيجار': 'Miete', 'رواتب': 'Löhne', 'كهرباء وماء': 'Strom-Wasser', 'هاتف وإنترنت': 'Telefon-Internet', 'تأمين': 'Versicherung', 'محاسب ضريبي': 'Steuerberater', 'صيانة وتنظيف': 'Wartung-Reinigung', 'أكياس وتغليف': 'Verpackung', 'سيارة ونقل': 'Fahrzeug-Transport', 'إعلانات': 'Werbung', 'أخرى': 'Sonstiges' };
   const clean = (s, n) => String(s || '').normalize('NFC').replace(/[^\p{L}\p{M}\p{N}.\- ]+/gu, ' ').trim().replace(/\s+/g, '-').replace(/-{2,}/g, '-').slice(0, n).replace(/^[.\-]+|[.\-]+$/g, '');
   const eur = c => (c / 100).toFixed(2).replace('.', ',') + '-EUR';
-  const fileName = f => [f.date, G[f.grp][1], f.grp === 'expense' && f.cat ? clean(CAT[f.cat] || f.cat, 30) : '', clean(f.who, 40), clean(f.no, 40), f.amount ? eur(f.amount) : ''].filter(Boolean).join('_') + '.' + f.ext;
+  const fileName = f => f.grp === 'doc' ? [f.date, clean(f.no, 60) || 'Dokument', clean(f.who, 40)].filter(Boolean).join('_') + '.' + f.ext : [f.date, G[f.grp][1], f.grp === 'expense' && f.cat ? clean(CAT[f.cat] || f.cat, 30) : '', clean(f.who, 40), clean(f.no, 40), f.amount ? eur(f.amount) : ''].filter(Boolean).join('_') + '.' + f.ext;
   function names(files) { // لا يتكرر اسم داخل المجموعة الواحدة
     const seen = new Set(), r = new Map();
     for (const f of files) { const n = fileName(f), at = n.lastIndexOf('.'); let x = n; for (let i = 2; seen.has(f.grp + x.toLowerCase()); i++) x = `${n.slice(0, at)}_${i}${n.slice(at)}`; seen.add(f.grp + x.toLowerCase()); r.set(f.id, x); }
