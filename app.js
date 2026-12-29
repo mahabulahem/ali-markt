@@ -38,19 +38,20 @@ const recall = () => { try { return localStorage.getItem('ali-markt-shop'); } ca
 const blank = (kind = 'sale') => ({ id: '', kind, date: today(), who: '', no: '', cat: '', note: '', fixed: false, monthly: false, card: '', g7: '', g19: '', g0: '', msg: '' });
 const xblank = (dir = 'out') => ({ id: '', dir, date: today(), who: '', cat: '', amount: '', monthly: false });
 const rblank = () => ({ id: '', dir: 'out', who: '', cat: '', g7: '', g19: '', g0: '', day: '1', from: today().slice(0, 7), to: '' });
-let st = { view: 'home', twin: false, x: xblank(), rule: rblank(), unit: 'month', at: today(), year: +today().slice(0, 4), q: '', f: 'all', show: 60, draft: blank() };
-let photo = '', reading = null, toastT, bk = null, depth = 0, shown = 0;
-const VERSION = 9;
+let st = { view: 'home', fg: 'all', up: [], upg: 'purchase', twin: false, x: xblank(), rule: rblank(), unit: 'month', at: today(), year: +today().slice(0, 4), q: '', f: 'all', show: 60, draft: blank() };
+let photo = '', attach = null, as = '', adm = null, pay = null, reading = null, toastT, bk = null, depth = 0, shown = 0;
+const VERSION = 10;
 
 const ICON = {
   home: '<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/>', entries: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>', add: '<path d="M12 5v14M5 12h14"/>',
   profit: '<path d="M4 20h16M7 16v-5M12 16V5M17 16v-8"/>', tax: '<path d="M6 18L18 6"/><circle cx="7.5" cy="7.5" r="2.5"/><circle cx="16.5" cy="16.5" r="2.5"/>', fixed: '<path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2"/><path d="M20 4v5h-5M4 20v-5h5"/>', business: '<circle cx="12" cy="12" r="3.2"/><path d="M12 3.5v2.6M12 17.9v2.6M3.5 12h2.6M17.9 12h2.6M6 6l1.8 1.8M16.2 16.2L18 18M6 18l1.8-1.8M16.2 7.8L18 6"/>',
   back: '<path d="M9 5l7 7-7 7"/>', refresh: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3L20 9.2"/><path d="M20 4.2v5h-5"/>',
   projects: '<path d="M4 9l2-5h12l2 5M5 9v11h14V9M4 9h16"/>', twin: '<rect x="4" y="4" width="11" height="11" rx="1.5"/><path d="M9 18.5V20h11V9h-1.5"/>', data: '<path d="M4 7c0-2 3.6-3 8-3s8 1 8 3-3.6 3-8 3-8-1-8-3z"/><path d="M4 7v10c0 2 3.6 3 8 3s8-1 8-3V7M4 12c0 2 3.6 3 8 3s8-1 8-3"/>',
+  files: '<path d="M3.500 7.500V18a1.500 1.500 0 0 0 1.500 1.500h14a1.500 1.500 0 0 0 1.500-1.500V9a1.500 1.500 0 0 0-1.500-1.500h-7L10 5H5a1.500 1.500 0 0 0-1.500 1.500z"/><path d="M8 12h8M8 15.500h5"/>', card: '<rect x="3.500" y="6" width="17" height="12.500" rx="1.500"/><path d="M3.500 10h17M7 15h4"/>',
   look: '<path d="M12 4a8 8 0 1 0 0 16c1.6 0 2-1 1.6-2.2-.5-1.5.4-2.8 2-2.8H18c1.300 0 2-1 2-2.500C20 7.500 16.400 4 12 4z"/><circle cx="8" cy="11" r=".6"/><circle cx="11" cy="8" r=".6"/><circle cx="15" cy="8.500" r=".6"/>', lock: '<rect x="5" y="11" width="14" height="9" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   users: '<circle cx="9" cy="8.500" r="3.500"/><path d="M3 20c0-3.500 2.700-5.500 6-5.500s6 2 6 5.500M16 5.300a3.500 3.500 0 0 1 0 6.400M18 14.900c1.900.8 3 2.600 3 5.100"/>', about: '<circle cx="12" cy="12" r="8.500"/><path d="M12 11v5.500M12 7.500v.1"/>'
 };
-const NAV = [['home', t('الرئيسية')], ['entries', t('الحركات')], ['add', t('إدخال')], ['profit', t('الأرباح')], ['tax', t('الضريبة')], ['fixed', t('المبالغ الثابتة')], ['business', t('الإعدادات')]];
+const NAV = [['home', t('الرئيسية')], ['entries', t('الحركات')], ['add', t('إدخال')], ['profit', t('الأرباح')], ['tax', t('الضريبة')], ['files', t('الملفات')], ['fixed', t('المبالغ الثابتة')], ['business', t('الإعدادات')]];
 const svg = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
 const WORD = /*raw*/ '<svg class="wm" aria-hidden="true" viewBox="-7.0 -70.0 416.0 104.0"><g transform="translate(-26 0)"><g fill="none" stroke="currentColor" stroke-width="16"><g transform="translate(164 -145) rotate(90)"><path d="M128 0V-25a17 17 0 0 1 34 0V0"/></g></g></g><g transform="translate(-31 0)"><g fill="none" stroke="currentColor" stroke-width="16"><path d="M92 -25V4a22 22 0 0 1 -22 22H54a22 22 0 0 1 -22 -22V-12"/><circle cx="75" cy="-25" r="17"/><circle cx="135" cy="-25" r="17"/><path d="M152 -25V9a17 17 0 0 1 -17 17H115"/></g><circle cx="65" cy="-62" r="7.5" fill="currentColor"/><circle cx="85" cy="-62" r="7.5" fill="currentColor"/></g><g fill="none" stroke="currentColor" stroke-width="16"><path d="M268.500 -25V-3.500a34 34 0 0 1 -68 0V-25" stroke-width="8"/><path d="M267 -8H384a17 17 0 0 0 0 -34H350a17 17 0 0 0 -17 17V-8M304 -8V-34"/></g><circle class="c" cx="234.5" cy="-37" r="9" fill="none" stroke="currentColor" stroke-width="5.500"/><path d="M218.5 -37.0L215.5 -37.0" fill="none" stroke="currentColor" stroke-width="5.500"/><path d="M220.6 -45.0L216.7 -47.3" fill="none" stroke="currentColor" stroke-width="5.500"/><path d="M226.5 -50.9L223.4 -56.2" fill="none" stroke="currentColor" stroke-width="5.500"/><path d="M234.5 -53.0L234.5 -60.8" fill="none" stroke="currentColor" stroke-width="5.500"/><path d="M242.5 -50.9L247.2 -59.0" fill="none" stroke="currentColor" stroke-width="5.500"/><path d="M248.4 -45.0L257.9 -50.5" fill="none" stroke="currentColor" stroke-width="5.500"/><path d="M250.5 -37.0L263.1 -37.0" fill="none" stroke="currentColor" stroke-width="5.500"/></svg>';
 const WL = '<svg class="lt" aria-hidden="true" viewBox="0 -70 421 109"><g fill="none" stroke="currentColor" stroke-width="16"><path d="M44 -62H21.500a13.500 13.500 0 0 0 0 27H28.500a13.500 13.500 0 0 1 0 27H4"/><path d="M68 -50V-25a17 17 0 0 0 34 0V-50"/><path d="M128 0V-25a17 17 0 0 1 34 0V0"/><path d="M188 0V-62H205a27 27 0 0 1 0 54H188"/><g stroke-width="8"><circle cx="273" cy="-25" r="21"/><circle cx="331" cy="-25" r="21"/></g><path d="M374 -70V0M374 -35H396a17 17 0 0 0 17 -17V-70M396 -35a17 17 0 0 1 17 17V0"/></g><path class="sm" d="M267.7 22Q302 46 336.3 22" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round"/><path d="M261.2 -53.1L258.3 -60.0" fill="none" stroke="currentColor" stroke-width="5.500"/><path d="M273.0 -55.5L273.0 -63.0" fill="none" stroke="currentColor" stroke-width="5.500"/><path d="M284.8 -53.1L287.7 -60.0" fill="none" stroke="currentColor" stroke-width="5.500"/><path d="M319.2 -53.1L316.3 -60.0" fill="none" stroke="currentColor" stroke-width="5.500"/><path d="M331.0 -55.5L331.0 -63.0" fill="none" stroke="currentColor" stroke-width="5.500"/><path d="M342.8 -53.1L345.7 -60.0" fill="none" stroke="currentColor" stroke-width="5.500"/></svg>';
@@ -64,7 +65,7 @@ function chrome() {
   $('gear').toggleAttribute('aria-current', st.view === 'business' || isSet());
   $('nav').setAttribute('aria-label', t('القائمة'));
   document.body.classList.toggle('twin', st.twin);
-  $('nav').innerHTML = NAV.filter(([v]) => !st.twin || v !== 'tax').map(([v, x]) => `<a href="#${v}" class="${v === 'add' ? 'add' : v === 'business' || v === 'fixed' && !st.twin ? 'biz' : ''}" ${st.view === v || v === 'business' && isSet() ? 'aria-current="page"' : ''}>${svg(v)}${x}</a>`).join('');
+  $('nav').innerHTML = NAV.filter(([v]) => !st.twin || v !== 'tax' && v !== 'files').map(([v, x]) => `<a href="#${v}" class="${v === 'add' ? 'add' : v === 'business' || v === 'files' || v === 'fixed' && !st.twin ? 'biz' : ''}" ${st.view === v || v === 'business' && isSet() ? 'aria-current="page"' : ''}>${svg(v)}${x}</a>`).join('');
 }
 const UN = { day: t('يوم'), month: t('شهر'), quarter: t('ربع'), year: t('سنة') };
 function perName(u, d) {
@@ -114,16 +115,17 @@ V.entries = () => {
   const q = st.q.trim().toLowerCase(), all = P().entries.filter(e => e.date <= today() && (st.f === 'all' || e.kind === st.f) && (!q || [e.who, e.no, L(e.cat), e.note, KIND[e.kind], dfull(e.date), back(C.gross(e))].join(' ').toLowerCase().includes(q))).sort((a, b) => b.date.localeCompare(a.date));
   let d = '';
   return `<div class="top"><h1>${t('الحركات')}</h1><p class="soft">${t('عدد الحركات:')} <bdi>${all.length}</bdi></p></div>
+<a class="btn alt tofiles" href="#files">${svg('files')}${t('الملفات والفواتير المحفوظة')}</a>
 <div class="filters"><input id="q" type="search" placeholder="${t('ابحث باسم المورّد أو الرقم أو المبلغ')}" aria-label="${t('بحث')}" value="${esc(st.q)}"><div class="seg" role="group" aria-label="${t('النوع')}">${[['all', t('الكل')], ...Object.entries(KIND)].map(([k, x]) => `<button data-f="${k}" aria-pressed="${st.f === k}">${x}</button>`).join('')}</div></div>
 <ul class="list">${all.slice(0, st.show).map(e => (e.date !== d ? `<li class="day">${dfull(d = e.date)} <bdi>${e.date.slice(0, 4)}</bdi></li>` : '') + row(e)).join('') || `<li class="soft">${t('لا توجد نتائج. جرّب كلمة أخرى.')}</li>`}</ul>
 ${all.length > st.show ? `<div><button class="btn alt" data-more>${t('عرض المزيد')}</button></div>` : ''}`;
 };
 
 V.add = () => {
-  const d = st.draft, sale = d.kind === 'sale', names = [...new Set(P().entries.filter(e => e.kind === d.kind).map(e => e.who).filter(Boolean))];
+  const d = st.draft, sale = d.kind === 'sale', linked = d.id ? P().files.filter(f => f.entry === d.id) : [], names = [...new Set(P().entries.filter(e => e.kind === d.kind).map(e => e.who).filter(Boolean))];
   const fl = (id, ti, sm) => `<label for="${id}"><span>${ti}<br><small>${sm}</small></span><input id="${id}" inputmode="decimal" autocomplete="off" placeholder="0,00" value="${esc(d[id])}"></label>`;
   return `<div class="top"><h1>${d.id ? t('تعديل حركة') : t('إدخال جديد')}</h1>${d.id ? `<button class="btn alt" data-new>${t('إلغاء التعديل')}</button>` : ''}</div>
-<div class="${sale ? '' : 'two'}"><form id="form" novalidate ${sale ? 'style="max-width:680px"' : ''}>
+<div class="two"><form id="form" novalidate>
 <div class="seg full" role="group" aria-label="${t('نوع الحركة')}">${[['sale', t('مبيعات')], ['purchase', t('مشتريات')], ['expense', t('مصروف')]].map(([k, x]) => `<button type="button" data-kind="${k}" aria-pressed="${d.kind === k}">${x}</button>`).join('')}</div>
 ${d.msg ? `<p class="note">${esc(d.msg)}</p>` : ''}
 <div class="g2"><label for="date">${t('التاريخ')}<input id="date" type="date" value="${d.date}" max="${today()}"></label><label for="no">${sale ? t('رقم Z-Bon') : t('رقم الفاتورة')}<input id="no" dir="auto" autocomplete="off" value="${esc(d.no)}"></label></div>
@@ -135,9 +137,9 @@ ${sale ? fl('card', t('منها مدفوع بالبطاقة'), t('اختياري
 ${d.kind === 'expense' && !d.id ? `<label class="check" for="monthly"><input id="monthly" type="checkbox" ${d.monthly ? 'checked' : ''}><span>${t('يتكرر كل شهر')}<br><small>${t('تُدخله مرة واحدة، ثم يُحتسب تلقائياً في كل شهر ابتداءً من شهر التاريخ أعلاه. مثل الإيجار والاشتراكات.')}</small></span></label><p><a class="btn alt" href="#fixed">${t('عرض المبالغ الشهرية الثابتة')}</a></p>` : ''}
 <div class="sumup" id="sumup"></div><p id="err" class="red" role="alert" hidden></p>
 <div class="acts"><button class="btn" type="submit">${d.id ? t('حفظ التعديل') : t('حفظ')}</button>${d.id ? `<button class="btn no" type="button" data-del>${t('حذف الحركة')}</button>` : ''}</div></form>
-${sale ? '' : `<section class="drop" id="drop"><h2 style="margin:0">${t('قراءة الفاتورة تلقائياً')}</h2><p class="soft">${t('صورة أو PDF أو فاتورة إلكترونية XML. تتم القراءة على جهازك، ولا تُرسل الفاتورة إلى أي جهة ولا تُحفظ صورتها، فاحتفظ بالأصل.')}</p>
-<div class="acts"><label class="btn tagb" for="file" tabindex="0" role="button">${t('اختيار فاتورة')}</label><input id="file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,.pdf,.xml">${Store.demo ? `<button type="button" class="btn alt" data-try>${t('تجربة فاتورة وهمية')}</button>` : ''}</div>
-<div id="readst" role="status"></div>${photo ? `<img src="${photo}" alt="${t('الفاتورة المختارة')}">` : ''}</section>`}</div>`;
+<section class="drop" id="drop"><h2 style="margin:0">${sale ? t('إرفاق تقرير الصندوق أو فاتورة البيع') : t('قراءة الفاتورة تلقائياً')}</h2><p class="soft">${sale ? t('صورة أو PDF. يُحفظ الملف مع الحركة في مجموعته، باسم واضح.') : t('صورة أو PDF أو فاتورة إلكترونية XML. تتم القراءة على جهازك، ويُحفظ الملف مع الحركة في مجموعته باسم واضح. احتفظ بالأصل.')}</p>
+<div class="acts"><label class="btn tagb" for="file" tabindex="0" role="button">${sale ? t('اختيار ملف') : t('اختيار فاتورة')}</label><input id="file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,.pdf,.xml">${Store.demo && !sale ? `<button type="button" class="btn alt" data-try>${t('تجربة فاتورة وهمية')}</button>` : ''}</div>
+${attach ? `<div class="picked"><span><b dir="auto">${esc(attach.name)}</b><small class="soft">${t('يُحفظ عند حفظ الحركة')}</small></span><button type="button" class="btn alt" data-unattach>${t('إزالة')}</button></div>` : ''}<div id="readst" role="status"></div>${photo ? `<img src="${photo}" alt="${t('الفاتورة المختارة')}">` : ''}${linked.length ? `<h2 style="margin:8px 0 0">${t('الملفات المرفقة')}</h2><ul class="list">${linked.map(f => fileRow(f)).join('')}</ul>` : ''}</section></div>`;
 };
 function sumup() {
   if (!$('sumup')) return;
@@ -255,11 +257,13 @@ const LANGS = /*raw*/ { ar: 'العربية', de: 'Deutsch', en: 'English' };
 const head = (title, sub = '') => `<div class="top"><h1>${title}</h1>${sub ? `<p class="soft" style="width:100%">${sub}</p>` : ''}</div>`;
 V.business = () => { const n = esc(P().name); return `${head(t('الإعدادات'))}
 <div class="two groups"><section><h2>${t('المشروع «')}${n}»</h2><ul class="list card">
-${setRow('s-data', 'data', t('النسخ الاحتياطي والبيانات'), bk ? (bkLast() ? `${t('آخر نسخة:')} ${stamp(bkLast().at)}` : t('لا توجد نسخ بعد')) : t('نسخ تلقائي كل ليلة، استعادة، ملف للمحاسب'))}
+${setRow('s-data', 'data', t('النسخ الاحتياطي والبيانات'), bk ? (bkLast() ? `${t('آخر نسخة:')} ${stamp(bkLast().at)}` : t('لا توجد نسخ بعد')) : t('نسخ تلقائي كل ليلة، واستعادة'))}
+${setRow('files', 'files', t('الملفات والمحاسب الضريبي'), `${t('عدد الملفات:')} <bdi>${P().files.length}</bdi>`)}
 ${setRow('fixed', 'fixed', t('المبالغ الشهرية الثابتة'), t('الإيجار والاشتراكات وما يتكرر كل شهر'))}
 ${setRow('s-twin', 'twin', t('الحساب التوأم'), P().twin ? t('مفعّل') : t('غير مفعّل'))}
 ${Store.admin && !Store.demo ? setRow('s-users', 'users', t('المستخدمون والصلاحيات'), t('من يستطيع فتح هذا المشروع')) : ''}</ul></section>
 <section><h2>${t('البرنامج والحساب')}</h2><ul class="list card">
+${Store.demo ? '' : Store.admin ? setRow('s-accounts', 'users', t('الحسابات والاشتراكات'), t('كل من يستخدم البرنامج، واشتراكاتهم')) : setRow('s-sub', 'card', t('الاشتراك'), subLine(Store.access))}
 ${setRow('s-projects', 'projects', t('المشاريع'), t('التبديل بين المشاريع وإضافة مشروع جديد'))}
 ${setRow('s-look', 'look', t('المظهر واللغة'), t('الألوان، حجم الخط، اللغة، الحركة'))}
 ${Store.demo ? '' : setRow('s-security', 'lock', t('الأمان وتسجيل الدخول'), t('البصمة أو الوجه، كلمة المرور'))}
@@ -278,7 +282,7 @@ V['s-data'] = () => { const ld = lastDown(), old = !ld || Date.now() - ld > 30 *
 ${bk ? `<ul class="list">${bk.map(x => `<li><button class="row" data-bk="${esc(x.id)}"><span><b>${stamp(x.at)}</b><small>${BK[x.kind]}${t('، عدد الحركات:')} <bdi>${x.items}</bdi></small></span><i class="chev" aria-hidden="true">›</i></button></li>`).join('') || `<li class="soft">${t('لا توجد نسخ بعد. تُنشأ أول نسخة الليلة.')}</li>`}</ul>` : '<div class="skel"></div><div class="skel"></div><div class="skel"></div>'}</section>
 <div class="stackv"><section class="fin"><h2>${t('نسخة على جهازك')}</h2><p class="soft" style="margin-bottom:14px">${t('النسخ التلقائية محفوظة في الخادم نفسه. لأمان أكبر، نزّل نسخة مرة في الشهر واحفظها في مكان آخر.')}</p>${old ? `<p class="note" style="margin-bottom:14px">${ld ? t('مضى أكثر من 30 يوماً على آخر تنزيل من هذا الجهاز.') : t('لم تُنزَّل أي نسخة على هذا الجهاز بعد.')}</p>` : `<p class="small soft" style="margin-bottom:14px">${t('آخر تنزيل:')} ${stamp(+ld)}</p>`}
 <div class="acts"><button class="btn alt" data-backup>${t('تنزيل نسخة')}</button><label class="btn alt" for="restore" tabindex="0" role="button">${t('استعادة من ملف')}</label><input id="restore" class="vh" type="file" accept=".json,application/json"></div></section>
-<section class="fin"><h2>${t('ملف للمحاسب الضريبي')}</h2><p class="soft" style="margin-bottom:14px">${t('جدول بجميع الحركات، يُفتح في Excel.')}</p><button class="btn alt" data-csv>${t('تنزيل الجدول (CSV)')}</button></section></div></div>`; };
+<section class="fin"><h2>${t('صور الفواتير والملفات')}</h2><p class="soft" style="margin-bottom:14px">${t('لا تدخل الملفات في هذه النسخ. نزّلها مع جدول Excel من صفحة الملفات، واحفظها عندك.')}</p><a class="btn alt" href="#files">${t('فتح الملفات')}</a></section></div></div>`; };
 V['s-users'] = () => Store.admin && !Store.demo ? `${head(t('المستخدمون والصلاحيات'), `${t('مشروع «')}${esc(P().name)}»`)}
 <div class="two"><section class="fin"><h2>${t('من يرى هذا المشروع')}</h2><p class="soft" style="margin-bottom:8px">${t('أنت المدير وترى جميع المشاريع. من تضيفه هنا يرى هذا المشروع فقط.')}</p>${extra ? `<ul class="list">${extra.members.map(m => `<li><span><b dir="auto">${esc(m.email)}</b><small>${m.last_sign_in_at ? t('آخر دخول: ') + dm(C.iso(new Date(m.last_sign_in_at))) : t('لم يدخل بعد')}</small></span><button class="btn no" data-kick="${esc(m.user_id)}">${t('إلغاء الصلاحية')}</button></li>`).join('') || `<li class="soft">${t('لا يوجد مستخدمون آخرون في هذا المشروع.')}</li>`}</ul>` : '<div class="skel"></div><div class="skel"></div>'}</section>
 <section class="fin"><h2>${t('إضافة مستخدم')}</h2><form id="newmember"><label for="mmail">${t('بريد المستخدم')}<input id="mmail" type="email" dir="ltr" autocomplete="off"></label><div><button class="btn">${t('منح الصلاحية')}</button></div></form></section></div>` : V.business();
@@ -297,6 +301,184 @@ const installed = () => navigator.standalone || matchMedia('(display-mode: stand
 V['s-about'] = () => `${head(t('حول البرنامج'))}
 <div class="two"><section class="brand"><div role="img" aria-label="SunDooK">${WORD}</div>${WL}<small>${t('الإصدار')} <bdi>${VERSION}</bdi></small></section>
 <section class="fin"><h2>${t('إضافة البرنامج إلى الشاشة الرئيسية')}</h2>${installed() ? `<p class="soft">${t('البرنامج مضاف إلى هذا الجهاز ويعمل الآن كتطبيق.')}</p>` : `<ul class="steps"><li><b>${t('آيفون:')}</b> ${t('افتح الرابط في Safari، ثم زر المشاركة، ثم «إضافة إلى الشاشة الرئيسية».')}</li><li><b>${t('أندرويد:')}</b> ${t('افتح الرابط في Chrome، ثم القائمة، ثم «إضافة إلى الشاشة الرئيسية».')}</li></ul>`}</section></div>`;
+// الملفات: ثلاث مجموعات، والاسم يُبنى من البيانات نفسها
+const FG = { purchase: t('فواتير الشراء'), sale: t('تقارير الصندوق وفواتير البيع'), expense: t('فواتير المصاريف') };
+const EXT = { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'text/xml': 'xml', 'application/xml': 'xml' }, MIME = { pdf: 'application/pdf', jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', xml: 'text/xml' };
+const extOf = f => EXT[f.type] || (/\.(pdf|jpe?g|png|webp|xml)$/i.exec(f.name || '')?.[1].toLowerCase().replace('jpeg', 'jpg')) || '';
+const MAXF = 20 * 1048576, size = b => `<bdi>${b < 1048576 ? Math.max(1, Math.round(b / 1024)) + ' KB' : (b / 1048576).toFixed(1).replace('.', ',') + ' MB'}</bdi>`;
+const metaOf = e => ({ grp: e.kind, date: e.date, who: e.who, no: e.no, cat: e.cat, amount: C.gross(e), entry: e.id });
+// الصور الكبيرة تُصغَّر قبل الحفظ وتبقى واضحة للقراءة
+async function pack(file) {
+  const ext = extOf(file);
+  if (/jpg|png|webp/.test(ext) && file.size > 700e3) try {
+    const im = await createImageBitmap(file, { imageOrientation: 'from-image' }), k = Math.min(1, 2400 / Math.max(im.width, im.height)), c = document.createElement('canvas');
+    c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+    const b = await new Promise(ok => c.toBlob(ok, 'image/jpeg', .84)); if (b && b.size < file.size) return { blob: b, ext: 'jpg' };
+  } catch (e) { console.warn(e); }
+  return { blob: new Blob([await file.arrayBuffer()], { type: MIME[ext] }), ext };
+}
+async function addFile(p, file, meta) {
+  const { blob, ext } = await pack(file); if (blob.size > MAXF) throw Object.assign(new Error('big'), { code: 'big' });
+  const f = { id: uid(), grp: meta.grp, date: meta.date, who: meta.who || '', no: meta.no || '', cat: meta.cat || '', amount: meta.amount || 0, ext, size: blob.size, entry: meta.entry || null };
+  await Store.putFile(p.id, f, blob); p.files.push(f); return f;
+}
+async function setFile(p, f) { await Store.setFile(p.id, f); upsert(p.files, f); }
+async function delFile(p, f) { await Store.delFile(p.id, f); p.files = p.files.filter(x => x.id !== f.id); }
+const fname = f => Export.fileName(f);
+const fileRow = f => `<li><button class="row file" data-file="${esc(f.id)}"><span class="ft" aria-hidden="true">${f.ext}</span><span><b dir="auto">${esc(f.who || (f.grp === 'sale' ? t('تقرير الصندوق') : L(f.cat) || FG[f.grp]))}</b><small dir="ltr">${esc(fname(f))}</small></span><span class="amt">${f.amount ? eur(f.amount) : ''}<small>${dm(f.date)}</small></span></button></li>`;
+const inPer = () => { const [a, b] = C.range(st.unit, st.at); return P().files.filter(f => f.date >= a && f.date <= b); };
+const catSel = (attr, v) => `<select ${attr}><option value="">${t('اختر')}</option>${CATS.map(c => `<option value="${c}" ${c === v ? 'selected' : ''}>${L(c)}</option>`).join('')}</select>`;
+const upMeta = x => ({ id: x.id, grp: x.grp, date: x.date || today(), who: x.who.trim(), no: x.no.trim(), cat: x.grp === 'expense' ? x.cat : '', amount: parse(x.amount) || 0, ext: x.ext });
+const upName = x => { const m = upMeta(x), old = P().files.some(f => f.id !== x.id && m.amount && f.amount === m.amount && f.date === m.date && f.no === m.no && f.who === m.who); return `<bdi dir="ltr">${esc(fname(m))}</bdi>${old ? `<br><b class="red">${t('هذا الملف محفوظ سابقاً.')}</b>` : ''}`; };
+// a(k) يعطي سمات الحقل: واحدة لقائمة الرفع وأخرى لنافذة التعديل
+const fFields = (x, a) => `<div class="g2"><label>${t('التاريخ')}<input ${a('date')} type="date" max="${today()}" value="${esc(x.date)}"></label><label>${t('المبلغ')}<input ${a('amount')} inputmode="decimal" autocomplete="off" placeholder="0,00" value="${esc(x.amount)}"></label></div>
+<div class="g2"><label>${x.grp === 'sale' ? t('الزبون، إن وُجد') : x.grp === 'purchase' ? t('المورّد') : t('الجهة المدفوع لها')}<input ${a('who')} dir="auto" autocomplete="off" maxlength="200" value="${esc(x.who)}"></label><label>${x.grp === 'sale' ? t('رقم Z-Bon أو الفاتورة') : t('رقم الفاتورة')}<input ${a('no')} dir="auto" autocomplete="off" maxlength="100" value="${esc(x.no)}"></label></div>
+${x.grp === 'expense' ? `<label>${t('نوع المصروف')}${catSel(a('cat'), x.cat)}</label>` : ''}`;
+V.files = () => {
+  const p = P(), l = inPer().sort((a, b) => b.date.localeCompare(a.date)), show = st.fg === 'all' ? Object.keys(FG) : [st.fg];
+  return `<div class="top"><h1>${t('الملفات والفواتير')}</h1>${picker()}</div>
+<section class="send"><div><h2>${t('للمحاسب الضريبي')}</h2><p class="soft">${t('كل ملفات الفترة مفروزة في مجلدات، ومعها جدول Excel بالحركات.')}</p></div><button class="btn tagb" data-send>${t('إرسال للمحاسب الضريبي')}</button></section>
+<div class="two"><section class="fin"><h2>${t('الملفات المحفوظة')} <bdi>(${l.length})</bdi></h2><div class="chips" role="group" aria-label="${t('المجموعة')}">${[['all', t('الكل')], ...Object.entries(FG)].map(([k, x]) => `<button data-fg="${k}" aria-pressed="${st.fg === k}">${x} <bdi>${k === 'all' ? l.length : l.filter(f => f.grp === k).length}</bdi></button>`).join('')}</div>
+${show.map(g => { const x = l.filter(f => f.grp === g); return x.length || st.fg !== 'all' ? `<h3>${FG[g]}</h3><ul class="list">${x.map(fileRow).join('') || `<li class="soft">${t('لا توجد ملفات في هذه المجموعة ضمن هذه الفترة.')}</li>`}</ul>` : ''; }).join('') || `<p class="soft" style="margin-top:14px">${t('لا توجد ملفات في هذه الفترة. ارفع أول ملف، أو أرفقه عند إدخال الحركة.')}</p>`}</section>
+<section class="drop" id="drop"><h2 style="margin:0">${t('رفع ملفات')}</h2><p class="soft">${t('اختر المجموعة أولاً. يقرأ البرنامج كل ملف على جهازك ويقترح له اسماً، وتراجعه أنت قبل الحفظ.')}</p>
+<div class="chips col" role="group" aria-label="${t('المجموعة')}">${Object.entries(FG).map(([k, x]) => `<button data-upg="${k}" aria-pressed="${st.upg === k}">${x}</button>`).join('')}</div>
+<div class="acts"><label class="btn" for="ups" tabindex="0" role="button">${t('اختيار ملفات')}</label><input id="ups" type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf,.pdf,.xml"></div>
+${st.up.map(x => `<div class="up"><div class="uph"><b dir="auto">${esc(x.file.name)}</b><button class="btn alt" data-updrop="${x.id}">${t('إزالة')}</button></div>${x.wait ? `<p class="soft">${t('جارٍ قراءة الفاتورة…')}</p><div class="skel"></div>` : `${fFields(x, k => `data-up="${x.id}:${k}" id="u-${x.id}-${k}"`)}<p class="small nm"><span class="soft">${t('الاسم عند الحفظ:')}</span><br><span id="un-${x.id}">${upName(x)}</span></p>`}</div>`).join('')}
+${st.up.length ? `<button class="btn" data-upsave ${st.up.some(x => x.wait) ? 'disabled' : ''}>${t('حفظ الملفات')} <bdi>(${st.up.length})</bdi></button>` : ''}
+<p class="small soft">${t('الرفع هنا يحفظ الملف فقط. لتُحسب الفاتورة في الأرباح والضريبة أدخلها من صفحة الإدخال، ويُحفظ ملفها هنا تلقائياً.')}</p></section></div>`;
+};
+// إعادة الرسم مع بقاء المؤشر في مكانه
+function redraw() { const a = document.activeElement, id = a?.id, at = a?.type === 'date' ? null : a?.selectionStart; render(); if (id && $(id)) { $(id).focus(); if (at != null) try { $(id).setSelectionRange(at, at); } catch {} } }
+let qBusy = false;
+async function queue(files) {
+  const good = files.filter(f => extOf(f) && f.size <= 40 * 1048576); if (good.length < files.length) toast(t('بعض الملفات غير مدعومة. استخدم صورة أو PDF أو XML، حتى 20 ميغابايت.'));
+  st.up.push(...good.map(file => ({ id: uid(), file, ext: extOf(file), grp: st.upg, date: today(), who: '', no: '', cat: '', amount: '', wait: true }))); render();
+  if (qBusy) return; qBusy = true; const shop = cur?.id;
+  for (let x; cur?.id === shop && (x = st.up.find(u => u.wait));) {
+    try { const r = await Reader.read(x.file); Object.assign(x, { date: r.date && r.date <= today() ? r.date : x.date, who: x.grp === 'sale' ? '' : r.who, no: r.no, amount: back(r.total || r.g[7] + r.g[19] + r.g[0]) }); if (x.grp === 'expense') x.cat = P().entries.filter(e => e.who === x.who && e.cat).pop()?.cat || ''; } catch (e) { console.warn(e); }
+    x.wait = false; if (st.view === 'files' && cur?.id === shop) redraw();
+  }
+  qBusy = false; if (st.up.some(u => u.wait)) queue([]);
+}
+const badMeta = x => !x.date || x.date > today() ? t('اختر تاريخاً صحيحاً ليس في المستقبل.') : Number.isNaN(parse(x.amount)) ? t('اكتب المبالغ بهذا الشكل: 1234,56') : x.grp === 'expense' && !x.cat ? t('اختر نوع المصروف.') : '';
+function saveUps() {
+  const p = P(), bad = st.up.find(badMeta); if (bad) { $(`u-${bad.id}-date`)?.scrollIntoView({ block: 'center' }); return toast(`${esc(bad.file.name)}: ${badMeta(bad)}`); }
+  let n = 0;
+  act(async () => { while (st.up.length) { const x = st.up[0]; await addFile(p, x.file, upMeta(x)); st.up.shift(); n++; } }, () => { render(); toast(`${t('تم حفظ الملفات. العدد:')} ${n}`, null, OK); });
+}
+let openF = null, blobUrl = '';
+const dropUrl = () => { if (blobUrl) URL.revokeObjectURL(blobUrl); blobUrl = ''; };
+async function showFile(f) {
+  openF = f; dropUrl(); const p = P(), e = f.entry && p.raw.find(x => x.id === f.entry);
+  $('dlg').innerHTML = `<h2>${esc(f.who || FG[f.grp])}</h2><p class="small nm"><bdi dir="ltr">${esc(fname(f))}</bdi></p><p class="soft">${FG[f.grp]}${t('، ')}${dfull(f.date)}${t('، ')}${size(f.size)}</p><div id="prev"><div class="skel"></div></div><div class="acts"><a class="btn" id="fdown" aria-disabled="true">${t('تنزيل')}</a><button class="btn alt" data-fedit>${t('تعديل')}</button>${e ? `<button class="btn alt" data-edit="${esc(e.id)}">${t('فتح الحركة')}</button>` : ''}<button class="btn no" data-fdel>${t('حذف')}</button><button class="btn alt" data-close>${t('إغلاق')}</button></div>`;
+  $('dlg').showModal();
+  try {
+    const b = await Store.fileBlob(p.id, f); if (openF !== f || !$('prev')) return;
+    blobUrl = URL.createObjectURL(new Blob([b], { type: MIME[f.ext] })); const a = $('fdown'); a.href = blobUrl; a.download = fname(f); a.removeAttribute('aria-disabled');
+    // ملف XML لا يُفتح داخل المتصفح أبداً، بل يُنزَّل فقط
+    $('prev').innerHTML = /pdf|xml/.test(f.ext) ? (f.ext === 'pdf' ? `<a class="btn alt" href="${blobUrl}" target="_blank" rel="noopener">${t('عرض PDF')}</a>` : `<p class="soft">${t('فاتورة إلكترونية. نزّلها لفتحها.')}</p>`) : `<img src="${blobUrl}" alt="${t('صورة الملف')}">`;
+  } catch (x) { if ($('prev')) $('prev').innerHTML = `<p class="red">${t('تعذّر فتح الملف.')} ${why(x)}</p>`; }
+}
+function editFile() { const f = openF; $('dlg').innerHTML = `<h2>${t('تعديل بيانات الملف')}</h2><p class="soft">${t('يتغيّر اسم الملف تلقائياً حسب هذه البيانات.')}</p><form id="fedit" novalidate><label>${t('المجموعة')}<select id="fe-grp">${Object.entries(FG).map(([k, x]) => `<option value="${k}" ${k === f.grp ? 'selected' : ''}>${x}</option>`).join('')}</select></label><div id="fef"></div><p id="ferr" class="red" role="alert" hidden></p><div class="acts"><button class="btn">${t('حفظ التعديل')}</button><button class="btn alt" type="button" data-close>${t('إلغاء')}</button></div></form>`; const draw = v => { $('fef').innerHTML = fFields({ ...f, amount: back(f.amount), ...v }, k => `id="fe-${k}"`); }; draw({}); $('fe-grp').onchange = e => draw({ grp: e.target.value, ...feVals() }); if (!$('dlg').open) $('dlg').showModal(); }
+const feVals = () => Object.fromEntries(['date', 'amount', 'who', 'no', 'cat'].filter(k => $('fe-' + k)).map(k => [k, $('fe-' + k).value]));
+function submitFile() {
+  const p = P(), f = openF, v = { cat: '', ...feVals(), grp: $('fe-grp').value }, bad = badMeta(v); if (bad) { $('ferr').textContent = bad; $('ferr').hidden = false; return; }
+  const n = { ...f, ...upMeta({ ...v, id: f.id, ext: f.ext }) }; act(() => setFile(p, n), () => { $('dlg').close(); render(); toast(t('تم الحفظ'), () => setFile(p, f)); });
+}
+// ملف المحاسب الضريبي
+const perCode = () => ({ day: st.at, month: st.at.slice(0, 7), quarter: `${st.at.slice(0, 4)}-Q${Math.ceil(+st.at.slice(5, 7) / 3)}`, year: st.at.slice(0, 4) })[st.unit];
+let ready = null;
+function askSend() {
+  const [a, b] = C.range(st.unit, st.at), n = P().entries.filter(e => e.date >= a && e.date <= b && e.date <= today()).length, l = inPer(), miss = P().raw.filter(e => e.date >= a && e.date <= b && e.kind !== 'sale' && !P().files.some(f => f.entry === e.id)).length; ready = null;
+  $('dlg').innerHTML = `<h2>${t('إرسال للمحاسب الضريبي')}</h2><dl class="kv"><div><dt>${t('الفترة')}</dt><dd>${perName(st.unit, st.at)}</dd></div><div><dt>${t('الحركات في جدول Excel')}</dt><dd><bdi>${n}</bdi></dd></div>${Object.entries(FG).map(([k, x]) => `<div><dt>${x}</dt><dd><bdi>${l.filter(f => f.grp === k).length}</bdi></dd></div>`).join('')}</dl>
+${miss ? `<p class="note">${t('مشتريات ومصاريف ليس لها ملف مرفق:')} <bdi>${miss}</bdi></p>` : ''}
+<form id="advform" novalidate><label for="adv">${t('بريد المحاسب الضريبي')}<small class="soft">${t('اختياري، ويُحفظ لهذا المشروع')}</small><input id="adv" type="email" dir="ltr" autocomplete="off" maxlength="200" value="${esc(P().advisor)}"></label><p class="soft" id="advst" role="status"></p><div class="acts" id="advacts"><button class="btn">${t('تجهيز الملف')}</button><button class="btn alt" type="button" data-close>${t('إلغاء')}</button></div></form>`; $('dlg').showModal();
+}
+async function prepare() {
+  const p = P(), mail = $('adv').value.trim(), [a, b0] = C.range(st.unit, st.at), b = b0 > today() ? today() : b0, l = inPer().sort((x, y) => x.grp.localeCompare(y.grp) || x.date.localeCompare(y.date)), code = perCode();
+  if (mail && !/^[^\s@,;?&]+@[^\s@,;?&]+\.[^\s@,;?&]+$/.test(mail)) { $('adv').focus(); return toast(t('عنوان البريد غير صحيح.')); }
+  if (busy) return; busy = true; working(true); $('advacts').querySelector('.btn').disabled = true;
+  try {
+    if (mail !== p.advisor && Store.access.active) { await Store.setAdvisor(p.id, mail); p.advisor = mail; const s = shops.find(x => x.id === p.id); if (s) s.advisor = mail; }
+    const nm = Export.names(l), shop = Export.clean(p.name.replace(/[^\p{Script=Latin}\p{N} .-]/gu, ''), 40) || 'Projekt', root = `SunDooK_${shop}_${code}`, parts = []; let i = 0;
+    const next = async () => { for (let f; (f = l[i++]);) { const d = new Uint8Array(await (await Store.fileBlob(p.id, f)).arrayBuffer()); parts.push({ name: `${root}/${Export.G[f.grp][0]}/${nm.get(f.id)}`, data: d }); if ($('advst')) $('advst').innerHTML = `${t('جارٍ جمع الملفات…')} <bdi>${parts.length} / ${l.length}</bdi>`; } };
+    await Promise.all([next(), next(), next(), next()]);
+    parts.sort((x, y) => x.name < y.name ? -1 : 1);
+    const book = Export.book(p, a, b, code, l, nm); parts.unshift({ name: `${root}/Buchhaltung_${shop}_${code}.xlsx`, data: new Uint8Array(await book.arrayBuffer()) });
+    const file = new File([Export.zip(parts)], root + '.zip', { type: 'application/zip' }); ready = { file, mail, name: p.name, code };
+    busy = false; working(false); if (!$('advst') || cur !== p) return;
+    const can = !!navigator.canShare?.({ files: [file] }); ready.can = can;
+    $('advst').innerHTML = `<b>${t('الملف جاهز')}</b>${t('، ')}<bdi dir="ltr">${esc(file.name)}</bdi> (${size(file.size)})<br>${can ? t('اضغط إرسال ثم اختر البريد، فيُرفق الملف تلقائياً.') : t('هذا المتصفح لا يرفق الملف وحده: يُنزَّل الملف ويُفتح بريد جاهز، فأضف إليه الملف المنزَّل.')}${file.size > 20 * 1048576 ? `<br><b class="red">${t('الملف كبير وقد يرفضه البريد. اختر فترة أقصر، مثل شهر واحد.')}</b>` : ''}`;
+    $('advacts').innerHTML = `<button class="btn tagb" type="button" data-share>${t('إرسال')}</button><button class="btn alt" type="button" data-zipdown>${t('تنزيل فقط')}</button><button class="btn alt" type="button" data-close>${t('إغلاق')}</button>`; $('advacts').firstChild.focus();
+  } catch (e) { busy = false; working(false); if ($('advst')) { $('advst').innerHTML = `<span class="red">${t('تعذّر تجهيز الملف.')} ${why(e)}</span>`; $('advacts').querySelector('.btn').disabled = false; } }
+}
+const mailText = () => [`Buchhaltung ${ready.name} ${ready.code}`, `Guten Tag,\n\nanbei erhalten Sie die Buchhaltung für ${ready.name}, Zeitraum ${ready.code}: eine Excel-Datei mit allen Buchungen und die Belege, nach Gruppen sortiert.\n\nMit freundlichen Grüßen`];
+async function share() {
+  const [title, text] = mailText();
+  if (ready.can) { try { if (ready.mail) navigator.clipboard?.writeText(ready.mail).catch(() => {}); await navigator.share({ files: [ready.file], title, text }); $('dlg').close(); toast(t('سُلّم الملف إلى تطبيق الإرسال'), null, OK); } catch (e) { if (e.name !== 'AbortError') { ready.can = false; share(); } } return; }
+  download(ready.file.name, ready.file, 'application/zip'); location.href = `mailto:${encodeURIComponent(ready.mail).replace('%40', '@')}?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(text)}`;
+}
+// الاشتراكات
+const PLAN = { week: [t('أسبوعي'), 400, t('كل أسبوع')], month: [t('شهري'), 1200, t('كل شهر')], year: [t('سنوي'), 12000, t('كل سنة، أي 10 € في الشهر')], free: [t('مجاني'), 0, ''] };
+const dlong = s => `${dm(s)} <bdi>${s.slice(0, 4)}</bdi>`;
+const subLine = a => !a.plan ? t('الاشتراك غير مفعّل') : a.plan === 'free' && !a.until ? t('مجاني، بلا نهاية') : a.active ? `${PLAN[a.plan][0]}${t('، صالح حتى')} ${dlong(a.until)}` : `${t('انتهى في')} ${dlong(a.until)}`;
+const daysLeft = a => Math.round((C.day(a.until) - C.day(today())) / 864e5);
+function notice() {
+  if (Store.demo) return ''; const a = Store.access;
+  if (Store.admin) return as ? `<div class="bar2"><span>${t('أنت داخل حساب')} <bdi>${esc(as)}</bdi></span><button class="btn alt" data-leaveas>${t('العودة إلى الحسابات')}</button></div>` : '';
+  if (st.view === 's-sub' || a.active && (!a.until || daysLeft(a) > 3)) return '';
+  return `<div class="bar2 ${a.active ? '' : 'stop'}"><span>${a.active ? `${t('ينتهي اشتراكك في')} ${dlong(a.until)}` : `${subLine(a)}. ${t('بياناتك محفوظة ويمكنك قراءتها وتنزيلها، لكن لا يمكن إضافة شيء أو تعديله.')}`}</span><a class="btn alt" href="#s-sub">${t('تجديد الاشتراك')}</a></div>`;
+}
+const priceList = () => `<ul class="list plans">${['week', 'month', 'year'].map(k => `<li><span><b>${PLAN[k][0]}</b><small>${PLAN[k][2]}</small></span><span class="amt">${eur(PLAN[k][1])}</span></li>`).join('')}</ul>`;
+V['s-sub'] = () => Store.demo || Store.admin ? V.business() : `${head(t('الاشتراك'), `<bdi>${esc(Store.email)}</bdi>`)}
+<div class="two"><section class="fin"><h2>${t('اشتراكك الآن')}</h2><p class="subnow">${subLine(Store.access)}</p><p class="soft">${t('عند انتهاء الاشتراك لا يُحذف شيء. تبقى بياناتك للقراءة والتنزيل.')}</p></section>
+<section class="fin"><h2>${t('الأنواع والأسعار')}</h2>${priceList()}<div class="acts" style="margin-top:16px">${pay ? `<a class="btn tagb" href="${esc(pay)}" target="_blank" rel="noopener noreferrer">${t('الدفع عبر PayPal')}</a>` : ''}</div><p class="small soft" style="margin-top:12px">${pay ? t('اكتب بريدك المسجّل في ملاحظة الدفع. يفعّل المدير الاشتراك بعد وصول المبلغ.') : t('للاشتراك أو التجديد تواصل مع المدير.')}</p></section></div>`;
+V['s-accounts'] = () => Store.demo || !Store.admin ? V.business() : `${head(t('الحسابات والاشتراكات'), t('كل من يستخدم البرنامج. اضغط على حساب لفتح مشاريعه أو إدارة اشتراكه.'))}
+<div class="two"><section class="fin"><h2>${t('الحسابات')}${adm ? ` <bdi>(${adm.accounts.length})</bdi>` : ''}</h2>${adm ? `<ul class="list">${adm.accounts.map(a => `<li><button class="row" data-acc="${esc(a.id)}"><span><b dir="ltr">${esc(a.email)}</b><small>${a.shops.map(s => esc(s.name)).join(t('، ')) || t('لا توجد مشاريع')}</small></span><span class="amt"><span class="pill ${a.active ? '' : 'off'}">${a.active ? PLAN[a.plan][0] : a.plan ? t('منتهٍ') : t('غير مفعّل')}</span><small>${a.until ? dlong(a.until) : ''}</small></span></button></li>`).join('') || `<li class="soft">${t('لا توجد حسابات أخرى بعد.')}</li>`}</ul>${adm.free.length ? `<h2 style="margin-top:28px">${t('مشاريع بلا مستخدم')}</h2><ul class="list">${adm.free.map(s => `<li><button class="row" data-shop="${esc(s.id)}"><span><b>${esc(s.name)}</b></span><span class="amt">${t('فتح')}</span></button></li>`).join('')}</ul>` : ''}` : '<div class="skel"></div><div class="skel"></div>'}</section>
+<div class="stackv"><section class="fin"><h2>${t('الأنواع والأسعار')}</h2>${priceList()}</section>
+<section class="fin"><h2>${t('رابط الدفع')}</h2><p class="soft" style="margin-bottom:14px">${t('يظهر للمستخدمين في صفحة اشتراكهم. اتركه فارغاً لإخفائه.')}</p><form id="payform" novalidate><label for="plink">PayPal<input id="plink" type="url" dir="ltr" autocomplete="off" maxlength="300" placeholder="https://www.paypal.com/…" value="${esc(pay || '')}"></label><div><button class="btn">${t('حفظ')}</button></div></form></section>
+<section class="fin"><h2>${t('مساحة الملفات')}</h2>${adm ? `<p>${size(adm.bytes)} ${t('من أصل')} <bdi>1 GB</bdi></p><div class="meter"><i style="width:${Math.min(100, adm.bytes / 1073741824 * 100).toFixed(1)}%"></i></div><p class="small soft" style="margin-top:8px">${t('لكل الحسابات معاً، وبحد أقصى 400 MB لكل مشروع.')}</p>` : '<div class="skel"></div>'}</section></div></div>`;
+async function loadAdm() {
+  if (Store.demo) return; const v = st.view;
+  try { const [x, l] = await Promise.all([Store.admin && v === 's-accounts' ? Store.accounts() : adm, Store.payLink()]); if (!signedIn) return; adm = x; pay = l; if (st.view === v) redraw(); } catch (e) { toast(t('تعذّر التحميل') + '. ' + why(e)); }
+}
+const plusMonths = (d, n) => { const m = C.addMonths(d.slice(0, 7), n); return `${m}-${C.pad(Math.min(+d.slice(8), C.dim(m)))}`; };
+const nextEnd = (a, k) => { const base = a.active && a.until ? a.until : C.addDays(today(), -1); return k === 'week' ? C.addDays(base, 7) : plusMonths(base, k === 'year' ? 12 : 1); };
+function showAcc(a) {
+  $('dlg').innerHTML = `<h2><bdi dir="ltr">${esc(a.email)}</bdi></h2><p class="soft">${subLine(a)}<br>${a.last ? t('آخر دخول: ') + dlong(C.iso(new Date(a.last))) : t('لم يدخل بعد')}${a.paid > 0 ? `<br>${t('مجموع ما دفعه:')} ${eur(a.paid)}` : ''}</p>
+<h3>${t('الدخول إلى مشاريعه')}</h3>${a.shops.length ? `<ul class="list">${a.shops.map(s => `<li><button class="row" data-enter="${esc(s.id)}" data-as="${esc(a.email)}"><span><b>${esc(s.name)}</b></span><span class="amt">${t('فتح')}</span></button></li>`).join('')}</ul>` : `<p class="soft">${t('لا توجد مشاريع. يستطيع إنشاء مشروعه بنفسه بعد تفعيل الاشتراك.')}</p>`}
+<h3>${t('تفعيل الاشتراك أو تمديده')}</h3><div class="planb">${['week', 'month', 'year'].map(k => `<button class="btn alt" data-plan="${a.id}:${k}"><b>${PLAN[k][0]}</b><span>${eur(PLAN[k][1])}</span></button>`).join('')}</div>
+<div class="acts"><button class="btn alt" data-plan="${a.id}:trial">${t('تجربة مجانية 30 يوماً')}</button><button class="btn alt" data-plan="${a.id}:free">${t('مجاني بلا نهاية')}</button>${a.active ? `<button class="btn no" data-plan="${a.id}:stop">${t('إيقاف الاشتراك')}</button>` : ''}<button class="btn alt" data-close>${t('إغلاق')}</button></div>`;
+  if (!$('dlg').open) $('dlg').showModal();
+}
+function setPlan(a, k) {
+  const until = k === 'free' ? null : k === 'stop' ? C.addDays(today(), -1) : k === 'trial' ? C.addDays(today(), 29) : nextEnd(a, k), plan = k === 'stop' ? a.plan : k === 'trial' ? 'free' : k, cents = PLAN[k]?.[1] || 0;
+  const run = got => act(async () => { await Store.setSub(a.id, plan, until, got); }, () => { loadAdm(); toast(k === 'stop' ? t('أُوقف الاشتراك') : t('تم تفعيل الاشتراك'), async () => { await Store.setSub(a.id, a.plan || null, a.until || null, -got); await loadAdm(); }); });
+  if (k === 'free' || k === 'trial') { $('dlg').close(); return run(0); }
+  if (k === 'stop') return ask(t('إيقاف الاشتراك؟'), `<bdi dir="ltr">${esc(a.email)}</bdi>: ${t('تبقى بياناته محفوظة، ويمكنه القراءة والتنزيل فقط.')}`, t('إيقاف الاشتراك'), () => run(0), true);
+  $('dlg').innerHTML = `<h2>${t('تفعيل الاشتراك؟')}</h2><dl class="kv"><div><dt>${t('الحساب')}</dt><dd dir="ltr">${esc(a.email)}</dd></div><div><dt>${t('النوع')}</dt><dd>${PLAN[k][0]}</dd></div><div><dt>${t('صالح حتى')}</dt><dd>${dlong(until)}</dd></div></dl><label class="check" for="got"><input id="got" type="checkbox" checked><span>${t('استلمت المبلغ')} ${eur(cents)}</span></label><div class="acts"><button class="btn" id="yes">${t('تفعيل')}</button><button class="btn alt" data-close>${t('إلغاء')}</button></div>`;
+  $('yes').onclick = () => { const got = $('got').checked ? cents : 0; $('dlg').close(); run(got); };
+}
+// نقرات الملفات والاشتراكات. تعيد true إذا كانت النقرة لها
+function fileClick(el, s) {
+  if (s.file) { const f = P().files.find(x => x.id === s.file); if (f) showFile(f); }
+  else if (s.fg) { st.fg = s.fg; render(); }
+  else if (s.upg) { st.upg = s.upg; st.up.forEach(x => x.grp = s.upg); render(); }
+  else if (s.updrop) { st.up = st.up.filter(x => x.id !== s.updrop); render(); }
+  else if ('upsave' in s) saveUps();
+  else if ('unattach' in s) { clearPhoto(); render(); }
+  else if ('fedit' in s) editFile();
+  else if ('fdel' in s) { const p = P(), f = openF; ask(t('حذف هذا الملف؟'), `<bdi dir="ltr">${esc(fname(f))}</bdi><br>${t('يُحذف الملف نهائياً، وتبقى الحركة كما هي. يُلزم القانون بحفظ الفواتير سنوات عدة، فتأكد أن الأصل عندك.')}`, t('حذف نهائي'), () => act(() => delFile(p, f), () => { render(); toast(t('تم حذف الملف'), null, OK); }), true); }
+  else if ('send' in s) askSend();
+  else if ('share' in s) share();
+  else if ('zipdown' in s) { download(ready.file.name, ready.file, 'application/zip'); toast(t('تم تنزيل الملف'), null, OK); }
+  else if (s.acc) { const a = adm?.accounts.find(x => x.id === s.acc); if (a) showAcc(a); }
+  else if (s.plan) { const [id, k] = s.plan.split(':'), a = adm?.accounts.find(x => x.id === id); if (a) setPlan(a, k); }
+  else if (s.enter) { const e = s.as; act(async () => { shops = await Store.shops(); }, () => openShop(s.enter).then(() => { as = e; render(); })); }
+  else if ('leaveas' in s) { as = ''; go('s-accounts'); }
+  else return false;
+  return true;
+}
 for (const k in V) if (k === 'business' || k.startsWith('s-')) TV[k] = V[k];
 const shopRow = x => shopLine(x, false) + (x.twin ? shopLine(x, true) : '');
 const shopLine = (x, tw) => `<li><button class="row" data-shop="${esc(x.id)}" ${tw ? 'data-tw' : ''}><span><b>${esc(x.name)}${tw ? t('، الحساب التوأم') : ''}</b><small>${tw ? t('الداخل والخارج بأرقام إجمالية') : esc(x.kind || t('مشروع'))}</small></span><span class="amt">${x.id === cur?.id && tw === st.twin ? t('مفتوح الآن') : t('فتح')}</span></button></li>`;
@@ -314,12 +496,12 @@ function render(top, move = top) {
   $('view').classList.toggle('enter', !!move && !still()); clearTimeout(animT); if (move) animT = setTimeout(() => $('view').classList.remove('enter'), 1100);
   document.body.classList.toggle('out', !signedIn);
   if (!signedIn) { $('view').innerHTML = gate(); return; }
-  if (!cur) { document.body.classList.add('out'); $('view').innerHTML = Store.admin ? `<form class="gate" id="newshop"><h1>${t('المشروع الأول')}</h1><label for="nname">${t('اسم المشروع')}<input id="nname" maxlength="40"></label><label for="nkind">${t('نوع المشروع')}<input id="nkind" maxlength="40" placeholder="${t('سوبر ماركت')}"></label><button class="btn">${t('إنشاء')}</button></form>` : `<div class="gate"><h1>${t('لا توجد مشاريع')}</h1><p>${t('لم تُمنح صلاحية لأي مشروع بعد. تواصل مع المدير.')}</p><button class="btn" data-out>${t('تسجيل الخروج')}</button></div>`; return; }
-  chrome(); if (cur.mixed !== today()) mix(cur); $('view').innerHTML = (st.twin ? TV : V)[st.view](); sumup(); status(); count(); if (top) scrollTo(0, 0);
+  if (!cur) { document.body.classList.add('out'); $('view').innerHTML = Store.access.active ? `<form class="gate" id="newshop"><h1>${t('المشروع الأول')}</h1><label for="nname">${t('اسم المشروع')}<input id="nname" maxlength="40"></label><label for="nkind">${t('نوع المشروع')}<input id="nkind" maxlength="40" placeholder="${t('سوبر ماركت')}"></label><button class="btn">${t('إنشاء')}</button></form>` : `<div class="gate"><h1>${t('لا توجد مشاريع')}</h1><p>${subLine(Store.access)}</p><p>${t('تواصل مع المدير لتفعيل حسابك.')}</p><button class="btn" data-out>${t('تسجيل الخروج')}</button></div>`; return; }
+  chrome(); if (cur.mixed !== today()) mix(cur); $('view').innerHTML = notice() + (st.twin ? TV : V)[st.view](); sumup(); status(); count(); if (top) scrollTo(0, 0);
   // مستمع مباشر: قد يُعاد رسم الصفحة ونافذة اختيار الملف مفتوحة
   $('restore')?.addEventListener('change', e => e.target.files[0] && restore(e.target.files[0]));
 }
-const why = e => { console.error(e); const c = e?.code || '', m = String(e?.message || ''); return /fetch|network|load/i.test(m) ? t('لا يوجد اتصال بالإنترنت أو بقاعدة البيانات.') : c === 'invalid_credentials' ? t('البريد أو كلمة المرور غير صحيحة.') : /rate/.test(c) ? t('محاولات كثيرة. انتظر قليلاً ثم حاول مجدداً.') : c === '42501' ? t('لا تملك صلاحية لهذا الإجراء.') : /weak/.test(c) ? t('كلمة المرور ضعيفة. اختر كلمة أطول.') : c === 'passkey_disabled' ? t('الدخول بالبصمة غير مفعّل في إعدادات قاعدة البيانات.') : c === 'same_password' ? t('اختر كلمة مرور مختلفة عن الحالية.') : e?.name === 'NotAllowedError' || /ceremony|not allowed|cancel/i.test(c + m) ? t('أُلغيت العملية أو لا توجد بصمة مفعّلة على هذا الجهاز.') : t('حدث خطأ غير متوقع. حاول مرة أخرى.'); };
+const why = e => { console.error(e); const c = e?.code || '', m = String(e?.message || ''); return /fetch|network|load/i.test(m) ? t('لا يوجد اتصال بالإنترنت أو بقاعدة البيانات.') : c === 'invalid_credentials' ? t('البريد أو كلمة المرور غير صحيحة.') : /rate/.test(c) ? t('محاولات كثيرة. انتظر قليلاً ثم حاول مجدداً.') : c === 'sub' ? t('الاشتراك غير سارٍ. يمكنك القراءة والتنزيل فقط.') : c === '42501' ? t('لا تملك صلاحية لهذا الإجراء.') : /weak/.test(c) ? t('كلمة المرور ضعيفة. اختر كلمة أطول.') : c === 'passkey_disabled' ? t('الدخول بالبصمة غير مفعّل في إعدادات قاعدة البيانات.') : c === 'same_password' ? t('اختر كلمة مرور مختلفة عن الحالية.') : e?.name === 'NotAllowedError' || /ceremony|not allowed|cancel/i.test(c + m) ? t('أُلغيت العملية أو لا توجد بصمة مفعّلة على هذا الجهاز.') : t('حدث خطأ غير متوقع. حاول مرة أخرى.'); };
 // ينفّذ عملية حفظ واحدة في كل مرة، ولا يغيّر الشاشة إلا بعد نجاحها
 const working = on => document.body.classList.toggle('busy', on);
 async function act(f, done) {
@@ -342,7 +524,7 @@ async function refresh() {
   if (busy || !cur) return; busy = true; working(true); const id = cur.id, tw = st.twin;
   try {
     const v = await fetch('version.json', { cache: 'no-store' }).then(r => r.json()).catch(() => null);
-    shops = await Store.shops(); const x = shops.find(s => s.id === id); busy = false; working(false);
+    await Store.sync(); shops = await Store.shops(); const x = shops.find(s => s.id === id); busy = false; working(false);
     if (!x) return openShop();
     const d = await Store.load(id); if (cur?.id !== id) return;
     cur = mix({ ...x, ...d }); st.twin = !!(x.twin && tw); loadedAt = Date.now(); render(0, 1); extras();
@@ -350,24 +532,24 @@ async function refresh() {
   } catch (e) { busy = false; working(false); toast(t('تعذّر التحديث. ') + why(e)); }
 }
 const newer = () => toast(t('يتوفر إصدار جديد من البرنامج'), null, { label: t('تحديث الآن'), run: () => location.reload() });
-const extras = () => { if (/^s-(users|security)$/.test(st.view)) loadExtra(); if (/^(s-data|business)$/.test(st.view)) loadBk(); };
+const extras = () => { if (/^s-(accounts|sub)$/.test(st.view)) loadAdm(); if (/^s-(users|security)$/.test(st.view)) loadExtra(); if (/^(s-data|business)$/.test(st.view)) loadBk(); };
 async function loadBk() { if (!cur) return; const id = cur.id; try { const l = await Store.backups(id); if (cur?.id !== id) return; bk = l; if (/^(s-data|business)$/.test(st.view)) render(); } catch (e) { why(e); if (st.view === 's-data') toast(t('تعذّر تحميل النسخ. ') + why(e)); } }
 const fileName = (n, d) => `SunDooK ${n} ${d}.json`;
 const restored = () => { const v = st.view, tw = st.twin; openShop(cur.id, v, tw).then(() => toast(t('تمت استعادة النسخة الاحتياطية'), null, OK)); };
 const noteDown = () => { try { localStorage.setItem('sandook-down-' + cur.id, Date.now()); } catch {} };
 const go = v => { if (location.hash === '#' + v) route(); else location.hash = v; };
-const clearPhoto = () => { if (photo.startsWith('blob:')) URL.revokeObjectURL(photo); photo = ''; reading = null; };
+const clearPhoto = () => { if (photo.startsWith('blob:')) URL.revokeObjectURL(photo); photo = ''; reading = null; attach = null; };
 async function openShop(id, view = 'home', twin = false) {
   working(true);
   try {
     const x = shops.find(s => s.id === id) || shops[0], d = x && await Store.load(x.id);
     if (!signedIn) return;
-    cur = x ? mix({ ...x, ...d }) : null; st.twin = !!(x?.twin && twin); loadedAt = Date.now(); extra = null; bk = null; if (x) remember(x.id + (st.twin ? '|t' : ''));
+    cur = x ? mix({ ...x, ...d }) : null; as = ''; st.up = []; st.fg = 'all'; st.twin = !!(x?.twin && twin); loadedAt = Date.now(); extra = null; bk = null; if (x) remember(x.id + (st.twin ? '|t' : ''));
     clearPhoto(); Object.assign(st, { draft: blank(), x: xblank(), rule: rblank(), q: '', f: 'all', show: 60, at: today(), year: +today().slice(0, 4) }); $('dlg').close(); if (cur) go(view); else render(1);
   } catch (e) { if (cur) toast(t('تعذّر فتح المشروع. ') + why(e)); else $('view').innerHTML = `<div class="gate"><h1>${t('تعذّر التحميل')}</h1><p>${why(e)}</p><button class="btn" data-again>${t('إعادة المحاولة')}</button></div>`; } finally { working(false); }
 }
 async function enter() { signedIn = true; touch(); try { shops = await Store.shops(); } catch (e) { cur = null; document.body.classList.add('out'); $('view').innerHTML = `<div class="gate"><h1>${t('تعذّر التحميل')}</h1><p>${why(e)}</p><button class="btn" data-again>${t('إعادة المحاولة')}</button></div>`; return; } const [id, tw] = (recall() || '').split('|'); await openShop(id, V[location.hash.slice(1)] ? location.hash.slice(1) : 'home', !!tw); }
-function leave() { signedIn = false; history.replaceState(null, '', location.pathname); shops = []; cur = null; extra = null; bk = null; depth = 0; shown = 0; working(false); clearPhoto(); st.draft = blank(); st.x = xblank(); st.rule = rblank(); st.twin = false; document.body.classList.remove('twin'); st.q = ''; $('toast').hidden = true; $('dlg').close(); render(1); }
+function leave() { signedIn = false; history.replaceState(null, '', location.pathname); shops = []; cur = null; as = ''; adm = null; pay = null; st.up = []; extra = null; bk = null; depth = 0; shown = 0; working(false); clearPhoto(); st.draft = blank(); st.x = xblank(); st.rule = rblank(); st.twin = false; document.body.classList.remove('twin'); st.q = ''; $('toast').hidden = true; $('dlg').close(); render(1); }
 async function loadExtra() {
   if (Store.demo || !cur) return; const id = cur.id;
   try { const [members, keys] = await Promise.all([Store.admin ? Store.members(id) : [], Store.passkeys().catch(e => { why(e); return []; })]); if (cur?.id !== id) return; extra = { members, keys };
@@ -377,9 +559,6 @@ async function loadExtra() {
     render(); for (const [i, v] of typed) if ($(i)) $(i).value = v; if (at) $(at)?.focus(); } catch (e) { why(e); }
 }
 function download(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
-// نص يبدأ بـ = أو + أو - أو @ قد ينفّذه Excel كمعادلة
-const cell = v => { v = String(v ?? ''); if (/^[=+\-@\t]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
-const csv = p => '\ufeff' + [['Datum', 'Art', 'Lieferant/Empfänger', 'Belegnummer', 'Kategorie', 'Brutto 7 %', 'Brutto 19 %', 'Brutto 0 %', 'MwSt 7 %', 'MwSt 19 %', 'Netto', 'davon Karte'].map(cell).join(';'), ...p.entries.filter(e => e.date <= today()).sort((a, b) => a.date.localeCompare(b.date)).map(e => [cell(e.date.split('-').reverse().join('.')), cell({ sale: 'Einnahme', purchase: 'Wareneinkauf', expense: 'Ausgabe' }[e.kind]), cell(e.who), cell(e.no), cell(e.cat), ...[e.g[7], e.g[19], e.g[0], C.vatOf(e.g[7], 7), C.vatOf(e.g[19], 19), C.net(e), e.card].map(c => (c / 100).toFixed(2).replace('.', ','))].join(';'))].join('\r\n');
 async function restore(file) {
   let d; try { d = JSON.parse(await file.text()); } catch {}
   const okN = n => Number.isInteger(n) && n >= 0;
@@ -399,7 +578,10 @@ async function readFile(file) {
   if (reading && !reading.err) return;
   const job = reading = { p: 0 }, shop = cur.id, kind = st.draft.kind;
   if (photo.startsWith('blob:')) URL.revokeObjectURL(photo);
-  photo = file.type.startsWith('image/') ? URL.createObjectURL(file) : ''; render();
+  if (!extOf(file)) { photo = ''; attach = null; render(); return toast(t('نوع الملف غير مدعوم. استخدم صورة أو PDF أو XML.')); }
+  photo = file.type.startsWith('image/') ? URL.createObjectURL(file) : ''; attach = file;
+  if (kind === 'sale') { reading = null; return render(); }
+  render();
   try {
     const r = await Reader.read(file, p => { job.p = p; if (reading === job) status(); });
     if (reading !== job || cur?.id !== shop) return;
@@ -427,14 +609,19 @@ function submitEntry() {
   if (er.length) { $('err').textContent = er[0][1]; $('err').hidden = false; $(er[0][0])?.focus(); return; }
   if (d.kind === 'expense' && d.monthly && !d.id) {
     const p = P(), m = { id: uid(), twin: false, dir: 'out', who: d.who.trim(), cat: d.cat, g, day: +d.date.slice(8), from: d.date.slice(0, 7), to: null };
-    return act(() => putRules(p, [m]), () => { clearPhoto(); st.draft = blank('expense'); render(1); toast(t('تم الحفظ، ويُحتسب المبلغ تلقائياً كل شهر'), () => delRule(p, m.id)); });
+    const att = attach; return act(async () => { await putRules(p, [m]); if (att) await addFile(p, att, { ...metaOf({ ...m, kind: 'expense', no: d.no.trim(), date: d.date }), entry: null }); }, () => { clearPhoto(); st.draft = blank('expense'); render(1); toast(t('تم الحفظ، ويُحتسب المبلغ تلقائياً كل شهر'), () => delRule(p, m.id)); });
   }
-  const p = P(), e = { id: d.id || uid(), kind: d.kind, date: d.date, who: d.kind === 'sale' ? '' : d.who.trim(), no: d.no.trim(), cat: d.kind === 'expense' ? d.cat : '', note: d.note, fixed: d.kind === 'expense' && d.fixed, card, g };
+  const p = P(), e = { id: d.id || (d.nid ||= uid()), kind: d.kind, date: d.date, who: d.kind === 'sale' ? '' : d.who.trim(), no: d.no.trim(), cat: d.kind === 'expense' ? d.cat : '', note: d.note, fixed: d.kind === 'expense' && d.fixed, card, g };
   const old = p.raw.find(x => x.id === e.id), twin = !old && e.kind === 'sale' && p.entries.some(x => x.kind === 'sale' && x.date === e.date);
-  act(() => putEntry(p, e), () => { if (cur !== p) return; clearPhoto(); st.draft = blank(e.kind); render(1); toast(twin ? t('تم الحفظ، لكن يوجد الآن تقريران لليوم نفسه') : t('تم الحفظ'), () => old ? putEntry(p, old) : delEntry(p, e.id)); });
+  const att = attach; let saved;
+  act(async () => { await putEntry(p, e); if (att) saved = await addFile(p, att, metaOf(e)); }, () => { if (cur !== p) return; clearPhoto(); st.draft = blank(e.kind); render(1); toast(twin ? t('تم الحفظ، لكن يوجد الآن تقريران لليوم نفسه') : t('تم الحفظ'), async () => { if (saved) await delFile(p, saved); await (old ? putEntry(p, old) : delEntry(p, e.id)); }); });
 }
 const upsert = (l, e) => { const i = l.findIndex(x => x.id === e.id); if (i < 0) l.push(e); else l[i] = e; };
-async function putEntry(p, e) { await Store.put(p.id, e); upsert(p.raw, e); mix(p); }
+async function putEntry(p, e) {
+  await Store.put(p.id, e); upsert(p.raw, e); mix(p);
+  // اسم الملف يتبع بيانات حركته
+  for (const f of p.files.filter(f => f.entry === e.id)) { const n = { ...f, ...metaOf(e) }; if (Export.fileName(n) !== Export.fileName(f) || n.grp !== f.grp) await setFile(p, n); }
+}
 async function delEntry(p, id) { await Store.del(p.id, id); p.raw = p.raw.filter(x => x.id !== id); mix(p); }
 async function putRules(p, l) { await Store.putRules(p.id, l); l.forEach(m => upsert(p.rules, m)); mix(p); }
 async function delRule(p, id) { await Store.delRule(p.id, id); p.rules = p.rules.filter(x => x.id !== id); mix(p); }
@@ -503,6 +690,7 @@ document.addEventListener('click', ev => {
   else if (s.edit) { const e = P().entries.find(x => x.id === s.edit); clearPhoto(); st.draft = { ...blank(), ...e, g7: back(e.g[7]), g19: back(e.g[19]), g0: back(e.g[0]), card: back(e.card) }; delete st.draft.g; go('add'); }
   else if ('new' in s) { clearPhoto(); st.draft = blank(st.draft.kind); render(1); }
   else if ('del' in s) { const p = P(), e = p.entries.find(x => x.id === st.draft.id); if (e) act(() => delEntry(p, e.id), () => { st.draft = blank(e.kind); go('entries'); toast(t('تم حذف الحركة'), () => putEntry(p, e)); }); }
+  else if (fileClick(el, s)) return;
   else if ('try' in s) { fetch(st.draft.kind === 'expense' ? 'beleg.png' : 'rechnung.png').then(r => r.blob()).then(b => readFile(new File([b], 'rechnung.png', { type: 'image/png' }))).catch(() => { reading = { err: t('تعذّر فتح الفاتورة الوهمية. حاول مرة أخرى.') }; status(); }); }
   else if ('out' in s) Store.signOut().then(leave, leave);
   else if ('again' in s) enter();
@@ -511,7 +699,6 @@ document.addEventListener('click', ev => {
   else if (s.delkey) act(() => Store.delPasskey(s.delkey), () => { toast(t('تمت الإزالة'), null, OK); loadExtra(); });
   else if (s.kick) { const id = cur.id, m = extra?.members.find(x => x.user_id === s.kick); act(() => Store.removeMember(id, s.kick), () => { loadExtra(); toast(t('أُلغيت الصلاحية'), async () => { await Store.addMember(id, m.email); loadExtra(); }); }); }
   else if ('backup' in s) { download(fileName(cur.name, today()), JSON.stringify({ format: 'ali-markt-1', name: cur.name, at: new Date().toISOString(), twin: cur.twin, entries: cur.raw, rules: cur.rules, extras: cur.extras, stock: cur.stock }), 'application/json'); noteDown(); render(); toast(t('تم تنزيل النسخة الاحتياطية'), null, OK); }
-  else if ('csv' in s) download(`Buchungen ${cur.name} ${today()}.csv`, csv(cur), 'text/csv');
 });
 async function signIn(f) {
   if (busy) return; busy = true; if ($('gerr')) $('gerr').textContent = t('جارٍ الدخول…');
@@ -522,11 +709,13 @@ document.addEventListener('input', ev => {
   if (i.id === 'q') { st.q = i.value; st.show = 60; const at = i.selectionStart; render(); const q = $('q'); q.focus(); q.setSelectionRange(at, at); }
   else if (i.form?.id === 'rform') { const k = i.id.replace(/^r/, ''); if (k in st.rule) st.rule[k] = i.value; }
   else if (i.form?.id === 'xform') { const k = i.id.slice(1); if (k in st.x) st.x[k] = i.type === 'checkbox' ? i.checked : i.value; }
+  else if (i.dataset.up) { const [id, k] = i.dataset.up.split(':'), x = st.up.find(u => u.id === id); if (x) { x[k] = i.value; const n = $('un-' + id); if (n) n.innerHTML = upName(x); } }
   else if (i.form?.id === 'form' && i.id in st.draft) { st.draft[i.id] = i.type === 'checkbox' ? i.checked : i.value; sumup(); }
 });
 document.addEventListener('change', ev => {
   const i = ev.target;
   if (i.id === 'file' && i.files[0]) readFile(i.files[0]);
+  else if (i.id === 'ups' && i.files.length) { queue([...i.files]); i.value = ''; }
   else if (i.dataset.stock) { const m = i.dataset.stock, v = i.value.trim() ? parse(i.value) : null, p = P(), old = p.stock[m] ?? null; if (Number.isNaN(v)) { i.setAttribute('aria-invalid', 'true'); toast(t('اكتب المبلغ بهذا الشكل: 18000 أو 18.000,00')); return; } act(() => setStock(p, m, v), () => { render(); toast(t('تم حفظ الجرد'), () => setStock(p, m, old)); }); }
 });
 document.addEventListener('submit', ev => {
@@ -534,6 +723,9 @@ document.addEventListener('submit', ev => {
   if (ev.target.id === 'form') submitEntry();
   const id = ev.target.id;
   if (id === 'rform') submitRule();
+  if (id === 'fedit') submitFile();
+  if (id === 'advform') prepare();
+  if (id === 'payform') { const l = $('plink').value.trim(); if (l && !/^https:\/\/(www\.)?(paypal\.com|paypal\.me)\/\S+$/.test(l)) { $('plink').focus(); return toast(t('الصق رابط باي بال كاملاً، ويبدأ بـ https://')); } act(() => Store.setPayLink(l), () => { pay = l; render(); toast(t('تم حفظ رابط الدفع'), null, OK); }); }
   if (id === 'xform') submitExtra();
   if (id === 'login') signIn(() => Store.signIn($('mail').value.trim(), $('pw').value));
   if (id === 'newshop') { const n = $('nname').value.trim(), k = $('nkind').value.trim(); if (!n) { $('nname').focus(); return toast(t('أدخل اسم المشروع أولاً')); } let nid; act(async () => { nid = await Store.addShop(n, k); shops = await Store.shops(); }, () => openShop(nid).then(() => toast(t('أُضيف المشروع وهو جاهز للاستخدام'), null, OK))); }
@@ -541,7 +733,7 @@ document.addEventListener('submit', ev => {
   if (id === 'pwform') { const a = $('pw0').value, b = $('pw1').value; if (b.length < 12) { $('pw1').focus(); return toast(t('يجب أن تتكون كلمة المرور من 12 حرفاً على الأقل')); } act(() => Store.setPassword(a, b), () => { render(); toast(t('تم تغيير كلمة المرور، وأُغلقت الجلسات على الأجهزة الأخرى'), null, OK); }); }
 });
 document.addEventListener('keydown', ev => { if (ev.target.tagName === 'LABEL' && ev.target.getAttribute('role') === 'button' && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); $(ev.target.htmlFor).click(); } });
-for (const x of ['dragover', 'dragleave', 'drop']) document.addEventListener(x, ev => { const d = $('drop'); if (!d) return; ev.preventDefault(); d.classList.toggle('over', x === 'dragover'); if (x === 'drop' && ev.dataTransfer.files[0]) readFile(ev.dataTransfer.files[0]); });
+for (const x of ['dragover', 'dragleave', 'drop']) document.addEventListener(x, ev => { const d = $('drop'); if (!d) return; ev.preventDefault(); d.classList.toggle('over', x === 'dragover'); if (x === 'drop' && ev.dataTransfer.files[0]) st.view === 'files' ? queue([...ev.dataTransfer.files]) : readFile(ev.dataTransfer.files[0]); });
 const route = () => { if (!signedIn) return; const v = location.hash.slice(1); st.view = (st.twin ? TV : V)[v] ? v : 'home'; if (history.state?.n == null) history.replaceState({ n: ++depth }, ''); else depth = history.state.n; $('dlg').close(); render(1); extras(); };
 addEventListener('hashchange', route);
 // يغلق النقر خارج النافذة النافذة
