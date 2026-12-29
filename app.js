@@ -42,7 +42,7 @@ const rblank = () => ({ id: '', dir: 'out', who: '', cat: '', g7: '', g19: '', g
 let st = { view: 'home', fg: 'all', up: [], upg: 'auto', twin: false, x: xblank(), rule: rblank(), unit: 'month', at: today(), pu: 'month', pat: today(), pa: '', pb: '', q: '', f: 'all', show: 60, draft: blank() };
 let photo = '', attach = null, attSrc = null, incoming = [], later = new Set(), keyAt, newKey = '', as = '', adm = null, pay = null, logs = null, reading = null, toastT, bk = null, depth = 0, shown = 0;
 // VERSION رقم داخلي للمقارنة فقط. ما يراه المستخدم: 1.01 ثم 1.02 وهكذا
-const VERSION = 27, SHOWN = '1.' + String(VERSION - 14).padStart(2, '0');
+const VERSION = 28, SHOWN = '1.' + String(VERSION - 14).padStart(2, '0');
 
 const ICON = {
   home: '<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/>', entries: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>', add: '<path d="M12 5v14M5 12h14"/>',
@@ -383,6 +383,7 @@ ${Store.demo ? '' : setRow('s-security', 'lock', t('الأمان وتسجيل ا
 ${Store.demo || Store.admin ? '' : `<li><button class="row set" data-ad="chat">${svg('users')}<span><b>${t('خدمة العملاء')}</b><small>${t('اسأل أو اطلب، ويصلك الرد هنا')}</small></span><i class="chev" aria-hidden="true">›</i></button></li>`}
 ${setRow('s-data', 'data', t('النسخ الاحتياطي والبيانات'), bk ? (bkLast() ? `${t('آخر نسخة:')} ${stamp(bkLast().at)}` : t('لا توجد نسخ بعد')) : t('نسخ تلقائي كل ليلة، واستعادة'))}</ul></section>
 <section><h2>${t('البرنامج')}</h2><ul class="list card">
+${setRow('keys', 'look', t('اختصارات الدولاب'), t('أدواتك المفضلة خلف الزر الصغير على يسار الشاشة'))}
 ${setRow('s-look', 'look', t('المظهر واللغة'), t('الألوان، حجم الخط، اللغة، الحركة'))}
 ${setRow('s-about', 'about', t('حول البرنامج'), t('الإصدار والمطوّر وحقوق الملكية'))}</ul></section></div>
 ${Store.demo ? '' : `<div class="acts between"><span class="soft"><bdi>${esc(Store.email)}</bdi></span><button class="btn alt" data-out>${t('تسجيل الخروج')}</button></div>`}`; };
@@ -826,7 +827,7 @@ document.addEventListener('focusout', () => setTimeout(() => { if (innerWidth <=
 function render(top, move = top) {
   $('view').classList.toggle('enter', !!move && !still()); clearTimeout(animT); if (move) animT = setTimeout(() => $('view').classList.remove('enter'), 1600);
   document.body.classList.toggle('out', !signedIn);
-  if (!signedIn) { $('view').innerHTML = gate(); return; }
+  Dl.sync(signedIn && !locked() && !!cur); if (!signedIn) { $('view').innerHTML = gate(); return; }
   if (locked()) { document.body.classList.add('out'); $('view').innerHTML = lockPage(); if (top) toTop(); return; }
   if (!cur) { document.body.classList.add('out'); $('view').innerHTML = Store.access.active ? `<form class="gate" id="newshop"><h1>${t('المشروع الأول')}</h1><label for="nname">${t('اسم المشروع')}<input id="nname" maxlength="40"></label><label for="nkind">${t('نوع المشروع')}<input id="nkind" maxlength="40" placeholder="${t('سوبر ماركت')}"></label><button class="btn">${t('إنشاء')}</button></form>` : `<div class="gate"><h1>${t('لا توجد مشاريع')}</h1><p>${subLine(Store.access)}</p><p>${t('تواصل مع المدير لتفعيل حسابك.')}</p><button class="btn" data-out>${t('تسجيل الخروج')}</button></div>`; return; }
   chrome(); if (cur.mixed !== today()) mix(cur); $('view').innerHTML = notice() + (st.twin ? TV : V)[st.view](); sumup(); status(); count(); if (st.view === 's-about') pace(); if (move) rise(); if (!st.twin) { Inv.after(); Off.after(); Kd.after(); } if (top) toTop();
@@ -1148,6 +1149,10 @@ const Kd = CardUI({ $, esc, P, st, V, render, act, ask, toast, OK, head, today, 
 const Off = OffersUI({ C, $, esc, nf, parse, back, uid, P, st, V, render, redraw: () => redraw(), go: v => go(v), act, ask, toast, OK, head, svg, dfull, today, download, why, prof: () => Inv.prof() });
 const Dt = DatesUI({ C, $, esc, eur, parse, back, uid, P, st, V, render, redraw: () => redraw(), act, ask, toast, OK, head, dfull, dlong, today, download, ics: Off.ics, late: Inv.late, go: v => go(v) });
 const Hm = HomeUI({ C, $, esc, eur, nf, n0, L, KIND, WD, M, dm, dfull, today, perName, plain, P, st, V, TV, render, act, toast, OK, head, svg, Inv, Dt, twinList: p => twinList(p), short: i => Prefs.lang === 'ar' ? WD[i].replace(/^ال/, '') : WD[i].slice(0, 2), ...Hw });
+Object.assign(WI, { find: '<circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/>', moon: '<path d="M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10z"/>', wheel: '<path d="M4 3.500a8.500 8.500 0 0 1 0 17zM4 12h8.500M4 12l6-6M4 12l6 6"/>' });
+const wait = ms => new Promise(ok => setTimeout(ok, ms)), press1 = (k, v) => { const b = document.createElement('button'); b.dataset[k] = v; b.hidden = true; document.body.append(b); b.click(); b.remove(); };
+const Dl = DialUI({ C, $, esc, st, V, TV, P: () => cur, L, act, toast, why, head, today, go: v => go(v), goThen, press, per, prof, addKind, addX, show, render: () => render(), repaint: v => go(v), wait, still, change: (...a) => change(...a), print: () => print(), shops: () => shops, cats: () => { const u = catUse(''); return [...new Set([...catBase(''), ...u.keys()])].sort((a, b) => (u.get(b)?.score || 0) - (u.get(a)?.score || 0)); }, icon: k => WI[k] || ICON[k],
+  setPref: (k, v) => press1('pref', `${k}:${v}`), info: () => press1('c', 'info'), chat: () => press1('ad', 'chat'), out: () => press1('out', ''), newRule: () => FAN.fixed()[1][3](), addCat: c => { addKind('expense'); st.draft.cat = c; if (st.view === 'add') render(); } });
 navigator.serviceWorker?.register('sw.js').catch(e => console.warn(e));
 (async () => {
   if (!Store.demo && top !== self) { $('view').textContent = t('افتح البرنامج من رابطه المباشر.'); return; }
