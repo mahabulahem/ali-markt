@@ -28,7 +28,39 @@
     return addMonths(d.slice(0, 7), n * { month: 1, quarter: 3, year: 12 }[unit]) + '-01';
   }
   const months = (a, b) => { const r = []; for (let m = a.slice(0, 7); m <= b.slice(0, 7); m = addMonths(m, 1)) r.push(m); return r; };
-  const pick = (p, kind, a, b) => p.entries.filter(e => e.kind === kind && e.date >= a && e.date <= b);
+  // تقرير الصندوق الشهري حركة واحدة بتاريخ آخر الشهر، لكنه مبيعات الشهر كله. days = النقد الفعلي لكل يوم كما قُرئ من ملف التقرير
+  const days = {}, TILL = /KASSE-\d{4}-\d\d\b|monatsabschluss|monatsbericht/i, HOLI = ['01-01', '05-01', '10-03', '12-25', '12-26'];
+  const isMonthly = e => e.kind === 'sale' && +e.date.slice(8) === dim(e.date.slice(0, 7)) && gross(e) > 0 && TILL.test(`${e.no} ${e.note}`);
+  // يوزع التقرير على أيامه: النقد كما في التقرير، والبطاقة (لا يذكرها التقرير إلا كمجموع) بالتساوي على أيام العمل. بلا ملف مقروء: متوسط لكل أيام العمل
+  function split(e) {
+    if (!isMonthly(e)) return null;
+    const ym = e.date.slice(0, 7), n = dim(ym), all = gross(e), k = days[e.id], sumK = k ? k.reduce((s, x) => s + x, 0) : 0;
+    const real = !!k && k.length === n && sumK > 0 && sumK <= all && Math.abs(sumK - (all - (e.card || 0))) <= all * .1;
+    const l = Array.from({ length: n }, (_, i) => { const date = ym + '-' + pad(i + 1); return { date, cash: real ? k[i] : 0, card: 0, v: 0, est: true, flat: !real, open: real ? k[i] > 0 : day(date).getDay() !== 0 && !HOLI.includes(date.slice(5)) }; });
+    const on = l.filter(x => x.open), rest = all - (real ? sumK : 0), one = Math.floor(rest / on.length); let more = rest - one * on.length;
+    for (const x of on) { x.card = one + (more-- > 0 ? 1 : 0); x.v = x.cash + x.card; if (!x.card) x.est = false; }
+    return l;
+  }
+  // جزء من التقرير الشهري لفترة لا تشمل الشهر كله
+  function part(e, a, b) {
+    const l = split(e), all = gross(e), to = d => sum(l.filter(x => x.date <= d), x => x.v), x = to(a > l[0].date ? addDays(a, -1) : '') / all, y = to(b) / all, f = v => Math.round(v * y) - Math.round(v * x);
+    return { ...e, g: { 7: f(e.g[7]), 19: f(e.g[19]), 0: f(e.g[0]) }, card: f(e.card || 0), part: true };
+  }
+  const pick = (p, kind, a, b) => {
+    const l = [];
+    for (const e of p.entries) {
+      if (e.kind !== kind) continue;
+      if (kind === 'sale' && isMonthly(e)) { const m = e.date.slice(0, 8) + '01'; if (a <= m && b >= e.date) l.push(e); else if (a <= e.date && b >= m) { const x = part(e, a, b < e.date ? b : e.date); if (gross(x)) l.push(x); } }
+      else if (e.date >= a && e.date <= b) l.push(e);
+    }
+    return l;
+  };
+  // مبيعات كل يوم: نقد وبطاقة. est = فيها جزء محسوب بالمتوسط، flat = كلها متوسط
+  function daily(l) {
+    const m = {}, add = (d, cash, card, est, flat) => { const x = m[d] ||= { v: 0, cash: 0, card: 0, est: false, flat: false }; x.cash += cash; x.card += card; x.v += cash + card; x.est ||= est; x.flat ||= flat; };
+    for (const e of l) { const s = split(e); if (s) { for (const x of s) if (x.v) add(x.date, x.cash, x.card, x.est, x.flat); } else add(e.date, gross(e) - (e.card || 0), e.card || 0, false, false); }
+    return m;
+  }
 
   // كلفة البضاعة المباعة لشهر فيه جرد ببدايتو ونهايتو
   function counted(p, ym) {
@@ -65,7 +97,7 @@
         r.costs += Math.round(v * +y.slice(8) / n) - Math.round(v * (+x.slice(8) - 1) / n);
       }
     }
-    r.any = p.entries.some(e => e.date >= a && e.date <= b) || r.costs !== 0;
+    r.any = p.entries.some(e => e.date >= a && e.date <= b) || r.costs !== 0 || r.sales !== 0;
     r.profit = r.sales - r.goods - r.costs;
     return r;
   }
@@ -126,5 +158,5 @@
     if (sets[0]) return sets[0].amount - between(l, acc, addDays(d, 1), addDays(sets[0].date, -1));
     return between(l, acc, '', d);
   }
-  root.Calc = { AFA, euer, expand, flow, money, between, balance, pad, iso, day, addDays, addMonths, dim, vatOf, gross, tax, net, sum, range, shift, months, pick, counted, avgRatio, profit, vat, dueDate };
+  root.Calc = { days, isMonthly, split, daily, AFA, euer, expand, flow, money, between, balance, pad, iso, day, addDays, addMonths, dim, vatOf, gross, tax, net, sum, range, shift, months, pick, counted, avgRatio, profit, vat, dueDate };
 })(typeof window === 'undefined' ? module.exports : window);

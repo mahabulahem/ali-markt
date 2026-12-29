@@ -43,7 +43,7 @@ async function read() {
     try {
       const b = await x.file.arrayBuffer(); x.hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map(v => v.toString(16).padStart(2, '0')).join('');
       const r = await Reader.read(x.file, p => { f.p = p; bar(); }); x.grp = kindOf(x, r); x.sure = !!(r.sure && r.total);
-      Object.assign(x, { date: r.date && r.date <= today() ? r.date : '', late: r.date > today(), who: x.grp === 'sale' ? '' : r.who, no: r.no, g7: back(r.g[7]), g19: back(r.g[19]), g0: back(r.g[0]), rcat: r.cat || '' }); fit(x);
+      Object.assign(x, { date: r.date && r.date <= today() ? r.date : '', late: r.date > today(), who: x.grp === 'sale' ? '' : r.who, no: r.no, g7: back(r.g[7]), g19: back(r.g[19]), g0: back(r.g[0]), rcat: r.cat || '', ...(r.card ? { card: back(r.card) } : {}) }); fit(x);
     } catch (e) { console.warn(e); x.err = true; }
     x.wait = false; if (F !== f) break; if (!f.at || !one(f.at) || one(f.at).wait) { f.at = x.id; tick(true); } else tick();
   }

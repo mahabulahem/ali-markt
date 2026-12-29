@@ -1695,7 +1695,20 @@ const D = {
   "إلغاء المراجعة؟": ["Prüfung abbrechen?","Cancel the review?"],
   "لن يُحفظ أي شيء من هذا المجلد.": ["Aus diesem Ordner wird nichts gespeichert.","Nothing from this folder will be saved."],
   "متابعة المراجعة": ["Prüfung fortsetzen","Continue review"],
-  "مراجعة لم تكتمل": ["Offene Prüfung","Unfinished review"]
+  "مراجعة لم تكتمل": ["Offene Prüfung","Unfinished review"],
+  "نتيجة المشروع": ["Ergebnis","Business result"],
+  "متوسط يومي": ["Tagesdurchschnitt","Daily average"],
+  "بالبطاقة (متوسط)": ["Karte (Durchschnitt)","Card (average)"],
+  "لا توجد مبيعات": ["Keine Verkäufe","No sales"],
+  "أيام البيع": ["Verkaufstage","Sales days"],
+  "متوسط اليوم": ["Ø pro Tag","Average per day"],
+  "بالبطاقة (متوسط يومي)": ["Karte (Tagesdurchschnitt)","Card (daily average)"],
+  "متوسط يومي من التقرير الشهري": ["Tagesdurchschnitt aus dem Monatsbericht","Daily average from the monthly report"],
+  "السنة كاملة": ["Ganzes Jahr","Whole year"],
+  "العرض": ["Ansicht","View"],
+  "الربح والخسارة": ["Gewinn und Verlust","Profit and loss"],
+  "عرض الشهر": ["Monat anzeigen","Show month"],
+  "عرض السنة": ["Jahr anzeigen","Show year"]
 };
 const at = { de: 0, en: 1 }[Prefs.lang];
 window.t = s => { if (at == null) return s; const k = s.trim(), r = D[k]?.[at]; return r ? s.replace(k, () => r) : s; };

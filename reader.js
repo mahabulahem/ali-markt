@@ -68,12 +68,30 @@
       else if (r.total - s > 5) r.g[0] = r.total - s; // جزء بلا ضريبة
       r.sure = s > 0 && r.total - s >= -5 && r.g[0] === 0;
     }
+    // تقرير الصندوق عن شهر كامل: تاريخه آخر الشهر، ورقمه موحّد فيُكتشف التكرار
+    const mo = month(text);
+    if (mo && /finanzbericht|kassenbericht|monatsabschluss|monatsbericht/i.test(text)) {
+      r.date = mo.end; r.no = 'KASSE-' + mo.ym; const ec = lines.find(l => /^(ec|karte|girocard)[- ]?(zahlung|umsatz)?\b/i.test(l) && amounts(l).length); if (ec) r.card = amounts(ec).at(-1);
+    }
     // نوع الملف، للرفع الكامل
     const has = re => lines.some(l => re.test(l));
     if (has(/\bz[- ]?(bon|bericht|abschlag|abschluss)|kassenbericht|tagesabschluss|tagesbericht|finanzbericht/i)) r.kind = 'sale';
     else if (has(/mietvertrag|arbeitsvertrag|versicherungsschein|vertragsbestätigung|kündigung|bescheid\b|vollmacht/i) && !has(/rechnungs?[- ]?(nummer|nr)|rechnungsbetrag/i)) r.kind = 'doc';
     else for (const [c, re] of COST) if (has(re)) { r.kind = 'expense'; r.cat = c; break; }
     return r;
+  }
+
+  // فترة التقرير إن كانت شهراً كاملاً
+  function month(text) {
+    const m = text.match(/\b01\.(\d\d)\.(\d{4})\b[^\n]{0,12}[-–][^\n\d]{0,4}(\d\d)\.\1\.\2\b/); if (!m) return null;
+    const n = new Date(+m[2], +m[1], 0).getDate(); return +m[3] === n ? { ym: `${m[2]}-${m[1]}`, end: `${m[2]}-${m[1]}-${m[3]}`, n } : null;
+  }
+  // النقد لكل يوم من دفتر الصندوق في التقرير الشهري: سطر واحد لكل يوم، والأيام المغلقة صفر. لا يُقبل إلا إذا طابق العدد أيام الشهر والمجموع مجموع النقد
+  function tillDays(text) {
+    const mo = month(text); if (!mo) return null;
+    const lines = text.split(/\n/).map(l => l.replace(/\s+/g, ' ').trim()), l = [], AM = '(\\d{1,3}(?:[ .]\\d{3})*,\\d{2})', eu = s => Math.round(parseFloat(s.replace(/[ .]/g, '').replace(',', '.')) * 100); let bar = null;
+    for (const x of lines) { const m = x.match(new RegExp('^(\\d+) Gesamtumsätze Bar ' + AM)); if (m) l.push([+m[1], eu(m[2])]); else if (bar == null) { const b = x.match(new RegExp('^Bar ' + AM)); if (b) bar = eu(b[1]); } }
+    const v = l.sort((a, b) => a[0] - b[0]).map(x => x[1]); return v.length === mo.n && bar === v.reduce((s, x) => s + x, 0) ? { ym: mo.ym, days: v } : null;
   }
 
   function parseXml(xml) {
@@ -102,7 +120,7 @@
     return r;
   }
 
-  if (typeof window === 'undefined') { module.exports = { parseText }; return; }
+  if (typeof window === 'undefined') { module.exports = { parseText, tillDays }; return; }
 
   const here = f => new URL('ocr/' + f, document.baseURI).href;
   const script = f => new Promise((ok, no) => { const s = document.createElement('script'); s.src = here(f); s.onload = ok; s.onerror = () => no(new Error('load ' + f)); document.head.append(s); });
@@ -126,16 +144,8 @@
     const c = document.createElement('canvas'); c.width = b.width * k; c.height = b.height * k;
     c.getContext('2d').drawImage(b, 0, 0, c.width, c.height); return c;
   }
-  async function readPdf(file) {
-    const pdf = await import(here('pdf.js'));
-    pdf.GlobalWorkerOptions.workerSrc = here('pdf.worker.js');
-    const doc = await pdf.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false }).promise;
-    const att = await doc.getAttachments();
-    for (const a of Object.values(att || {})) if (/\.xml$/i.test(a.filename)) {
-      const r = parseXml(new TextDecoder().decode(a.content)); if (r) return r;
-    }
+  async function pdfText(doc, n) {
     let text = '';
-    const n = Math.min(doc.numPages, 8);
     for (let i = 1; i <= n; i++) {
       const rows = [];
       for (const it of (await (await doc.getPage(i)).getTextContent()).items) {
@@ -145,6 +155,22 @@
       }
       text += rows.sort((a, b) => b.y - a.y).map(q => q.t.sort((a, b) => a[0] - b[0]).map(t => t[1]).join(' ')).join('\n') + '\n';
     }
+    return text;
+  }
+  async function till(file) {
+    const pdf = await import(here('pdf.js')); pdf.GlobalWorkerOptions.workerSrc = here('pdf.worker.js');
+    const doc = await pdf.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false }).promise;
+    try { return tillDays(await pdfText(doc, Math.min(doc.numPages, 30))); } finally { doc.destroy(); }
+  }
+  async function readPdf(file) {
+    const pdf = await import(here('pdf.js'));
+    pdf.GlobalWorkerOptions.workerSrc = here('pdf.worker.js');
+    const doc = await pdf.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false }).promise;
+    const att = await doc.getAttachments();
+    for (const a of Object.values(att || {})) if (/\.xml$/i.test(a.filename)) {
+      const r = parseXml(new TextDecoder().decode(a.content)); if (r) return r;
+    }
+    const n = Math.min(doc.numPages, 8); let text = await pdfText(doc, n);
     if (text.replace(/\s/g, '').length < 40) { // PDF ممسوح بالسكانر: صورة بلا نص
       text = '';
       for (let i = 1; i <= Math.min(n, 3); i++) {
@@ -170,5 +196,5 @@
     if (n.endsWith('.pdf') || file.type === 'application/pdf') return readPdf(file);
     return parseText(await readImage(await shrink(file)));
   }
-  root.Reader = { read, pages, parseText, parseXml };
+  root.Reader = { till, read, pages, parseText, parseXml };
 })(typeof window === 'undefined' ? null : window);
