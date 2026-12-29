@@ -44,6 +44,12 @@ const Cloud = () => {
     async delExtra(b, id) { ok(await sb.from('extras').delete().eq('business_id', b).eq('id', id)); },
     async setTwin(b, twin) { ok(await sb.from('businesses').update({ twin }).eq('id', b)); },
     async setStock(b, month, value) { ok(value == null ? await sb.from('stock').delete().eq('business_id', b).eq('month', month) : await sb.from('stock').upsert({ business_id: b, month, value })); },
+    async backups(b) { return ok(await sb.from('backups').select('id,at,kind,items').eq('business_id', b).order('at', { ascending: false }).limit(200)); },
+    async backupData(id) { return ok(await sb.from('backups').select('data').eq('id', id).single()).data; },
+    async makeBackup(b) { ok(await sb.rpc('make_backup', { p_business: b })); },
+    async restoreBackup(id) { ok(await sb.rpc('restore_backup', { p_id: id })); },
+    async restoreFile(b, data) { ok(await sb.rpc('restore_file', { p_business: b, p_data: data })); },
+    async delBackup(id) { ok(await sb.from('backups').delete().eq('id', id)); },
     async addShop(name, kind) { return ok(await sb.rpc('create_business', { p_name: name, p_kind: kind })); },
     async members(b) { return ok(await sb.rpc('list_members', { p_business: b })); },
     async addMember(b, email) { return ok(await sb.rpc('add_member', { p_business: b, p_email: email })); },
@@ -70,6 +76,12 @@ const Demo = () => {
     async putExtras(b, l) { up(S(b).extras, l); }, async delExtra(b, id) { S(b).extras = S(b).extras.filter(x => x.id !== id); save(); },
     async setTwin(b, v) { S(b).twin = v; save(); },
     async setStock(b, m, v) { if (v == null) delete S(b).stock[m]; else S(b).stock[m] = v; save(); },
+    async backups(b) { return copy((S(b).backups || []).map(({ data, ...x }) => x)); },
+    async backupData(id) { return copy(db.flatMap(s => s.backups || []).find(x => x.id === id).data); },
+    async makeBackup(b, kind = 'manual') { const s = S(b), { entries, rules, extras, stock, twin, name } = s, at = new Date().toISOString(); (s.backups ||= []).unshift(copy({ id: uuid(), at, kind, items: entries.length + rules.length + extras.length, data: { format: 'ali-markt-1', name, at, twin, entries, rules, extras, stock } })); save(); },
+    async restoreFile(b, d) { await this.makeBackup(b, 'safety'); const { entries, rules, extras, stock } = copy(d); Object.assign(S(b), { entries, rules, extras, stock, twin: S(b).twin || d.twin }); save(); },
+    async restoreBackup(id) { const s = db.find(s => s.backups?.some(x => x.id === id)); await this.restoreFile(s.id, s.backups.find(x => x.id === id).data); },
+    async delBackup(id) { for (const s of db) if (s.backups) s.backups = s.backups.filter(x => x.id !== id); save(); },
     async addShop(name, kind) { const id = uuid(); db.push({ id, name, kind, twin: false, entries: [], rules: [], extras: [], stock: {} }); save(); return id; }
   };
 };
