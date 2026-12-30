@@ -3,7 +3,7 @@ on:
   push:
     branches: [iphone-app]
 permissions:
-  contents: read
+  contents: write # results go to the branch iphone-build
 jobs:
   build:
     runs-on: xcode-27
@@ -34,8 +34,8 @@ jobs:
           APP=$(ls -d xtool/*.app)
           plutil -insert NSAppTransportSecurity -json '{"NSAllowsLocalNetworking":true}' "$APP/Info.plist"
           codesign -f -s - "$APP"
-          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; print([d['udid'] for v in json.load(sys.stdin)['devices'].values() for d in v if d['name'].startswith('iPhone')][-1])")
-          xcrun simctl bootstatus "$UDID" -b
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,re,sys; print([d['udid'] for v in json.load(sys.stdin)['devices'].values() for d in v if re.fullmatch(r'iPhone \d+( Pro)?', d['name'])][-1])")
+          xcrun simctl bootstatus "$UDID" -b > /dev/null
           xcrun simctl install "$UDID" "$APP"
           xcrun simctl launch "$UDID" de.sundook.app
           sleep 25; xcrun simctl io "$UDID" screenshot out/live.png
@@ -50,3 +50,9 @@ jobs:
         with:
           name: iphone
           path: out
+      - name: Publish the results
+        if: always()
+        run: |
+          cd out && git init -q -b iphone-build && git add -A
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "Build of $GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" iphone-build
