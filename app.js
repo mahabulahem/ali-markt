@@ -42,7 +42,7 @@ const rblank = () => ({ id: '', dir: 'out', who: '', cat: '', g7: '', g19: '', g
 let st = { view: 'home', fg: 'all', up: [], upg: 'auto', twin: false, x: xblank(), rule: rblank(), unit: 'month', at: today(), pu: 'month', pat: today(), pa: '', pb: '', q: '', f: 'all', show: 60, draft: blank() };
 let photo = '', attach = null, attSrc = null, incoming = [], later = new Set(), keyAt, newKey = '', as = '', adm = null, pay = null, logs = null, reading = null, toastT, bk = null, depth = 0, shown = 0;
 // VERSION رقم داخلي للمقارنة فقط. ما يراه المستخدم: 1.01 ثم 1.02 وهكذا
-const VERSION = 42, SHOWN = '1.' + String(VERSION - 14).padStart(2, '0');
+const VERSION = 43, SHOWN = '1.' + String(VERSION - 14).padStart(2, '0');
 
 const ICON = {
   home: '<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/>', entries: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>', add: '<path d="M12 5v14M5 12h14"/>',
@@ -72,7 +72,7 @@ function chrome() {
   $('back').disabled = st.view === 'home' && depth < 2;
   $('gear').toggleAttribute('aria-current', st.view === 'business' || isSet());
   $('nav').setAttribute('aria-label', t('القائمة'));
-  document.body.classList.toggle('twin', st.twin);
+  document.body.classList.toggle('twin', st.twin); { const d = Prefs.duo; document.documentElement.dataset.duo = Prefs.flipduo === 'on' && st.twin && d !== 'std' ? (d === 'gelb' ? 'schwarz' : 'gelb') : d; }
   $('nav').innerHTML = NAV.filter(([v]) => !st.twin || !/^(tax|files|invoices|offers|dates|cash)$/.test(v)).map(([v, x]) => `<a href="#${v}" class="${/^(profit|invoices|business)$/.test(v) ? 'grp ' : ''}${v === 'add' ? 'add' : v === 'business' || v === 'files' || v === 'invoices' || v === 'offers' || v === 'dates' || v === 'cash' || v === 'fixed' && !st.twin ? 'biz' : ''}" ${st.view === v || v === 'add' && st.view === 'doc' || v === 'files' && st.view === 'folder' || v === 'business' && (isSet() || st.view === 'profile') || v === 'invoices' && st.view.startsWith('inv-') || v === 'offers' && st.view === 'offer' ? 'aria-current="page"' : ''} aria-haspopup="menu" draggable="false">${svg(v)}${x}</a>`).join('');
 }
 // نصف دائرة مقسّمة إلى قطع لكل زر في القائمة. نقرة ثم اختيار، أو سحب الإصبع إلى القطعة مباشرة. نقرة ثانية على الزر نفسه تفتح الصفحة كما هي
@@ -483,7 +483,7 @@ V['s-look'] = () => `${head(t('المظهر واللغة'), '')}
 <section class="fin"><h2>${t('الألوان والمظهر')}</h2>${opt('theme', { auto: t('مثل الجهاز'), light: t('فاتح'), dark: t('داكن') })}</section>
 <section class="fin"><h2>${t('حجم الخط')}</h2>${opt('size', { xxs: t('أصغر حجم'), xs: t('صغير جداً'), s: t('صغير'), m: t('عادي'), l: t('كبير'), xl: t('كبير جداً') })}</section></div>
 <div class="stackv"><section class="fin"><h2>${t('لون البرنامج')}</h2><div class="sw" role="group" aria-label="${t('لون البرنامج')}">${Object.entries(ACC).map(([v, x]) => `<button data-pref="accent:${v}" data-accent="${v}" aria-pressed="${Prefs.accent === v}"><i></i>${x}</button>`).join('')}</div></section>
-<section class="fin"><h2>${t('الحركة والمؤثرات')}</h2>${opt('motion', { off: t('من دون'), mid: t('متوسط'), max: t('كامل') })}</section></div></div>`;
+<section class="fin"><h2>${t('ستايل صندوق')}</h2>${opt('duo', { gelb: t('صندوق أصفر'), schwarz: t('صندوق أسود'), std: t('قياسي') })}</section><section class="fin"><h2>${t('الستايل مع الحساب التوأم')}</h2>${opt('flipduo', { on: t('يتبدل تلقائياً'), off: t('يبقى نفسه') })}</section><section class="fin"><h2>${t('الحركة والمؤثرات')}</h2>${opt('motion', { off: t('من دون'), mid: t('متوسط'), max: t('كامل') })}</section></div></div>`;
 // حول البرنامج: الشعار يُرسم كاملاً في أربع ثوانٍ ثم يبدأ من جديد
 const OWNER = t('محمود أبو لاحم');
 V['s-about'] = () => { const y = Math.max(2026, +today().slice(0, 4)), fact = (a, b) => `<div><dt>${a}</dt><dd>${b}</dd></div>`; return `${head(t('حول البرنامج'))}

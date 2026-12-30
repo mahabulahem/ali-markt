@@ -1837,7 +1837,14 @@ const D = {
   "عدد الحسابات:": ["Anzahl der Konten:","Number of accounts:"],
   "فُتحت الميزة": ["Funktion geöffnet","Feature opened"],
   "تم حفظ الأسعار": ["Preise gespeichert","Prices saved"],
-  "يُرجى إدخال جميع الأسعار.": ["Bitte alle Preise eingeben.","Please enter all prices."]
+  "يُرجى إدخال جميع الأسعار.": ["Bitte alle Preise eingeben.","Please enter all prices."],
+  "ستايل صندوق": ["SunDooK-Stil","SunDooK style"],
+  "صندوق أصفر": ["Gelber SunDooK","Yellow SunDooK"],
+  "صندوق أسود": ["Schwarzer SunDooK","Black SunDooK"],
+  "قياسي": ["Standard","Standard"],
+  "الستايل مع الحساب التوأم": ["Stil beim Zwillingskonto","Style with the twin account"],
+  "يتبدل تلقائياً": ["Wechselt automatisch","Switches automatically"],
+  "يبقى نفسه": ["Bleibt gleich","Stays the same"]
 };
 const at = { de: 0, en: 1 }[Prefs.lang];
 window.t = s => { if (at == null) return s; const k = s.trim(), r = D[k]?.[at]; return r ? s.replace(k, () => r) : s; };
