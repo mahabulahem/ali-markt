@@ -255,6 +255,8 @@ const D = {
   "تفعيل على هذا الجهاز": ["Auf diesem Gerät einschalten","Turn on for this device"],
   "تغيير كلمة المرور": ["Passwort ändern","Change password"],
   "كلمة المرور الحالية": ["Aktuelles Passwort","Current password"],
+  "نسيت الحالية: تأكيد بالبصمة أو الوجه": ["Aktuelles vergessen: mit Face ID oder Fingerabdruck bestätigen","Forgot current one: confirm with face or fingerprint"],
+  "هذه البصمة تخص حساباً آخر. لم تتغيّر كلمة المرور.": ["Dieser Schlüssel gehört zu einem anderen Konto. Das Passwort wurde nicht geändert.","This passkey belongs to another account. The password was not changed."],
   "كلمة المرور الجديدة": ["Neues Passwort","New password"],
   "حرفاً على الأقل": ["Zeichen oder mehr","characters or more"],
   "تغيير": ["Ändern","Change"],

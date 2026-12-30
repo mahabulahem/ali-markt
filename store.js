@@ -38,6 +38,8 @@ const Cloud = () => {
     async passkeys() { return ok(await sb.auth.passkey.list()) || []; },
     async delPasskey(id) { ok(await sb.auth.passkey.delete({ passkeyId: id })); },
     async setPassword(old, password) { ok(await sb.auth.signInWithPassword({ email: user.email, password: old })); ok(await sb.auth.updateUser({ password })); ok(await sb.auth.signOut({ scope: 'others' })); },
+    // عند نسيان كلمة المرور: تأكيد جديد بالبصمة أو الوجه بدل القديمة. إن اختيرت بصمة حساب آخر تعود الجلسة الأولى ولا يتغيّر شيء
+    async resetPassword(password) { const old = ok(await sb.auth.getSession()).session; ok(await sb.auth.signInWithPasskey()); const now = ok(await sb.auth.getSession()).session; if (!old || now?.user?.id !== old.user.id) { if (old) await sb.auth.setSession({ access_token: old.access_token, refresh_token: old.refresh_token }); throw Object.assign(new Error('key'), { code: 'otherkey' }); } ok(await sb.auth.updateUser({ password })); ok(await sb.auth.signOut({ scope: 'others' })); },
     async signOut() { await sb.auth.signOut({ scope: 'local' }); },
     async shops() { return ok(await sb.from('businesses').select('id,name,kind,twin,advisor').order('created_at')); },
     async load(b) {
@@ -149,7 +151,7 @@ const Demo = () => {
     async init() { await script('sample.js'); try { db = JSON.parse(localStorage.getItem(KEY)); } catch {} if (!db?.length) db = sample(Calc.iso(new Date()));
       for (const s of db) s.files ||= ['purchase', 'expense', 'sale'].flatMap(k => s.entries.filter(e => e.kind === k).slice(-4)).map(e => ({ id: uuid(), grp: e.kind, date: e.date, who: e.who, no: e.no, cat: e.cat, amount: Calc.gross(e), ext: 'png', size: 57922, entry: e.id }));
       return {}; },
-    signIn: none, signInPasskey: none, addPasskey: none, delPasskey: none, setPassword: none, addMember: none, removeMember: none,
+    signIn: none, signInPasskey: none, addPasskey: none, delPasskey: none, setPassword: none, resetPassword: none, addMember: none, removeMember: none,
     async passkeys() { return []; }, async members() { return []; }, async signOut() {},
     async shops() { return db.map(({ id, name, kind, twin, advisor = '' }) => ({ id, name, kind, twin, advisor })); },
     async load(b) { return copy({ raw: S(b).entries, cash: S(b).cash || [], stock: S(b).stock, rules: S(b).rules, extras: S(b).extras, files: S(b).files || [], dates: S(b).dates ||= demoDates(), inv: S(b).inv ||= demoInv(S(b)), card: S(b).card || null }); },
