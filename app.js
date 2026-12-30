@@ -439,6 +439,7 @@ const head = (title, sub = '') => `<div class="top"><h1>${title}</h1>${sub ? `<p
 const tool = (id, icon, x) => `<a class="tile" href="#${id}">${svg(icon)}<span>${x}</span></a>`;
 V.business = () => { const p = P(), tw = st.twin; return `${head(t('الإعدادات'))}
 <section class="pcard">${p.inv?.profile?.logo ? `<img src="${esc(p.inv.profile.logo)}" alt="">` : `<i aria-hidden="true">${esc(p.name[0])}</i>`}<span><b>${esc(p.name)}${tw ? t('، الحساب التوأم') : ''}</b><small>${tw ? '' : esc(p.kind || t('مشروع'))}</small></span><button class="btn alt" data-switch>${t('تبديل')}</button></section>
+${ezBox()}
 <section><h2>${t('أدوات العمل')}</h2><div class="tiles all">${[...(tw ? [] : [['cash', 'cash', t('المالية')], ['invoices', 'invoices', t('فواتير البيع')], ['offers', 'offers', t('عروض واتساب')], ['files', 'files', t('الملفات')], ['dates', 'dates', t('المواعيد')]]), ['fixed', 'fixed', t('المصاريف الثابتة')], ['s-share', 'share', t('المشاركة من الهاتف')], ...(Store.access.archive ? [['s-space', 'data', t('رفع إلى الخادم')]] : [])].map(x => tool(...x)).join('')}</div></section>
 <div class="two groups"><section><h2>${t('المشروع')}</h2><ul class="list card">
 ${tw ? '' : setRow('profile', 'store', t('الملف التعريفي للمتجر'), '')}
@@ -478,7 +479,9 @@ V['s-security'] = () => Store.demo ? V.business() : `${head(t('الأمان وت
 <section class="fin"><h2>${t('تغيير كلمة المرور')}</h2><form id="pwform"><input type="email" autocomplete="username" value="${esc(Store.email)}" hidden><label for="pw0">${t('كلمة المرور الحالية')}<input id="pw0" type="password" dir="ltr" autocomplete="current-password"></label><label for="pw1">${t('كلمة المرور الجديدة')}<small>12 ${t('حرفاً على الأقل')}</small><input id="pw1" type="password" dir="ltr" autocomplete="new-password"></label><div><button class="btn">${t('تغيير')}</button></div></form></section></div>`;
 const opt = (k, l) => `<div class="seg wrap" role="group">${Object.entries(l).map(([v, x]) => `<button data-pref="${k}:${v}" aria-pressed="${Prefs[k] === v}">${x}</button>`).join('')}</div>`;
 const ACC = { yellow: t('أصفر'), orange: t('برتقالي'), green: t('أخضر'), mint: t('فيروزي'), sky: t('أزرق'), pink: t('وردي') };
+const ezBox = () => `<section class="fin ezon"><h2>${t('الوضع السهل')}</h2><p class="soft">${t('شاشات بسيطة وأزرار كبيرة لإدخال المبيعات والمدفوعات ومعرفة الربح.')}</p><button class="btn tagb" data-ez="on">${t('تشغيل الوضع السهل')}</button></section>`;
 V['s-look'] = () => `${head(t('المظهر واللغة'), '')}
+${ezBox()}
 <div class="two"><div class="stackv"><section class="fin"><h2>${t('اللغة')}</h2>${opt('lang', LANGS)}</section>
 <section class="fin"><h2>${t('الألوان والمظهر')}</h2>${opt('theme', { auto: t('مثل الجهاز'), light: t('فاتح'), dark: t('داكن') })}</section>
 <section class="fin"><h2>${t('حجم الخط')}</h2>${opt('size', { xxs: t('أصغر حجم'), xs: t('صغير جداً'), s: t('صغير'), m: t('عادي'), l: t('كبير'), xl: t('كبير جداً') })}</section></div>
@@ -582,7 +585,7 @@ async function loadSpace() {
 }
 // بعد 200 ميغابايت يُطلب الرفع، مرة في اليوم
 function askPush() {
-  if (!(space > FULL) || !canPush() || $('dlg').open || busy || !$('intro').hidden || st.view === 'add' && attach) return; const k = 'sandook-space', d = today();
+  if (Ez.on() || !(space > FULL) || !canPush() || $('dlg').open || busy || !$('intro').hidden || st.view === 'add' && attach) return; const k = 'sandook-space', d = today();
   try { if (localStorage.getItem(k) === d) return; localStorage.setItem(k, d); } catch {}
   ask(t('حان وقت توفير المساحة'), `${t('وصل حجم ملفاتك إلى')} ${size(space)}${t('، والحد المناسب')} <bdi>200 MB</bdi>.<br>${t('تُنقل الملفات إلى الخادم، وتبقى جميع الأرقام كما هي.')}`, t('رفع الآن'), pushFiles, false, t('لاحقاً'));
 }
@@ -786,7 +789,7 @@ async function checkIn() {
   try { for (const x of await Store.inbox()) l.push({ key: x.id, at: +new Date(x.at), size: x.size, async get() { return new File([await Store.inboxBlob(x)], `${t('ملف مشترك')} ${stamp(x.at).replace(/<[^>]+>/g, '').replace(/:/g, '-')}.${x.ext}`, { type: x.ext === 'heic' ? 'image/heic' : MIME[x.ext] }); }, drop: () => Store.delInbox(x) }); } catch (e) { console.warn(e); }
   if (!signedIn) return; const old = [attSrc?.key, ...st.up.map(x => x.src?.key)]; incoming = l.filter(x => !old.includes(x.key)).sort((a, b) => a.at - b.at); askNext();
 }
-function askNext() {
+function askNext() { if (Ez.on()) return;
   incoming.sort((a, b) => later.has(a.key) - later.has(b.key)); const x = incoming[0];
   if (!x || !$('intro').hidden || later.has(x.key) || attach || reading || $('dlg').open || busy || !cur || st.up.length || document.hidden || st.view === 'add' && (st.draft.id || st.draft.g7 || st.draft.g19 || st.draft.g0)) return;
   $('dlg').innerHTML = `<h2 tabindex="-1" autofocus style="outline:0">${t('وصل ملف جديد')}</h2><p class="soft nm" id="inname">&nbsp;</p><div id="inprev"></div>${shops.length > 1 ? `<label for="inshop">${t('المشروع')}<select id="inshop">${shops.map(s => `<option value="${esc(s.id)}" ${s.id === cur.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>` : ''}
@@ -890,11 +893,11 @@ const toTop = () => { $('view').scrollTop = 0; scrollTo(0, 0); };
 document.addEventListener('focusout', () => setTimeout(() => { if (innerWidth <= 820 && !document.activeElement?.matches('input,textarea,select')) scrollTo(0, 0); }, 60));
 function render(top, move = top) {
   $('view').classList.toggle('enter', !!move && !still()); clearTimeout(animT); if (move) animT = setTimeout(() => $('view').classList.remove('enter'), 1600);
-  document.body.classList.toggle('out', !signedIn);
-  Dl.sync(signedIn && !locked() && !!cur); if (!signedIn) { $('view').innerHTML = gate(); return; }
+  document.body.classList.toggle('out', !signedIn); document.body.classList.toggle('easy', signedIn && Ez.on());
+  Dl.sync(signedIn && !locked() && !!cur && !Ez.on()); if (!signedIn) { $('view').innerHTML = gate(); return; }
   if (locked()) { document.body.classList.add('out'); $('view').innerHTML = lockPage(); if (top) toTop(); return; }
   if (!cur) { document.body.classList.add('out'); $('view').innerHTML = Store.access.active ? `<form class="gate" id="newshop"><h1>${t('المشروع الأول')}</h1><label for="nname">${t('اسم المشروع')}<input id="nname" maxlength="40"></label><label for="nkind">${t('نوع المشروع')}<input id="nkind" maxlength="40" placeholder="${t('سوبر ماركت')}"></label><button class="btn">${t('إنشاء')}</button></form>` : `<div class="gate"><h1>${t('لا توجد مشاريع')}</h1><p>${subLine(Store.access)}</p><p>${t('تواصل مع المدير لتفعيل حسابك.')}</p><button class="btn" data-out>${t('تسجيل الخروج')}</button></div>`; return; }
-  chrome(); if (cur.mixed !== today()) mix(cur); $('view').innerHTML = notice() + Tr.page(st.view, (st.twin ? TV : V)[st.view]); sumup(); status(); count(); if (st.view === 's-about') pace(); if (move) rise(); if (!st.twin) { Inv.after(); Off.after(); Kd.after(); Fo.after(); } if (st.view === 'home') { HX.Stat.mark(); if (cur) HX.Stat.days(); } if (top) toTop();
+  chrome(); if (cur.mixed !== today()) mix(cur); if (Ez.on()) { $('view').innerHTML = Ez.html(); if (top) toTop(); return; } $('view').innerHTML = notice() + Tr.page(st.view, (st.twin ? TV : V)[st.view]); sumup(); status(); count(); if (st.view === 's-about') pace(); if (move) rise(); if (!st.twin) { Inv.after(); Off.after(); Kd.after(); Fo.after(); } if (st.view === 'home') { HX.Stat.mark(); if (cur) HX.Stat.days(); } if (top) toTop();
   // مستمع مباشر: قد يُعاد رسم الصفحة ونافذة اختيار الملف مفتوحة
   $('restore')?.addEventListener('change', e => e.target.files[0] && restore(e.target.files[0]));
 }
@@ -928,7 +931,7 @@ async function introEnd() {
   const el = $('intro'); if (el.hidden || el.classList.contains('bye')) return; await new Promise(ok => setTimeout(ok, Math.max(0, INTRO - (performance.now() - introAt))));
   el.classList.add('bye'); await new Promise(ok => setTimeout(ok, still() ? 0 : 320)); el.hidden = true; el.innerHTML = ''; if (signedIn && !locked()) { askPush(); askNext(); }
 }
-const dirty = () => { const d = st.draft; return st.up.length || Fo.dirty() || attach || Off.dirty() || Dt.dirty() || Ca.dirty() || /^(inv-|profile$)/.test(st.view) || st.view === 'add' && (d.id || d.g7 || d.g19 || d.g0 || d.who); };
+const dirty = () => { const d = st.draft; return Ez.dirty() || st.up.length || Fo.dirty() || attach || Off.dirty() || Dt.dirty() || Ca.dirty() || /^(inv-|profile$)/.test(st.view) || st.view === 'add' && (d.id || d.g7 || d.g19 || d.g0 || d.who); };
 async function refresh() {
   if (busy || !cur) return; busy = true; working(true); const id = cur.id, tw = st.twin; intro();
   try { await reloadAll(id, tw); } finally { await introEnd(); }
@@ -940,7 +943,7 @@ async function reloadAll(id, tw) {
     await Store.sync(); shops = await Store.shops(); const x = shops.find(s => s.id === id); busy = false; working(false);
     if (!x) return openShop();
     const d = await Store.load(id); if (cur?.id !== id) return;
-    cur = mix({ ...x, ...d }); st.twin = !!(x.twin && tw); loadedAt = Date.now(); render(0, 1); extras(); checkIn(); loadSpace(); Off.load(); await introEnd();
+    cur = mix({ ...x, ...d }); st.twin = !!(x.twin && tw && !Ez.on()); loadedAt = Date.now(); render(0, 1); extras(); checkIn(); loadSpace(); Off.load(); await introEnd();
     if (v?.v > VERSION) return newer(); toast(t('تم التحديث'), null, OK);
   } catch (e) { busy = false; working(false); toast(t('تعذّر التحديث. ') + why(e)); }
 }
@@ -957,7 +960,7 @@ async function openShop(id, view = 'home', twin = false) {
   try {
     const x = shops.find(s => s.id === id) || shops[0], d = x && await Store.load(x.id);
     if (!signedIn) return;
-    HX.Stat.load(); cur = x ? mix({ ...x, ...d }) : null; as = ''; st.up = []; st.fg = 'all'; space = null; Inv.reset(); Off.reset(); Dt.reset(); Ca.reset(); Fo.reset(); st.twin = !!(x?.twin && twin); loadedAt = Date.now(); extra = null; bk = null; if (x) remember(x.id + (st.twin ? '|t' : ''));
+    HX.Stat.load(); cur = x ? mix({ ...x, ...d }) : null; as = ''; st.up = []; st.fg = 'all'; space = null; Inv.reset(); Off.reset(); Dt.reset(); Ca.reset(); Fo.reset(); Ez.reset(); st.twin = !!(x?.twin && twin && !Ez.on()); loadedAt = Date.now(); extra = null; bk = null; if (x) remember(x.id + (st.twin ? '|t' : ''));
     clearPhoto(); Object.assign(st, { draft: blank(), x: xblank(), rule: rblank(), q: '', f: 'all', show: 60, at: today(), pat: today() }); $('dlg').close(); if (cur) { go(view); if (!locked()) Off.load(); } else { render(1); if (locked()) loadLock(); }
   } catch (e) { if (cur) toast(t('تعذّر فتح المشروع. ') + why(e)); else $('view').innerHTML = `<div class="gate"><h1>${t('تعذّر التحميل')}</h1><p>${why(e)}</p><button class="btn" data-again>${t('إعادة المحاولة')}</button></div>`; } finally { working(false); }
 }
@@ -1232,6 +1235,8 @@ const Dt = DatesUI({ C, $, esc, eur, parse, back, uid, P, st, V, render, redraw:
 const Ca = CashUI({ C, $, esc, eur, parse, back, uid, P, st, V, L, KIND, svg: k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k] || WI[k]}</svg>`, render: x => render(x), act, toast, dfull, dm, today, picker, go: v => go(v), seek, plain, upsert: (l, e) => upsert(l, e), price, fly, Inv: () => Inv });
 const Fo = FolderUI({ C, $, esc, eur, parse, back, uid, P, st, V, PAY, catSel, canon, catOf, payOf, extOf, size, dm, plain, perName, today, guess: (x, r) => sort(x, r), fileName: f => fname(f), svg: k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k] || WI[k]}</svg>`, render: () => render(), act, ask, toast, OK, go: v => go(v), seek, putEntry, delEntry, addFile, prof: () => Inv.prof(), fly, loadSpace });
 const HX = { C, $, esc, eur, nf, n0, L, KIND, WD, M, dm, dfull, today, perName, plain, P, st, V, TV, render, act, toast, OK, head, svg, Inv, Dt, twinList: p => twinList(p), n0, unesc: h => h.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'), arrow: d => d < 0 ? '‹' : '›', short: i => Prefs.lang === 'ar' ? WD[i].replace(/^ال/, '') : WD[i].slice(0, 2), ...Hw }; HX.Stat = StatUI(HX); const Hm = HomeUI(HX);
+const Ez = EasyUI({ C, $, esc, eur, L, M, dm, dfull, today, P, st, act, ask, toast, OK, uid, parse, back, payOf, extOf, same, metaOf, putEntry, delEntry, addFile, delFile, Inv: () => Inv, Tr: () => Tr, go: v => go(v), route: () => route(), render: x => render(x), prev: () => depth > 1 ? history.back() : go('home'), many: () => shops.length > 1, sub: () => { const a = Store.access; return Store.demo || Store.admin ? '' : (a.until && !running() && daysLeft(a) <= 3 ? `<p class="ezmsg">${t('ينتهي اشتراكك في')} ${dlong(a.until)}</p>` : '') + (abo().msgs ? `<button type="button" class="ezb" data-ad="chat"><span><b>${t('لديك رسالة من خدمة العملاء.')}</b></span></button>` : ''); }, chat: () => press1('ad', 'chat'), enter: () => st.twin ? change(cur.id) : go('home'),
+  svg: k => `<svg viewBox="0 0 24 24" aria-hidden="true">${{ profit: '<path d="M4 9.500L5.500 4h13L20 9.500M4 9.500h16M5.500 12v8h13v-8M12 11v6M9 14h6"/>', profit2: ICON.profit, help: '<circle cx="12" cy="12" r="8.500"/><path d="M9.500 9.700a2.600 2.600 0 1 1 3.700 2.400c-.8.4-1.200.9-1.200 1.900M12 16.800v.1"/>', camera: '<path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4z"/><circle cx="12" cy="13" r="3.500"/>', phone: '<path d="M6 3.500h3l1.500 4-2 1.500a12 12 0 0 0 6 6l1.500-2 4 1.500v3a2 2 0 0 1-2 2A15.500 15.500 0 0 1 4 5.500a2 2 0 0 1 2-2z"/>', bin: '<path d="M5 7h14M9 7V4.500h6V7M7 7l1 13h8l1-13M10.500 10.500v6M13.500 10.500v6"/>' }[k] || ICON[k] || WI[k]}</svg>` });
 Object.assign(WI, { find: '<circle cx="11" cy="11" r="6.500"/><path d="M16 16l4.500 4.500"/>', moon: '<path d="M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10z"/>', wheel: '<path d="M4 3.500a8.500 8.500 0 0 1 0 17zM4 12h8.500M4 12l6-6M4 12l6 6"/>' });
 const wait = ms => new Promise(ok => setTimeout(ok, ms)), press1 = (k, v) => { const b = document.createElement('button'); b.dataset[k] = v; b.hidden = true; document.body.append(b); b.click(); b.remove(); };
 const Dl = DialUI({ C, $, esc, st, V, TV, P: () => cur, L, act, toast, why, head, today, go: v => go(v), goThen, press, per, prof, addKind, addX, show, render: () => render(), repaint: v => go(v), wait, still, change: (...a) => change(...a), print: () => print(), shops: () => shops, cats: () => { const u = catUse(''); return [...new Set([...catBase(''), ...u.keys()])].sort((a, b) => (u.get(b)?.score || 0) - (u.get(a)?.score || 0)); }, icon: k => WI[k] || ICON[k],

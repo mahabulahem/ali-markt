@@ -1,0 +1,38 @@
+/* الوضع السهل: أزرار كبيرة وخط كبير */
+:root[data-easy=on]{font-size:118.75%}:root[data-easy=on][data-size=xl]{font-size:143.75%}
+.ezon{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 18px;align-items:center}.ezon h2{margin:0}.ezon .btn{grid-area:1/2/3}@media(max-width:600px){.ezon{grid-template-columns:minmax(0,1fr)}.ezon .btn{grid-area:auto;margin-top:10px}}
+body.easy{display:block}body.easy aside,body.easy #dtab{display:none!important}
+body.easy main{max-width:640px;margin-inline:auto;padding:18px 16px calc(28px + env(safe-area-inset-bottom,0px));display:block}
+body.easy #toast{inset-block-end:calc(20px + env(safe-area-inset-bottom,0px));font-size:1rem}body.easy #toast button{font-weight:700;text-decoration:underline;min-height:56px}
+.ez{display:grid;gap:12px;align-content:start}
+.ezbar,.ezmon{display:flex;justify-content:space-between;gap:12px}
+.ezbar button,.ezmon button{display:flex;align-items:center;gap:8px;min-height:56px;padding:0 16px 0 14px;border-radius:14px;background:var(--shelf);font-size:1rem}.ezmon button{flex:1;justify-content:center;font-size:.9375rem;padding:0 8px;line-height:1.25}
+.ezbar button:disabled,.ezmon button:disabled{opacity:.35}
+.ez svg{width:1.5rem;height:1.5rem;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.ezmon button:last-child svg{transform:scaleX(-1)}[dir=ltr] .ezbar button:first-child svg,[dir=ltr] .ezmon button:first-child svg{transform:scaleX(-1)}[dir=ltr] .ezmon button:last-child svg{transform:none}
+.ezq{padding:8px 2px 4px}.ezq h1{font-size:1.625rem;line-height:1.35;outline:0}.ezq p{color:var(--soft);font-size:1.0625rem;font-weight:500}
+.ezb{display:flex;align-items:center;gap:16px;width:100%;min-height:84px;padding:12px 20px;border-radius:18px;background:var(--shelf);border:2px solid var(--line);color:var(--ink);text-align:start;text-decoration:none;cursor:pointer;touch-action:manipulation;font-size:1rem}
+.ezb>span{display:grid;gap:2px;flex:1}.ezb b{font-size:1.25rem;font-weight:700;line-height:1.35}.ezb small{color:var(--soft);font-size:1rem;line-height:1.4}.ezb>svg{width:2.125rem;height:2.125rem}
+.ezb:not(:has(svg))>span{text-align:center}
+.ezb.main{background:var(--tag);color:var(--tag-ink);border-color:var(--tag);box-shadow:inset 0 -6px var(--tag-edge);padding-bottom:18px}.ezb.main small{color:inherit}
+.ezb.no{color:var(--red)}.ezb:active{transform:scale(.98)}
+.ezday,.ezfix{position:relative;overflow:hidden}:is(.ezday,.ezfix) input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}:is(.ezday,.ezfix) input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}:is(.ezday,.ezfix):focus-within{outline:3px solid var(--ink);outline-offset:2px}
+input#ezfile:focus-visible+*,label.ezb:has(+input:focus-visible){outline:3px solid var(--ink);outline-offset:2px}
+.ezg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.ezg .ezb{padding:10px;min-height:76px}.ezg b{font-size:1.125rem;overflow-wrap:anywhere}
+.ezamt{display:block;text-align:center;font-weight:800;font-size:2.375rem;line-height:1.2;padding:10px;border-radius:18px;border:3px solid var(--ink);background:var(--paper)}
+.ezpad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ezpad button{height:clamp(54px,8.4svh,84px);border-radius:14px;background:var(--shelf);border:2px solid var(--line);font-size:1.75rem;font-weight:700;touch-action:manipulation;user-select:none;-webkit-user-select:none}.ezpad button:active{background:var(--tag);color:var(--tag-ink)}
+.num.ez{gap:10px}.num .ezb{min-height:64px}.num .ezq{padding-block:2px 0}.num .ezq h1{font-size:1.4375rem}
+.ez #ezerr{font-weight:600;font-size:1.0625rem;text-align:center}
+.ezmsg{background:var(--shelf);border-radius:14px;padding:14px 16px;font-weight:600;font-size:1.0625rem}
+.ezl{list-style:none;margin:0;padding:0}.ezl li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;align-items:center;padding:10px 0;border-bottom:2px solid var(--line)}.ezl span{color:var(--soft);font-size:1rem}.ezl b{font-size:1.1875rem;grid-row:2;line-height:1.4;overflow-wrap:anywhere}.ezl .ezfix{grid-row:1/3;grid-column:2}
+.ezfix{display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:0 16px;border-radius:14px;background:var(--shelf);border:2px solid var(--line);font-weight:600;font-size:1rem;cursor:pointer}
+.ezsum{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;font-size:1.125rem;padding:6px 0}.ezsum b{font-size:1.625rem;font-weight:800;flex:1 0 auto}
+.ezwin{border-radius:18px;min-height:0;padding:22px 22px 30px;gap:2px}.ezwin h2{margin:0;font-size:1.125rem}.ezwin p{font-size:1.5rem;font-weight:700}.ezwin strong{font-size:min(2.625rem,10.4vw);font-weight:800;line-height:1.2}
+.ez .flow{padding:14px 2px}.ez .flow dt,.ez .flow dd{font-size:1.125rem;color:var(--ink)}
+.ezrows{display:grid;gap:8px}.ezrows h2{margin:12px 0 0;font-size:1.0625rem;color:var(--soft)}.ezrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;text-align:start;min-height:68px;padding:10px 16px;border-radius:14px;background:var(--shelf);font-size:1.0625rem;line-height:1.35}.ezrow span{overflow-wrap:anywhere;font-weight:500}
+.ezimg{max-width:100%;max-height:50vh;justify-self:center;border-radius:12px}.ez .meter{height:16px;border-radius:8px}
+.eztick{display:grid;place-items:center;width:132px;height:132px;border-radius:50%;background:var(--tag);color:var(--tag-ink);justify-self:center;margin:8px 0}.eztick svg{width:84px;height:84px;stroke-width:2.6;stroke-dasharray:30}
+#ezwho{gap:16px}#ezwho label{font-size:1.125rem}#ezwho input{min-height:64px;font-size:1.25rem}
+body.easy dialog{font-size:1.0625rem}body.easy dialog h2{font-size:1.375rem}body.easy dialog .btn{min-height:68px;font-size:1.125rem;flex:1 1 100%;border-radius:14px}body.easy dialog .btn.no{border:2px solid currentColor}
+@media screen{html:not([data-motion=off]) .enter .ez>*{animation:up .34s cubic-bezier(.23,1,.32,1) backwards}html:not([data-motion=off]) .eztick{animation:ezpop .6s cubic-bezier(.3,1.5,.5,1)}html:not([data-motion=off]) .eztick path{animation:eztrace .5s .25s cubic-bezier(.4,0,.2,1) backwards}@keyframes ezpop{from{transform:scale(0)}}@keyframes eztrace{from{stroke-dashoffset:30}}}

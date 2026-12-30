@@ -1,0 +1,122 @@
+// الوضع السهل: سؤال واحد في كل شاشة، وأزرار كبيرة، ومراجعة قبل الحفظ. يعمل على البيانات نفسها
+window.EasyUI = X => {
+const { C, $, esc, eur, L, M, dm, dfull, today, P, st, act, toast, OK, go, uid, payOf, svg } = X;
+const parse = s => X.parse(String(s).replace(/,$/, '')), back = c => X.back(c).replace(/\./g, '');
+const HK = 'sandook-helper', PER = 15; let w = null, last = null, ym = today().slice(0, 7), shown = PER, helper = {}, pick = null; try { helper = JSON.parse(localStorage.getItem(HK)) || {}; } catch {}
+const on = () => Prefs.easy === 'on', view = () => location.hash.slice(1), T = () => today();
+const val = k => parse(w[k] || '') || 0, sum = () => val('g7') + val('g19') + val('g0');
+const nameOf = e => e.kind === 'sale' ? X.Inv().has(e.id) ? e.who || t('فاتورة بيع') : t('مبيعات') : e.who || L(e.cat) || t('بضاعة للمتجر');
+const auto = s => `<span dir="auto">${esc(s)}</span>`;
+const dayName = d => d === T() ? t('اليوم') : d === C.addDays(T(), -1) ? t('أمس') : dfull(d);
+const till = d => P().raw.find(e => e.kind === 'sale' && e.date === d && !X.Inv().has(e.id) && !C.isMonthly(e));
+
+// أجزاء الشاشة
+const big = (act, icon, label, sub = '', cls = '') => `<button type="button" class="ezb ${cls}" data-ez="${act}">${icon ? svg(icon) : ''}<span><b>${label}</b>${sub ? `<small>${sub}</small>` : ''}</span></button>`;
+const page = (title, body, o = {}) => `<div class="ez ${o.cls || ''}">${o.home ? '' : `<div class="ezbar"><button type="button" data-ez="back">${svg('back')}<b>${t('رجوع')}</b></button><button type="button" data-ez="home">${svg('home')}<b>${t('الرئيسية')}</b></button></div>`}<div class="ezq"><h1 id="ezh" tabindex="-1">${title}</h1>${o.sub ? `<p>${o.sub}</p>` : ''}</div>${body}</div>`;
+const pad = k => `<output class="ezamt" id="ezamt" aria-live="polite">${amt(w[k])}</output><p id="ezerr" class="red" role="alert" hidden></p><div class="ezpad" dir="ltr">${[...'123456789', ',', '0', 'x'].map(c => `<button type="button" data-ezk="${c}" ${c === 'x' ? `aria-label="${t('مسح')}"` : ''}>${c === 'x' ? '⌫' : c}</button>`).join('')}</div>`;
+const amt = v => `<bdi>${v ? esc(v.replace(/^\d+/, x => x.replace(/\B(?=(\d{3})+$)/g, '.'))) : '0'} €</bdi>`;
+const next = (label = t('التالي')) => big('next', '', label, '', 'main');
+
+const S = {
+  // المبيعات
+  's-day': { q: () => t('مبيعات أي يوم؟'), body: () => { const y = C.addDays(T(), -1), b = d => { const e = till(d); return big('day:' + d, 'day', dayName(d), e ? `${t('مسجّلة:')} ${eur(C.gross(e))}` : dm(d)); }; return b(T()) + b(y) + `<label class="ezb ezday" for="ezd">${svg('dates')}<span><b>${t('يوم آخر')}</b><input id="ezd" type="date" max="${T()}"></span></label>`; } },
+  's-old': { q: () => t('مبيعات هذا اليوم مسجّلة'), sub: () => `${dayName(w.date)}${t('،')} ${eur(C.gross(till(w.date) || { g: { 7: 0, 19: 0, 0: 0 } }))}`, body: () => big('fix-old', 'entries', t('تصحيح المبلغ')) + big('back', 'day', t('اختيار يوم آخر')) },
+  's-how': { q: () => t('كيف تُدخل المبيعات؟'), sub: () => dayName(w.date), body: () => shot(t('تصوير تقرير الصندوق')) + big('type', 'entries', t('كتابة الأرقام')) },
+  's-7': { k: 'g7', q: () => `${t('مبيعات الأغذية')} <bdi>7 %</bdi>`, body: () => pad('g7') + next() + big('zero', '', t('لا يوجد')) },
+  's-19': { k: 'g19', q: () => `${t('مبيعات المشروبات والتبغ')} <bdi>19 %</bdi>`, body: () => pad('g19') + next() + big('zero', '', t('لا يوجد')) },
+  's-card': { k: 'card', q: () => t('كم دُفع بالبطاقة؟'), sub: () => `${t('المجموع')} ${eur(sum())}`, body: () => pad('card') + next() + big('zero', '', t('لا شيء، كله نقداً')) },
+  // المدفوعات
+  'p-what': { q: () => t('ماذا دفعت؟'), body: () => big('what:', 'projects', t('بضاعة للمتجر'), '', 'main') + `<div class="ezg">${CAT.map(c => big('what:' + c, '', L(c))).join('')}</div>` },
+  'p-how': { q: () => t('هل لديك الفاتورة؟'), sub: () => what(), body: () => shot(t('نعم، تصوير الفاتورة')) + big('type', 'entries', t('لا، كتابة المبلغ')) },
+  'p-amt': { k: 'amt', q: () => t('كم المبلغ؟'), sub: () => what(), body: () => `${w.msg ? `<p class="ezmsg">${w.msg}</p>` : ''}${pad('amt')}${next()}` },
+  'p-rate': { q: () => t('ما الضريبة المكتوبة على الفاتورة؟'), sub: () => eur(val('amt')), body: () => `<div class="ezg">${big('rate:7', '', '<bdi>7 %</bdi>')}${big('rate:19', '', '<bdi>19 %</bdi>')}</div>${big('rate:both', '', t('الاثنتان معاً'))}${big('rate:0', '', t('لا توجد ضريبة'))}${big('rate:?', '', t('لا أعرف'))}` },
+  'p-7': { k: 'g7', q: () => `${t('كم منها بضريبة')} <bdi>7 %</bdi>${t('؟')}`, sub: () => `${t('المجموع')} ${eur(val('amt'))}`, body: () => pad('g7') + next() },
+  'p-pay': { q: () => t('كيف دفعت؟'), sub: () => eur(sum()), body: () => big('pay:cash', 'cash', t('نقداً')) + big('pay:bank', 'bank', t('من البنك أو بالبطاقة')) },
+  wait: { q: () => t('جارٍ قراءة الصورة…'), body: () => `<div class="meter"><i id="ezp" style="width:4%"></i></div>${w.url ? `<img class="ezimg" src="${w.url}" alt="">` : ''}` },
+  check: { q: () => t('هل هذا صحيح؟'), body: () => { const r = (n, v, go) => `<li><span>${n}</span><b>${v}</b><button type="button" class="ezfix" data-ez="to:${go}" aria-label="${t('تغيير')}: ${n}">${t('تغيير')}</button></li>`, sale = w.kind === 'sale';
+    return `${w.msg ? `<p class="ezmsg">${w.msg}</p>` : ''}<ul class="ezl">${sale ? `${r(t('التاريخ'), dayName(w.date), 's-day')}${r(t('الأغذية'), eur(val('g7')), 's-7')}${r(t('المشروبات والتبغ'), eur(val('g19')), 's-19')}${val('g0') ? `<li><span>${t('دون ضريبة')}</span><b>${eur(val('g0'))}</b></li>` : ''}${r(t('منها بالبطاقة'), eur(val('card')), 's-card')}`
+      : `${r(t('دفعت مقابل'), what(), 'p-what')}${w.who ? `<li><span>${t('الجهة')}</span><b>${auto(w.who)}</b></li>` : ''}<li><span>${t('التاريخ')}</span><b>${dayName(w.date)}</b><label class="ezfix"><input id="ezcd" type="date" max="${T()}" value="${w.date}" aria-label="${t('تغيير')}: ${t('التاريخ')}">${t('تغيير')}</label></li>${r(t('طريقة الدفع'), w.pay === 'bank' ? t('البنك') : t('نقداً'), 'p-pay')}${r(t('الضريبة'), taxName(), 'p-rate')}`}</ul>
+<p class="ezsum"><span>${t('المجموع')}</span><b>${eur(sum())}</b>${sale ? '' : `<button type="button" class="ezfix" data-ez="to:p-amt" aria-label="${t('تغيير')}: ${t('المجموع')}">${t('تغيير')}</button>`}</p>${big('save', '', t('نعم، حفظ'), '', 'main')}`; } }
+};
+const CAT = /*raw*/ ['إيجار', 'رواتب', 'كهرباء وماء', 'هاتف وإنترنت', 'تأمين', 'صيانة وتنظيف', 'سيارة ونقل', 'أخرى'];
+const NOTAX = /*raw*/ ['رواتب', 'تأمين'], UNSURE = /*raw*/ 'الضريبة غير مؤكدة';
+const what = () => w.kind === 'purchase' ? t('بضاعة للمتجر') : esc(L(w.cat));
+const taxName = () => w.unsure ? t('غير معروفة') : [val('g7') && '<bdi>7 %</bdi>', val('g19') && '<bdi>19 %</bdi>'].filter(Boolean).join(` ${t('و')} `) || t('دون ضريبة');
+const shot = label => `<label class="ezb main" for="ezfile" tabindex="0" role="button">${svg('camera')}<span><b>${label}</b></span></label><input id="ezfile" class="vh" type="file" accept="image/jpeg,image/png,image/webp,application/pdf,.pdf,.xml">`;
+
+function home() {
+  const s = till(T()), y = C.addDays(T(), -1), sales = P().raw.filter(e => e.kind === 'sale' && !X.Inv().has(e.id)), monthly = sales.some(e => C.isMonthly(e) && e.date >= C.addDays(T(), -62)), miss = !monthly && C.day(y).getDay() && !till(y) && sales.some(e => e.date < y);
+  return page(auto(P().name), `${X.sub()}${big('sale', 'profit', t('إدخال المبيعات'), s ? `${t('اليوم')} ${eur(C.gross(s))}` : miss ? t('لم تُدخل مبيعات أمس') : t('لم تُدخل مبيعات اليوم'), 'main')}${big('pay-new', 'card', t('إدخال مدفوعات'))}${big('win', 'profit2', t('كم ربحت؟'))}${big('list', 'entries', t('ما سجّلته'))}${big('help', 'business', t('الإعدادات والمساعدة'))}`, { home: 1, sub: dfull(T()) });
+}
+function win() {
+  const now = T().slice(0, 7), [a, b] = C.range('month', ym + '-01'), r = C.profit(P(), a, b, T()), loss = r.profit < 0, any = r.sales || r.goods || r.costs, hi = Math.max(r.sales, r.goods + r.costs, 1), bar = (n, v, c) => `<div><dt>${n}</dt><dd>${eur(v)}</dd><span class="track"><i class="${c}" style="width:${(Math.max(0, v) / hi * 100).toFixed(1)}%"></i></span></div>`;
+  return page(t('كم ربحت؟'), `<div class="ezmon"><button type="button" data-ez="mon:-1">${svg('back')}<b>${t('الشهر السابق')}</b></button><button type="button" data-ez="mon:1" ${ym >= now ? 'disabled' : ''}><b>${t('الشهر التالي')}</b>${svg('back')}</button></div>
+<section class="tag ezwin ${loss ? 'loss' : ''}"><h2>${M[+ym.slice(5) - 1]} <bdi>${ym.slice(0, 4)}</bdi></h2><p>${!any ? t('لا توجد أرقام لهذا الشهر') : loss ? t('خسرت') : t('ربحت')}</p>${any ? `<strong>${eur(Math.abs(r.profit))}</strong>` : ''}</section>
+${any ? `<dl class="flow">${bar(t('المبيعات'), r.sales, 'y')}${bar(t('البضاعة'), r.goods, '')}${bar(t('المصاريف'), r.costs, '')}</dl><p class="small soft">${t('دون ضريبة المبيعات')}</p>` : ''}`);
+}
+const list = () => { const l = P().raw.filter(e => e.date <= T()).sort((a, b) => b.date.localeCompare(a.date)); let d = ''; return page(t('ما سجّلته'), l.length ? `<div class="ezrows">${l.slice(0, shown).map(e => `${e.date === d ? '' : `<h2>${dayName(d = e.date)}</h2>`}${`<button type="button" class="ezrow" data-ez="open:${esc(e.id)}"><span>${auto(nameOf(e))}</span><b>${eur(e.kind === 'sale' ? C.gross(e) : -C.gross(e))}</b></button>`}`).join('')}</div>${l.length > shown ? big('more', '', t('عرض المزيد')) : ''}` : `<p class="ezmsg">${t('لا توجد حركات بعد.')}</p>`); };
+function one() {
+  const e = P().raw.find(x => x.id === pick); if (!e) return list(); const inv = X.Inv().has(e.id) || C.isMonthly(e);
+  return page(auto(nameOf(e)), `<p class="ezsum"><span>${e.kind === 'sale' ? t('دخل') : t('دُفع')}</span><b>${eur(C.gross(e))}</b></p>${inv ? '' : `${big('edit', 'entries', t('تصحيح'))}${big('del', 'bin', t('حذف'), '', 'no')}`}`, { sub: dayName(e.date) });
+}
+const done = () => page(t('تم الحفظ'), `<div class="eztick"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg></div><p class="ezsum"><span>${auto(nameOf(last.e))}</span><b>${eur(C.gross(last.e))}</b></p>${big('home', 'home', t('الرئيسية'), '', 'main')}${big('undo', 'refresh', t('تراجع عن الحفظ'))}`, { home: 1, sub: dayName(last.e.date) });
+const tel = s => String(s || '').replace(/[^\d+]/g, '');
+const help = () => page(t('الإعدادات والمساعدة'), `${tel(helper.tel) ? `<a class="ezb main" href="tel:${tel(helper.tel)}">${svg('phone')}<span><b>${t('اتصال بـ')} ${esc(helper.name || helper.tel)}</b><small><bdi>${esc(helper.tel)}</bdi></small></span></a>` : ''}${big('font', 'look', Prefs.size === 'xl' ? t('خط أصغر') : t('خط أكبر'))}${big('who', 'users', tel(helper.tel) ? t('تغيير رقم المساعد') : t('إضافة رقم للمساعدة'))}${X.many() ? `<button type="button" class="ezb" data-switch>${svg('projects')}<span><b>${t('تبديل المشروع')}</b></span></button>` : ''}${Store.demo || Store.admin ? '' : big('chat', 'users', t('خدمة العملاء'))}${big('off', 'business', t('الوضع المتطور'))}`);
+const who = () => page(t('من يساعدك؟'), `<form id="ezwho"><label for="ezn">${t('الاسم')}<input id="ezn" autocomplete="off" maxlength="40" value="${esc(helper.name)}"></label><label for="ezt">${t('رقم الهاتف')}<input id="ezt" type="tel" dir="ltr" autocomplete="off" maxlength="30" value="${esc(helper.tel)}"></label><button class="ezb main"><span><b>${t('حفظ')}</b></span></button></form>`);
+const PAGES = { win, list, one, help, who };
+
+// الصفحة تتبع العنوان بعد #، فيعمل زر الرجوع في الهاتف كما هو متوقع
+function html() {
+  const v = view().replace(/^e-/, ''); if (view().startsWith('e-')) { if (v === 'done' && last) return done(); if (PAGES[v]) return PAGES[v](); if (S[v] && w) return page(S[v].q(), S[v].body(), { sub: S[v].sub?.(), cls: S[v].k ? 'num' : '' }); }
+  return home();
+}
+const to = v => go('e-' + v), dropPic = () => { if (w?.url) URL.revokeObjectURL(w.url); };
+const start = kind => { dropPic(); w = { id: '', nid: uid(), kind, date: T(), who: '', no: '', cat: '', note: '', g7: '', g19: '', g0: '', card: '', amt: '', pay: '', file: null, url: '', msg: '', back: false }; };
+const step = v => to(w.back ? 'check' : v);
+function err(x) { const e = $('ezerr'); if (e) { e.textContent = x; e.hidden = false; } else toast(x); }
+function setRate(r) { const a = val('amt'); w.unsure = r === '?'; w.rate = r; for (const k of ['g7', 'g19', 'g0']) w[k] = ''; if (r === 'both') return to('p-7'); w[r === '7' ? 'g7' : r === '19' ? 'g19' : 'g0'] = back(a); w.back || !w.pay ? step(w.pay ? 'check' : 'p-pay') : to('check'); }
+function onNext(zero) {
+  const v = view().slice(2), k = S[v]?.k; if (!k) return; if (zero) w[k] = ''; else { const n = parse(w[k] || ''); if (!n) return err(t('أدخل المبلغ.')); }
+  if (v === 's-7') return step('s-19');
+  if (v === 's-19') return sum() ? step('s-card') : err(t('أدخل مبلغاً واحداً على الأقل.'));
+  if (v === 's-card') return val('card') > sum() ? err(t('المدفوع بالبطاقة أكبر من مجموع المبيعات.')) : to('check');
+  if (v === 'p-7') { const a = val('amt'), x = val('g7'); if (x >= a) return err(t('يجب أن يكون المبلغ أصغر من المجموع.')); w.g19 = back(a - x); return to(w.pay ? 'check' : 'p-pay'); }
+  if (v === 'p-amt') { if (NOTAX.includes(w.cat)) return setRate('0'); if (w.rate && w.rate !== 'both') return setRate(w.rate); to('p-rate'); }
+}
+async function photo(f) {
+  if (!f || !w) return; if (!X.extOf(f)) return toast(t('نوع الملف غير مدعوم. استخدم صورة أو PDF أو XML.'));
+  dropPic(); const job = w; w.file = f; w.url = f.type.startsWith('image/') ? URL.createObjectURL(f) : ''; w.msg = ''; const sale = w.kind === 'sale', type = sale ? 's-7' : 'p-amt';
+  if (!X.Tr().can('read')) return to(type); to('wait'); let r = null;
+  try { r = await Reader.read(f, p => { const b = $('ezp'); if (b && w === job) b.style.width = Math.max(4, p) + '%'; }); } catch (e) { console.error(e); }
+  if (w !== job || view() !== 'e-wait') return;
+  if (r) { Object.assign(w, { no: r.no || '', who: sale ? '' : r.who || '', date: r.date && r.date <= T() && !sale ? r.date : w.date, g7: back(r.g[7]), g19: back(r.g[19]), g0: back(r.g[0]) }); if (sale && r.card) w.card = back(r.card); }
+  if (!r || !sum()) { w.msg = t('تعذّرت قراءة المبلغ. اكتبه من فضلك.'); return swap(type); }
+  w.amt = back(sum()); w.rate = val('g7') && val('g19') ? 'both' : val('g7') ? '7' : val('g19') ? '19' : '0'; w.msg = r.sure ? '' : t('قارن الأرقام بالورقة من فضلك.'); swap(sale ? w.card ? 'check' : 's-card' : 'p-pay');
+}
+// تحل محل شاشة الانتظار، فلا يعود زر الرجوع إليها
+const swap = v => { history.replaceState(history.state, '', '#e-' + v); X.route(); };
+function save(sure) {
+  const p = P(), g = { 7: val('g7'), 19: val('g19'), 0: val('g0') }, old = w.id && p.raw.find(e => e.id === w.id); if (!sum()) return; if (w.kind === 'sale' && val('card') > sum()) return toast(t('المدفوع بالبطاقة أكبر من مجموع المبيعات.'));
+  const e = { fixed: false, ...old, id: w.id || w.nid, kind: w.kind, date: w.date, who: w.who, no: w.no, cat: w.kind === 'expense' ? w.cat : '', note: w.unsure ? UNSURE : w.note === UNSURE ? '' : w.note, card: w.kind === 'sale' ? val('card') : 0, pay: w.kind === 'sale' ? 'cash' : w.pay || payOf(w.kind, w.who), g };
+  const dup = !old && !sure && (w.kind === 'sale' ? till(w.date) : X.same(e) || p.raw.find(x => x.kind === e.kind && x.date === e.date && x.cat === e.cat && !e.no && !e.who && C.gross(x) === C.gross(e)));
+  if (dup) return X.ask(t('هذه الحركة محفوظة سابقاً'), `${auto(nameOf(dup))}${t('،')} ${dayName(dup.date)}${t('،')} ${eur(C.gross(dup))}`, t('حفظها مرة ثانية'), () => save(1), false, t('إلغاء'));
+  const f = w.file; let file; act(async () => { await X.putEntry(p, e); if (f) file = await X.addFile(p, f, X.metaOf(e)); }, () => { last = { p, e, old, file }; dropPic(); w = null; to('done'); });
+}
+const undo = () => { const { p, e, old, file } = last; act(async () => { if (file) await X.delFile(p, file); await (old ? X.putEntry(p, old) : X.delEntry(p, e.id)); }, () => { last = null; go('home'); toast(t('تم التراجع'), null, OK); }); };
+const load = e => { start(e.kind); Object.assign(w, { id: e.id, date: e.date, who: e.who, no: e.no, cat: e.cat, note: e.note, pay: e.pay || '', g7: back(e.g[7]), g19: back(e.g[19]), g0: back(e.g[0]), card: back(e.card), amt: back(C.gross(e)), unsure: e.note === UNSURE, back: true }); w.rate = w.unsure ? '?' : e.g[7] && e.g[19] ? 'both' : e.g[7] ? '7' : e.g[19] ? '19' : '0'; to('check'); };
+const key = c => { const k = S[view().slice(2)]?.k; if (!k || !w) return; let v = w[k] || ''; if (c === 'x') v = v.slice(0, -1); else if (c === ',') { if (!v.includes(',')) v = (v || '0') + ','; } else if (/,\d\d$/.test(v) || v.replace(/\D/g, '').length >= 8) return; else v = (v === '0' ? '' : v) + c; w[k] = v; $('ezamt').innerHTML = amt(v); if ($('ezerr')) $('ezerr').hidden = true; };
+
+const A = {
+  back: () => X.prev(), home: () => { dropPic(); w = null; go('home'); }, sale: () => { start('sale'); to('s-day'); }, 'pay-new': () => { start('expense'); to('p-what'); }, win: () => { ym = T().slice(0, 7); to('win'); }, list: () => { shown = PER; to('list'); }, help: () => to('help'), who: () => to('who'),
+  more: () => { shown += PER; X.render(); }, open: id => { pick = id; to('one'); }, edit: () => load(P().raw.find(e => e.id === pick)),
+  del: () => { const p = P(), e = p.raw.find(x => x.id === pick); X.ask(t('حذف هذه الحركة؟'), `${auto(nameOf(e))}${t('،')} ${dayName(e.date)}${t('،')} ${eur(C.gross(e))}`, t('حذف'), () => act(() => X.delEntry(p, e.id), () => { swap('list'); toast(t('تم حذف الحركة'), () => X.putEntry(p, e)); }), true, t('إلغاء')); },
+  mon: n => { ym = C.addMonths(ym, +n); X.render(); }, day: d => { w.date = d; if (!w.id && till(d)) to('s-old'); else step('s-how'); }, 'fix-old': () => load(till(w.date)), type: () => to(w.kind === 'sale' ? 's-7' : 'p-amt'),
+  what: c => { w.kind = c ? 'expense' : 'purchase'; w.cat = c; step(NOTAX.includes(c) ? 'p-amt' : 'p-how'); }, rate: setRate, pay: v => { w.pay = v; to('check'); }, next: () => onNext(), zero: () => onNext(1), to: v => { w.back = true; to(v); }, save: () => save(), undo,
+  font: () => { Prefs.set('size', Prefs.size === 'xl' ? 'm' : 'xl'); X.render(); }, chat: () => X.chat(), on: () => { Prefs.set('easy', 'on'); X.enter(); }, off: () => X.ask(t('العودة إلى الوضع المتطور؟'), '', t('نعم'), () => { dropPic(); w = null; Prefs.set('easy', 'off'); go('home'); X.render(1); }, false, t('إلغاء'))
+};
+document.addEventListener('click', ev => { const b = ev.target.closest('[data-ez],[data-ezk]'); if (!b || b.disabled) return; if (b.dataset.ezk) return key(b.dataset.ezk); const [a, ...r] = b.dataset.ez.split(':'); A[a]?.(r.join(':')); });
+document.addEventListener('change', ev => { const i = ev.target; if (i.id === 'ezfile') photo(i.files[0]); else if (i.id === 'ezd' && i.value && i.value <= T()) A.day(i.value); else if (i.id === 'ezcd' && i.value && i.value <= T() && w) { w.date = i.value; X.render(); } });
+document.addEventListener('submit', ev => { if (ev.target.id !== 'ezwho') return; helper = { name: $('ezn').value.trim(), tel: $('ezt').value.trim() }; try { localStorage.setItem(HK, JSON.stringify(helper)); } catch {} X.prev(); toast(t('تم الحفظ'), null, OK); });
+document.addEventListener('keydown', ev => { if (!on() || !w || !S[view().slice(2)]?.k || $('dlg').open || ev.ctrlKey || ev.metaKey) return; const c = ev.key === 'Backspace' ? 'x' : ev.key === '.' ? ',' : ev.key; if (/^[\d,x]$/.test(c)) { ev.preventDefault(); key(c); } else if (ev.key === 'Enter' && ev.target.tagName !== 'BUTTON') onNext(); });
+return { on, html, dirty: () => on() && !!w, reset: () => { dropPic(); w = null; last = null; } };
+};
