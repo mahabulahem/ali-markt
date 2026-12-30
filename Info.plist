@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleDisplayName</key><string>صندوق</string>
+  <key>CFBundleDevelopmentRegion</key><string>ar</string>
+  <key>CFBundleLocalizations</key><array><string>ar</string><string>de</string><string>en</string></array>
+  <key>NSCameraUsageDescription</key><string>لتصوير الفواتير وإيصالات الصندوق.</string>
+  <key>NSPhotoLibraryAddUsageDescription</key><string>لحفظ الصور التي تنشئها في التطبيق.</string>
+  <key>NSFaceIDUsageDescription</key><string>لفتح التطبيق ببصمة الوجه وحماية حساباتك.</string>
+  <key>ITSAppUsesNonExemptEncryption</key><false/>
+</dict>
+</plist>

@@ -1,0 +1,52 @@
+name: iPhone app
+on:
+  push:
+    branches: [iphone-app]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install xtool
+        run: |
+          brew install xtool-org/tap/xtool
+          xtool --version || xtool --help | head -3
+      - name: Build the iPhone file (unsigned)
+        run: |
+          xtool dev build -c release --ipa
+          mkdir -p out && cp xtool/*.ipa out/
+      - name: Build for the simulator
+        run: |
+          xtool dev build --triple arm64-apple-ios-simulator
+          ls -la xtool xtool/*.app
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          path: web
+      - name: Run on a virtual iPhone and take pictures
+        run: |
+          # Demo mode: no server address, sample data only.
+          echo "window.CONFIG = {};" > web/config.js
+          (cd web && python3 -m http.server 8080 >/dev/null 2>&1 &)
+          APP=$(ls -d xtool/*.app)
+          plutil -insert NSAppTransportSecurity -json '{"NSAllowsLocalNetworking":true}' "$APP/Info.plist"
+          codesign -f -s - "$APP"
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; print([d['udid'] for v in json.load(sys.stdin)['devices'].values() for d in v if d['name'].startswith('iPhone')][-1])")
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$APP"
+          xcrun simctl launch "$UDID" de.sundook.app
+          sleep 25; xcrun simctl io "$UDID" screenshot out/live.png
+          xcrun simctl terminate "$UDID" de.sundook.app
+          SIMCTL_CHILD_SUNDOOK_URL=http://localhost:8080/ xcrun simctl launch "$UDID" de.sundook.app
+          sleep 20; xcrun simctl io "$UDID" screenshot out/demo.png
+          xcrun simctl terminate "$UDID" de.sundook.app
+          sleep 2; xcrun simctl io "$UDID" screenshot out/homescreen.png
+          xcrun simctl list devices booted
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: iphone
+          path: out
