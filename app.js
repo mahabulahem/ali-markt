@@ -42,7 +42,7 @@ const rblank = () => ({ id: '', dir: 'out', who: '', cat: '', g7: '', g19: '', g
 let st = { view: 'home', fg: 'all', up: [], upg: 'auto', twin: false, x: xblank(), rule: rblank(), unit: 'month', at: today(), pu: 'month', pat: today(), pa: '', pb: '', q: '', f: 'all', show: 60, draft: blank() };
 let photo = '', attach = null, attSrc = null, incoming = [], later = new Set(), keyAt, newKey = '', as = '', adm = null, pay = null, logs = null, reading = null, toastT, bk = null, depth = 0, shown = 0;
 // VERSION رقم داخلي للمقارنة فقط. ما يراه المستخدم: 1.01 ثم 1.02 وهكذا
-const VERSION = 38, SHOWN = '1.' + String(VERSION - 14).padStart(2, '0');
+const VERSION = 39, SHOWN = '1.' + String(VERSION - 14).padStart(2, '0');
 
 const ICON = {
   home: '<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/>', entries: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>', add: '<path d="M12 5v14M5 12h14"/>',
@@ -294,7 +294,7 @@ function sumup() {
 }
 function status() {
   const el = $('readst'); if (!el) return;
-  el.innerHTML = !reading ? '' : reading.err ? `<p class="red">${esc(reading.err)}</p>` : `<p>${t('جارٍ قراءة الفاتورة…')} <bdi>${reading.p || 0} %</bdi></p><div class="meter"><i style="width:${reading.p || 3}%"></i></div>`;
+  el.innerHTML = !reading ? attach && !Tr.can('read') ? Tr.readLock() : '' : reading.err ? `<p class="red">${esc(reading.err)}</p>` : `<p>${t('جارٍ قراءة الفاتورة…')} <bdi>${reading.p || 0} %</bdi></p><div class="meter"><i style="width:${reading.p || 3}%"></i></div>`;
 }
 
 // فترة صفحة الأرباح: شهر أو ربع أو سنة أو مدة يحددها المستخدم
@@ -557,7 +557,7 @@ ${Fo.open()}${spaceBox()}<div class="two"><section class="fin"><h2>${t('المل
 ${show.map(g => { const x = l.filter(f => f.grp === g); return x.length || st.fg !== 'all' ? `<h3 class="sumh"><span>${FG[g]} <bdi>(${x.length})</bdi></span>${g === 'doc' ? '' : `<span>${t('المجموع')} ${eur(C.sum(x, f => f.amount))}</span>`}</h3><ul class="list">${x.map(fileRow).join('') || `<li class="soft">${g === 'doc' ? t('لا توجد مستندات بعد.') : t('لا توجد ملفات في هذه المجموعة ضمن هذه الفترة.')}</li>`}</ul>` : ''; }).join('') || `<p class="soft" style="margin-top:14px">${t('لا توجد ملفات في هذه الفترة.')}</p>`}</section>
 <section class="drop" id="drop"><h2 style="margin:0">${t('رفع ملفات')}</h2><p class="soft">${t('صورة أو PDF أو فاتورة إلكترونية XML')}</p>
 <div class="chips col" role="group" aria-label="${t('المجموعة')}">${[['auto', t('رفع كامل')], ...Object.entries(FG)].map(([k, x]) => `<button data-upg="${k}" aria-pressed="${st.upg === k}">${x}</button>`).join('')}</div>${st.upg === 'auto' ? `<p class="small soft">${t('صورة أو PDF أو فاتورة إلكترونية XML')}</p>` : ''}
-${upPick()}
+${upPick()}${st.up.some(x => x.nr) ? Tr.readLock() : ''}
 ${upList()}</section></div>`;
 };
 // صفحة المستندات: عقود وأوراق ليست فواتير
@@ -607,7 +607,7 @@ async function queue(files, src) {
   for (let x; cur?.id === shop && (x = st.up.find(u => u.wait));) {
     const auto = x.grp === 'auto';
     const doc = x.grp === 'doc'; if (doc) Object.assign(x, { no: x.file.name.replace(/\.\w+$/, '').slice(0, 100), who: '', cat: '', g7: '', g19: '', g0: '' });
-    else try { const r = await Reader.read(x.file); if (x.grp === 'doc') continue; if (auto) x.grp = sort(x, r); Object.assign(x, { date: r.date && r.date <= today() ? r.date : x.date, who: x.grp === 'sale' ? '' : r.who, no: r.no, g7: back(r.g[7]), g19: back(r.g[19]), g0: back(r.g[0]), card: r.card || 0 }); if (x.grp === 'doc') Object.assign(x, { no: x.file.name.replace(/\.\w+$/, '').slice(0, 100), g7: '', g19: '', g0: '' }); if (x.grp === 'expense') x.cat = catOf(x.who) || r.cat || ''; } catch (e) { console.warn(e); if (auto) x.grp = 'purchase'; }
+    else if (!Tr.can('read')) { if (auto) x.grp = 'purchase'; x.nr = true; } else try { const r = await Reader.read(x.file); if (x.grp === 'doc') continue; if (auto) x.grp = sort(x, r); Object.assign(x, { date: r.date && r.date <= today() ? r.date : x.date, who: x.grp === 'sale' ? '' : r.who, no: r.no, g7: back(r.g[7]), g19: back(r.g[19]), g0: back(r.g[0]), card: r.card || 0 }); if (x.grp === 'doc') Object.assign(x, { no: x.file.name.replace(/\.\w+$/, '').slice(0, 100), g7: '', g19: '', g0: '' }); if (x.grp === 'expense') x.cat = catOf(x.who) || r.cat || ''; } catch (e) { console.warn(e); if (auto) x.grp = 'purchase'; }
     x.wait = false; if (/^(files|doc)$/.test(st.view) && cur?.id === shop) redraw();
   }
   qBusy = false; if (st.up.some(u => u.wait)) queue([]);
@@ -680,10 +680,11 @@ async function share() {
 // الاشتراكات
 const PLAN = { week: [t('أسبوعي'), 400, t('كل أسبوع')], month: [t('شهري'), 1200, t('كل شهر')], year: [t('سنوي'), 12000, ''], free: [t('مجاني'), 0, ''] };
 const dlong = s => `${dm(s)} <bdi>${s.slice(0, 4)}</bdi>`;
-const subLine = a => !a.plan ? t('الاشتراك غير مفعّل') : a.plan === 'free' && !a.until ? t('مجاني، بلا نهاية') : a.active ? `${PLAN[a.plan][0]}${t('، صالح حتى')} ${dlong(a.until)}` : `${t('انتهى في')} ${dlong(a.until)}`;
+const subLine = a => !a.plan ? t('الاشتراك غير مفعّل') : `${a.tier ? `${t('الباقة')} ${Tr.NAME[a.tier]}${t('، ')}` : ''}${subPart(a)}`;
+const subPart = a => !a.plan ? t('الاشتراك غير مفعّل') : a.plan === 'free' && !a.until ? t('مجاني، بلا نهاية') : a.active ? `${PLAN[a.plan][0]}${t('، صالح حتى')} ${dlong(a.until)}` : `${t('انتهى في')} ${dlong(a.until)}`;
 const daysLeft = a => Math.round((C.day(a.until) - C.day(today())) / 864e5);
 function notice() {
-  if (Store.demo) return ''; const a = Store.access;
+  const tb = Tr.bar(); if (tb || Store.demo) return tb; const a = Store.access;
   const sp = space > FULL && canPush() && !/^(files|s-space)$/.test(st.view) ? `<div class="bar2"><span>${t('تجاوز حجم الملفات 200 ميغابايت. يُنصح برفعها إلى الخادم.')}</span><button class="btn alt" data-push>${t('رفع الآن')}</button></div>` : '';
   const bad = !/^s-acc/.test(st.view) && Store.access.admin && (Store.access.cloud_error ? t('توقف رفع الملفات إلى الخادم.') : Store.access.full ? t('امتلأ أكثر من 70% من مساحة الملفات.') : '');
   if (bad && !as) return `<div class="bar2 stop"><span>${bad}</span><a class="btn alt" data-ad="at:set" href="#s-accounts">${t('التفاصيل')}</a></div>`;
@@ -693,20 +694,14 @@ function notice() {
   if (st.view === 's-sub' || !a.until || running() && !abo().sub.failed || daysLeft(a) > 3) return sp;
   return `<div class="bar2"><span>${t('ينتهي اشتراكك في')} ${dlong(a.until)}</span><a class="btn alt" href="#s-sub">${t('تجديد الاشتراك')}</a></div>`;
 }
-const priceList = () => `<ul class="list plans">${['week', 'month', 'year'].map(k => `<li><span><b>${PLAN[k][0]}</b>${PLAN[k][2] && `<small>${PLAN[k][2]}</small>`}</span><span class="amt">${eur(PLAN[k][1])}</span></li>`).join('')}</ul>`;
 // رابط PayPal.Me للدفع مرة واحدة: يُضاف إليه المبلغ. أما الاشتراك التلقائي فينشئه الخادم، والموافقة في صفحة PayPal
-const once = k => { const l = pay || ''; return /^https:\/\/(www\.)?paypal\.(me|com\/paypalme)\//.test(l) ? `${l.replace(/[?#].*$/, '').replace(/(\/[^/]+)\/[\d.,]+[A-Z]*\/?$/, '$1').replace(/\/$/, '')}/${PLAN[k][1] / 100}EUR` : l; };
+const once = c => { const l = pay || ''; return /^https:\/\/(www\.)?paypal\.(me|com\/paypalme)\//.test(l) ? `${l.replace(/[?#].*$/, '').replace(/(\/[^/]+)\/[\d.,]+[A-Z]*\/?$/, '$1').replace(/\/$/, '')}/${c / 100}EUR` : l; };
 const abo = () => Store.access.abo || {}, running = () => /^(ACTIVE|APPROVED)$/.test(abo().sub?.status);
-const payRow = k => `<li><span><b>${PLAN[k][0]}</b><small>${eur(PLAN[k][1])}${PLAN[k][2] ? t('، ') + PLAN[k][2] : ''}</small></span><span class="acts">${abo().auto ? `<button class="btn tagb" data-abo="${k}">${t('اشتراك تلقائي')}</button>` : ''}${once(k) ? `<a class="btn ${abo().auto ? 'alt' : 'tagb'}" href="${esc(once(k))}" target="_blank" rel="noopener noreferrer">${t('دفعة واحدة')}</a>` : ''}</span></li>`;
-const plansBox = () => {
-  const auto = abo().auto; if (Store.access.plan === 'free' && !Store.access.until && Store.access.active) return priceList();
-  return `${auto || pay ? `<ul class="list plans">${['week', 'month', 'year'].map(payRow).join('')}</ul>` : priceList()}<div class="small soft" style="margin-top:12px">${auto ? `<p>${t('يُقتطع المبلغ تلقائياً في كل مدة، ويمكن الإيقاف في أي وقت.')}${Store.access.active && Store.access.until ? ` ${t('يبدأ الاقتطاع بعد انتهاء المدة الحالية.')}` : ''}</p>` : ''}${pay ? `<p>${t('يُفعَّل الاشتراك بعد وصول المبلغ.')}</p>` : ''}${auto || pay ? '' : `<p>${t('للاشتراك أو التجديد يُرجى التواصل مع خدمة العملاء.')}</p>`}</div>`;
-};
-const autoLine = () => { const x = abo().sub; if (!x) return ''; const next = x.next ? dlong(C.iso(new Date(x.next))) : ''; return x.status === 'SUSPENDED' ? `<p class="note">${t('أوقف PayPal الاقتطاع لعدم نجاح الدفع. يُرجى الاشتراك من جديد.')}</p>` : `<p class="soft">${x.failed ? `<b class="red">${t('لم تنجح آخر عملية اقتطاع. يُرجى مراجعة حساب PayPal.')}</b>` : `${t('اشتراك تلقائي')}${t('، ')}${PLAN[x.plan][0]}${t('، ')}${eur(PLAN[x.plan][1])}.${next ? ` ${t('الاقتطاع القادم:')} ${next}` : ''}`}</p><button class="btn no" data-abostop>${t('إيقاف الاشتراك التلقائي')}</button>`; };
-V['s-sub'] = () => Store.demo || Store.admin ? V.business() : `${head(t('الاشتراك'), `<bdi>${esc(Store.email)}</bdi>`)}
-<div class="two"><section class="fin"><h2>${t('اشتراكك الآن')}</h2><p class="subnow">${subLine(Store.access)}</p><div class="stackv s12">${autoLine()}<p class="soft">${t('بعد انتهاء الاشتراك تبقى البيانات محفوظة وقابلة للتنزيل.')}</p></div></section>
-${running() ? '' : `<section class="fin"><h2>${t('الأنواع والأسعار')}</h2>${plansBox()}</section>`}</div>`;
-async function startAbo(k) { let r; await act(async () => { r = await Store.paypal('start', { plan: k }); }); if (/^https:\/\/www\.paypal\.com\//.test(r?.url || '')) location.href = r.url; }
+const plansBox = () => Tr.cards();
+const autoLine = () => { const x = abo().sub; if (!x) return ''; const next = x.next ? dlong(C.iso(new Date(x.next))) : ''; return x.status === 'SUSPENDED' ? `<p class="note">${t('أوقف PayPal الاقتطاع لعدم نجاح الدفع. يُرجى الاشتراك من جديد.')}</p>` : `<p class="soft">${x.failed ? `<b class="red">${t('لم تنجح آخر عملية اقتطاع. يُرجى مراجعة حساب PayPal.')}</b>` : `${t('اشتراك تلقائي')}${t('، ')}${PLAN[x.plan][0]}${t('، ')}${eur(x.amount ?? PLAN[x.plan][1])}.${next ? ` ${t('الاقتطاع القادم:')} ${next}` : ''}`}</p><button class="btn no" data-abostop>${t('إيقاف الاشتراك التلقائي')}</button>`; };
+V['s-sub'] = () => { const a = Tr.simAccess; return (Store.demo || Store.admin) && !Tr.sim ? V.business() : `${head(t('الباقات والاشتراك'), Tr.sim ? '' : `<bdi>${esc(Store.email)}</bdi>`)}
+<section class="fin trnow"><p class="subnow">${subLine(a)}</p>${Tr.sim ? '' : autoLine()}</section>${Tr.trial()}${plansBox()}<p class="small soft">${t('بعد انتهاء الاشتراك تبقى البيانات محفوظة وقابلة للتنزيل.')}</p>`; };
+async function startAbo(x) { const [plan, tier] = x.split(':'); let r; await act(async () => { r = await Store.paypal('start', { plan, tier }); }); if (/^https:\/\/www\.paypal\.com\//.test(r?.url || '')) location.href = r.url; }
 const stopAbo = () => ask(t('إيقاف الاشتراك التلقائي؟'), t('لن يُقتطع أي مبلغ آخر، ويبقى الحساب مفعّلاً حتى نهاية المدة المدفوعة.'), t('إيقاف الاشتراك التلقائي'), () => act(async () => { await Store.paypal('cancel'); await Store.sync(); }, () => { render(); toast(t('أُوقف الاشتراك التلقائي'), null, OK); }), true);
 // بعد العودة من PayPal قد تمر ثوانٍ حتى يظهر الدفع
 async function backFrom(x) {
@@ -779,7 +774,7 @@ async function runCloud() {
 }
 async function loadAdm() {
   if (Store.demo) return; const v = st.view;
-  try { const ad = Store.admin && /^s-acc/.test(v), [x, l, pl, lg] = await Promise.all([ad ? Store.accounts() : adm, Store.payLink(), ad ? Store.plans() : plans, ad ? Store.subLog() : logs]); if (!signedIn) return; adm = x; pay = l; plans = pl; logs = lg; if (st.view === v) redraw(); if (ad && (cl === undefined || ppS === undefined || v === 's-accounts')) { const no = e => { why(e); return null; }; [cl, ppS] = await Promise.all([Store.cloud('state').catch(no), Store.paypal('state').catch(no)]); if (st.view === v) redraw(); } } catch (e) { toast(t('تعذّر التحميل') + '. ' + why(e)); }
+  try { const ad = Store.admin && /^s-acc/.test(v), [x, l, pl, lg] = await Promise.all([ad ? Promise.all([Store.accounts(), Store.tiers()]).then(([y, z]) => (Tr.set(z), y)) : adm, Store.payLink(), ad ? Store.plans() : plans, ad ? Store.subLog() : logs]); if (!signedIn) return; adm = x; pay = l; plans = pl; logs = lg; if (st.view === v) redraw(); if (ad && (cl === undefined || ppS === undefined || v === 's-accounts')) { const no = e => { why(e); return null; }; [cl, ppS] = await Promise.all([Store.cloud('state').catch(no), Store.paypal('state').catch(no)]); if (st.view === v) redraw(); } } catch (e) { toast(t('تعذّر التحميل') + '. ' + why(e)); }
 }
 const plusMonths = (d, n) => { const m = C.addMonths(d.slice(0, 7), n); return `${m}-${C.pad(Math.min(+d.slice(8), C.dim(m)))}`; };
 // ملفات وصلت من زر المشاركة: من أندرويد عبر sw.js، ومن الآيفون عبر الاختصار. تبقى في الانتظار حتى تُحفظ
@@ -899,16 +894,16 @@ function render(top, move = top) {
   Dl.sync(signedIn && !locked() && !!cur); if (!signedIn) { $('view').innerHTML = gate(); return; }
   if (locked()) { document.body.classList.add('out'); $('view').innerHTML = lockPage(); if (top) toTop(); return; }
   if (!cur) { document.body.classList.add('out'); $('view').innerHTML = Store.access.active ? `<form class="gate" id="newshop"><h1>${t('المشروع الأول')}</h1><label for="nname">${t('اسم المشروع')}<input id="nname" maxlength="40"></label><label for="nkind">${t('نوع المشروع')}<input id="nkind" maxlength="40" placeholder="${t('سوبر ماركت')}"></label><button class="btn">${t('إنشاء')}</button></form>` : `<div class="gate"><h1>${t('لا توجد مشاريع')}</h1><p>${subLine(Store.access)}</p><p>${t('تواصل مع المدير لتفعيل حسابك.')}</p><button class="btn" data-out>${t('تسجيل الخروج')}</button></div>`; return; }
-  chrome(); if (cur.mixed !== today()) mix(cur); $('view').innerHTML = notice() + (st.twin ? TV : V)[st.view](); sumup(); status(); count(); if (st.view === 's-about') pace(); if (move) rise(); if (!st.twin) { Inv.after(); Off.after(); Kd.after(); Fo.after(); } if (st.view === 'home') { HX.Stat.mark(); if (cur) HX.Stat.days(); } if (top) toTop();
+  chrome(); if (cur.mixed !== today()) mix(cur); $('view').innerHTML = notice() + Tr.page(st.view, (st.twin ? TV : V)[st.view]); sumup(); status(); count(); if (st.view === 's-about') pace(); if (move) rise(); if (!st.twin) { Inv.after(); Off.after(); Kd.after(); Fo.after(); } if (st.view === 'home') { HX.Stat.mark(); if (cur) HX.Stat.days(); } if (top) toTop();
   // مستمع مباشر: قد يُعاد رسم الصفحة ونافذة اختيار الملف مفتوحة
   $('restore')?.addEventListener('change', e => e.target.files[0] && restore(e.target.files[0]));
 }
-const why = e => { console.error(e); const c = e?.code || '', m = String(e?.message || ''); return /fetch|network|load/i.test(m) ? t('لا يوجد اتصال بالإنترنت أو بقاعدة البيانات.') : c === 'invalid_credentials' ? t('البريد أو كلمة المرور غير صحيحة.') : /rate/.test(c) ? t('محاولات كثيرة. انتظر قليلاً ثم حاول مجدداً.') : /^cloud-/.test(c) ? CLE[c.slice(6)] || CLE.ms : /^abo-/.test(c) ? ABE[c.slice(4)] || ABE.pp : c === 'sub' ? t('الاشتراك غير سارٍ. يمكنك القراءة والتنزيل فقط.') : c === 'P0INV' ? t('هذه الحركة من فاتورة بيع. افتح الفاتورة لتغييرها.') : c === 'P0MSG' ? t('تم بلوغ الحد اليومي للرسائل.') : /^adm-/.test(c) ? c === 'adm-exists' ? t('يوجد حساب بهذا البريد.') : c === 'adm-email' ? t('اكتب بريداً إلكترونياً صحيحاً.') : c === 'adm-weak' ? t('كلمة المرور ضعيفة. اختر كلمة أطول.') : c === 'adm-denied' ? t('لا تملك صلاحية لهذا الإجراء.') : t('حدث خطأ غير متوقع. حاول مرة أخرى.') : c === '42501' ? t('لا تملك صلاحية لهذا الإجراء.') : /weak/.test(c) ? t('كلمة المرور ضعيفة. اختر كلمة أطول.') : c === 'passkey_disabled' ? t('الدخول بالبصمة غير مفعّل في إعدادات قاعدة البيانات.') : c === 'same_password' ? t('اختر كلمة مرور مختلفة عن الحالية.') : e?.name === 'NotAllowedError' || /ceremony|not allowed|cancel/i.test(c + m) ? t('أُلغيت العملية أو لا توجد بصمة مفعّلة على هذا الجهاز.') : t('حدث خطأ غير متوقع. حاول مرة أخرى.'); };
+const why = e => { console.error(e); const c = e?.code || '', m = String(e?.message || ''); return /fetch|network|load/i.test(m) ? t('لا يوجد اتصال بالإنترنت أو بقاعدة البيانات.') : c === 'invalid_credentials' ? t('البريد أو كلمة المرور غير صحيحة.') : /rate/.test(c) ? t('محاولات كثيرة. انتظر قليلاً ثم حاول مجدداً.') : /^cloud-/.test(c) ? CLE[c.slice(6)] || CLE.ms : /^abo-/.test(c) ? ABE[c.slice(4)] || ABE.pp : c === 'sub' ? t('الاشتراك غير سارٍ. يمكنك القراءة والتنزيل فقط.') : c === 'P0INV' ? t('هذه الحركة من فاتورة بيع. افتح الفاتورة لتغييرها.') : c === 'P0TIR' ? t('هذه الميزة ضمن باقة أعلى.') : c === 'P0TRY' ? t('استُخدمت التجربة. يلزم رفع الباقة للمتابعة.') : c === 'P0MSG' ? t('تم بلوغ الحد اليومي للرسائل.') : /^adm-/.test(c) ? c === 'adm-exists' ? t('يوجد حساب بهذا البريد.') : c === 'adm-email' ? t('اكتب بريداً إلكترونياً صحيحاً.') : c === 'adm-weak' ? t('كلمة المرور ضعيفة. اختر كلمة أطول.') : c === 'adm-denied' ? t('لا تملك صلاحية لهذا الإجراء.') : t('حدث خطأ غير متوقع. حاول مرة أخرى.') : c === '42501' ? t('لا تملك صلاحية لهذا الإجراء.') : /weak/.test(c) ? t('كلمة المرور ضعيفة. اختر كلمة أطول.') : c === 'passkey_disabled' ? t('الدخول بالبصمة غير مفعّل في إعدادات قاعدة البيانات.') : c === 'same_password' ? t('اختر كلمة مرور مختلفة عن الحالية.') : e?.name === 'NotAllowedError' || /ceremony|not allowed|cancel/i.test(c + m) ? t('أُلغيت العملية أو لا توجد بصمة مفعّلة على هذا الجهاز.') : t('حدث خطأ غير متوقع. حاول مرة أخرى.'); };
 // ينفّذ عملية حفظ واحدة في كل مرة، ولا يغيّر الشاشة إلا بعد نجاحها
 const working = on => document.body.classList.toggle('busy', on);
 async function act(f, done) {
   if (busy) return; busy = true; working(true);
-  try { await f(); busy = false; working(false); done?.(); } catch (e) { busy = false; working(false); toast(t('لم يتم الحفظ. ') + why(e)); }
+  try { await f(); busy = false; working(false); done?.(); } catch (e) { busy = false; working(false); if (e?.code === 'P0TIR') { console.warn(e.message); return Tr.offer(String(e.message).replace(/^.*tier:/, '')); } toast(t('لم يتم الحفظ. ') + why(e)); }
 }
 const TICK = '<svg class="tick" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>';
 function toast(x, undo, other) {
@@ -970,7 +965,7 @@ async function openShop(id, view = 'home', twin = false) {
 async function change(id, view, twin = false) { if (busy) return; $('dlg').close(); intro(); try { await openShop(id, view, twin); } finally { await introEnd(); } }
 let aboBack = new URLSearchParams(location.search).get('abo') || ''; if (aboBack) history.replaceState(null, '', location.pathname + location.hash);
 async function enter() { signedIn = true; touch(); Store.setLang(Prefs.lang).catch(why); try { shops = await Store.shops(); } catch (e) { cur = null; document.body.classList.add('out'); $('view').innerHTML = `<div class="gate"><h1>${t('تعذّر التحميل')}</h1><p>${why(e)}</p><button class="btn" data-again>${t('إعادة المحاولة')}</button></div>`; return; } const [id, tw] = (recall() || '').split('|'); await openShop(id, V[location.hash.slice(1)] ? location.hash.slice(1) : 'home', !!tw); checkIn(); loadSpace(); if (aboBack) { const x = aboBack; aboBack = ''; backFrom(x); } }
-function leave() { signedIn = false; history.replaceState(null, '', location.pathname); shops = []; cur = null; incoming = []; later.clear(); keyAt = undefined; newKey = ''; as = ''; adm = null; pay = null; logs = null; plans = null; Adm.reset(); ppS = undefined; lk = {}; st.up = []; extra = null; bk = null; depth = 0; shown = 0; working(false); clearPhoto(); st.draft = blank(); st.x = xblank(); st.rule = rblank(); Inv.reset(); Off.reset(); Dt.reset(); Ca.reset(); Fo.reset(); HX.Stat.forget(); st.twin = false; document.body.classList.remove('twin'); st.q = ''; $('toast').hidden = true; $('dlg').close(); render(1); }
+function leave() { signedIn = false; history.replaceState(null, '', location.pathname); shops = []; cur = null; incoming = []; later.clear(); keyAt = undefined; newKey = ''; as = ''; adm = null; pay = null; logs = null; plans = null; Adm.reset(); Tr.off(); ppS = undefined; lk = {}; st.up = []; extra = null; bk = null; depth = 0; shown = 0; working(false); clearPhoto(); st.draft = blank(); st.x = xblank(); st.rule = rblank(); Inv.reset(); Off.reset(); Dt.reset(); Ca.reset(); Fo.reset(); HX.Stat.forget(); st.twin = false; document.body.classList.remove('twin'); st.q = ''; $('toast').hidden = true; $('dlg').close(); render(1); }
 async function loadExtra() {
   if (Store.demo || !cur) return; const id = cur.id;
   try { const [members, keys] = await Promise.all([Store.admin ? Store.members(id) : [], Store.passkeys().catch(e => { why(e); return []; })]); if (cur?.id !== id) return; extra = { members, keys };
@@ -1003,6 +998,7 @@ async function readFile(file) {
   if (photo.startsWith('blob:')) URL.revokeObjectURL(photo);
   if (!extOf(file)) { photo = ''; attach = null; render(); return toast(t('نوع الملف غير مدعوم. استخدم صورة أو PDF أو XML.')); }
   photo = file.type.startsWith('image/') ? URL.createObjectURL(file) : ''; attach = file;
+  if (!Tr.can('read')) { reading = null; return render(); }
   render();
   try {
     const r = await Reader.read(file, p => { job.p = p; if (reading === job) status(); });
@@ -1227,7 +1223,9 @@ document.addEventListener('visibilitychange', async () => {
   const p = cur; try { const d = await Store.load(p.id); if (cur === p && !busy && !/add|fixed|^inv-|^profile$|^offer$|^dates$|^cash$|^folder$/.test(st.view)) { Object.assign(p, d); mix(p); loadedAt = Date.now(); if (!document.activeElement?.matches('input')) render(); } } catch (e) { why(e); }
 });
 const Inv = InvoiceUI({ C, $, esc, eur, nf, parse, back, uid, P, st, V, render, redraw: () => redraw(), go: v => go(v), act, ask, toast, OK, head, svg, dm, dlong, today, download, why, mix, addFile, upsert: (l, e) => upsert(l, e), offerPic: (c, p) => Off.pic(c, p), cardTop: () => Kd.top() });
-const Adm = AdminUI({ C, $, esc, eur, back, parse, st, V, render, redraw: () => redraw(), go: v => go(v), act, ask, toast, OK, head, svg, dlong, stamp, today, download, why, PLAN, priceList, plusMonths, data: () => ({ adm, plans, logs, pay }), load: () => loadAdm(), ppBox: () => ppBox(), cloudBox: () => cloudBox(), size: x => size(x), ABE });
+const Adm = AdminUI({ C, $, esc, eur, back, parse, st, V, render, redraw: () => redraw(), go: v => go(v), act, ask, toast, OK, head, svg, dlong, stamp, today, download, why, PLAN, Tr: () => Tr, plusMonths, data: () => ({ adm, plans, logs, pay }), load: () => loadAdm(), ppBox: () => ppBox(), cloudBox: () => cloudBox(), size: x => size(x), ABE });
+const Tr = TierUI({ C, $, esc, eur, parse, st, V, P: () => cur, render: x => render(x), go: v => go(v), act, ask, toast, OK, head, svg: k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k] || WI[k]}</svg>`, dlong, today, why, PLAN, abo, running, once, back, still: () => still(), locked: () => locked(), on: () => signedIn, load: () => loadAdm(), accs: () => adm?.accounts || [], acc: () => adm?.accounts.find(a => a.id === st.acc), plan: (id, k) => Adm.plan(id, k), tools: () => Dl.tools(), leaveTwin: () => change(cur.id, 's-sub'),
+  again: () => { if (st.view === 'add' && attach) readFile(attach); else if (st.up.length) { for (const x of st.up) if (x.nr) Object.assign(x, { nr: false, wait: true, grp: st.upg }); queue([]); } } });
 const Kd = CardUI({ $, esc, P, st, V, render, act, ask, toast, OK, head, today, download, why, prof: () => Inv.prof() });
 const Off = OffersUI({ C, $, esc, nf, parse, back, uid, P, st, V, render, redraw: () => redraw(), go: v => go(v), act, ask, toast, OK, head, svg, dfull, today, download, why, prof: () => Inv.prof() });
 const Dt = DatesUI({ C, $, esc, eur, parse, back, uid, P, st, V, render, redraw: () => redraw(), act, ask, toast, OK, head, dfull, dlong, today, download, ics: Off.ics, late: Inv.late, go: v => go(v) });

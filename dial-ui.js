@@ -185,5 +185,5 @@ document.addEventListener('click', ev => {
   let l = mine().map(x => x.id); const j = l.indexOf(k); if (a === 'reset') l = DEF; else if (a === 'flip') { if (j >= 0) l.splice(j, 1); else if (l.length >= MAX) return toast(t('الحد الأقصى 40 اختصاراً.')); else l.push(k); } else if (a === 'off') l.splice(j, 1); else { const n = a === 'up' ? j - 1 : j + 1; if (!l[n]) return; [l[j], l[n]] = [l[n], l[j]]; }
   save(l); paint(); const f = [...document.querySelectorAll('[data-kw]')].find(b => b.dataset.kw === s && !b.disabled); f?.focus({ preventScroll: true });
 });
-return { sync, open };
+return { sync, open, tools: all };
 };
