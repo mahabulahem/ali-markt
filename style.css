@@ -149,8 +149,10 @@ a.row.set:hover{background:color-mix(in srgb,var(--ink) 5%,transparent)}
 .brand{--bg:#ffd60a}body.out .brand{--bg:var(--tag)}.mark{width:104px;height:104px;fill:currentColor}
 .wm{display:block;width:min(270px,72vw);height:auto;margin:8px auto 22px}.wm text{fill:currentColor;font-family:Alexandria}.brand h1{font-size:inherit!important;line-height:1}
 .lt{display:block;width:min(270px,72vw);height:auto;margin:0 auto 14px}
+/* شخطات الشمس بالتناوب: أبيض ثم لون الاسم، والبروز من الخيال وحده */
+:root{--w2:light-dark(#fff,#ffd60a)}:root[data-duo=gelb]{--w2:#fff}.wm .w,.lt .w{stroke:var(--w,#fff)}.wm,.lt{overflow:visible;filter:drop-shadow(2px 4px 1.2px #00000047) drop-shadow(3px 9px 6px #0000002e)}
 .lt+small{margin-top:18px;color:var(--soft)}
-section.brand{background:#ffd60a;color:#17140d;border-radius:14px;padding:36px 20px;width:100%;box-shadow:inset 0 -8px #d9b200}section.brand small{color:#4c4425}
+section.brand{background:#ffd60a linear-gradient(180deg,#ffffff1a,#fff0 55%,#0000000d);color:#0a0906;border-radius:14px;padding:36px 20px;width:100%;box-shadow:inset 0 -8px #d9b200}section.brand small{color:#4c4425}
 .langs{display:flex;justify-content:center;gap:6px}.langs button{padding:0 14px;border-radius:8px;font-size:.9375rem}.langs [aria-pressed=true]{font-weight:700;box-shadow:inset 0 -3px #17140d}
 .gate .brand{margin-bottom:10px}
 #prog{position:fixed;inset:0 0 auto;height:3px;z-index:20;overflow:hidden;opacity:0;transition:opacity .2s .15s;pointer-events:none}#prog::after{content:"";position:absolute;inset-block:0;width:40%;background:var(--tag);box-shadow:0 0 0 1px #17140d40}
@@ -224,7 +226,7 @@ textarea{font:inherit;color:inherit;background:var(--field);border:1px solid var
 @media(max-width:1020px){.two.wide{grid-template-columns:minmax(0,1fr)}.pv{position:static}.pv:not(.always){display:none}.monly{display:inline-flex}}
 @media print{.pv{display:none}}
 /* المقدمة: الحروف تُكتب، تنزل الشمس، ثم الابتسامة. ثلاث ثوانٍ */
-#intro{position:fixed;inset:0;z-index:40;background:#ffd60a;color:#17140d;display:grid;place-items:center;transition:opacity .3s,transform .3s cubic-bezier(.23,1,.32,1)}#intro.bye{opacity:0;transform:scale(1.04);pointer-events:none}
+#intro{position:fixed;inset:0;z-index:40;background:#ffd60a linear-gradient(180deg,#ffdc23 0%,#ffd60a 55%,#f4c606 100%);color:#0a0906;display:grid;place-items:center;transition:opacity .3s,transform .3s cubic-bezier(.23,1,.32,1)}#intro.bye{opacity:0;transform:scale(1.04);pointer-events:none}
 #intro .wm,#intro .lt{width:min(330px,76vw);overflow:visible}
 @media screen{
 html:not([data-motion=off]) :is(#intro,#loop) .ln{transform-box:fill-box;transform-origin:50% 100%;animation:pop .55s cubic-bezier(.34,1.56,.64,1) var(--d) backwards}@keyframes pop{from{opacity:0;transform:scale(.3)}12%{opacity:1}60%{transform:scale(1.12)}}
@@ -310,7 +312,7 @@ html:not([data-motion=off]) .hub path{animation:cross .3s cubic-bezier(.34,1.5,.
 #wheel .cap{position:absolute;margin:0;text-align:center;color:#fff;font-weight:700;font-size:1.125rem}.sl text{font-size:15px}.hub.pg circle{fill:var(--tag);stroke:var(--flip)}.hub.pg g{fill:none;stroke:var(--tag-ink);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.hub.pg g path{stroke:var(--tag-ink);stroke-width:1.8;transform:none;animation:none!important}.hub.pg{outline:0}.hub.pg:focus-visible circle{stroke:#fff}
 @media screen{html:not([data-motion=off]) #loop{animation:loopout 5s infinite}@keyframes loopout{0%,86%{opacity:1}92%,to{opacity:0}}
 /* الخلفية تتبدل بين الأصفر والأسود والشعار مخفي، بعد أن يقف مكتملاً ثانية كاملة */
-html:not([data-motion=off]) section.brand:has(#loop){animation:twotone 10s linear infinite}html:not([data-motion=off]) section.brand:has(#loop) small{color:inherit}@keyframes twotone{0%,46%,to{background:#ffd60a;color:#17140d;box-shadow:inset 0 -8px #d9b200}49.5%,96%{background:var(--on);color:light-dark(#ffd60a,#17140d);box-shadow:inset 0 -8px var(--on2)}}
+html:not([data-motion=off]) section.brand:has(#loop){animation:twotone 10s linear infinite}html:not([data-motion=off]) section.brand:has(#loop) small{color:inherit}@keyframes twotone{0%,46%,to{--w:#fff;background-color:#ffd60a;color:#0a0906;box-shadow:inset 0 -8px #d9b200}49.5%,96%{--w:var(--w2);background-color:var(--on);color:light-dark(#ffd60a,#17140d);box-shadow:inset 0 -8px var(--on2)}}
 html:not([data-motion=off]) #wheel svg{animation:fromkey .34s cubic-bezier(.23,1,.32,1)}@keyframes fromkey{from{transform:translateX(var(--ox))}}}
 .shop i.pic,.pcard img{background:#fff;overflow:hidden;padding:3px;box-shadow:inset 0 0 0 1px var(--line)}.shop i.pic img{width:100%;height:100%;object-fit:contain}.pcard img{width:52px;height:52px;object-fit:contain;border-radius:12px;flex:none}
 .pfoffer{display:block;width:100%;max-width:340px;height:auto;border-radius:14px;margin:0 auto 12px;box-shadow:0 0 0 1px var(--line)}.pv h2+.paper{margin-top:10px}
