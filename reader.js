@@ -33,6 +33,7 @@
     }
     // تقرير الصندوق اليومي
     if (!r.no) for (const l of lines) { const m = l.match(/\bz[- ]?(?:bon|bericht|abschlag|abschluss|nr|nummer)?[-. ]*(?:nr|nummer)?\.?\s*[:#]?\s*(\d{1,8})\b/i); if (m) { r.no = 'Z-' + m[1]; break; } }
+    if (!r.no) for (const l of lines) { const m = l.match(/\bfinanzbericht\s*:\s*(\d{1,8})\b/i); if (m) { r.no = 'Z-' + m[1]; break; } }
     // المجموع: أقوى كلمة بتربح، وآخر مبلغ بالسطر
     for (const re of [/zu zahlen|zahlbetrag|gesamtbetrag|rechnungsbetrag|endbetrag|bruttobetrag|gesamt ?brutto/i, /\b(gesamt|total|brutto)\b/i, /\bsumme\b/i]) {
       const c = lines.filter(l => re.test(l) && !/netto|zwischen/i.test(l)).map(amounts).filter(a => a.length).map(a => a[a.length - 1]);

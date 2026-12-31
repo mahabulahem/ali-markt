@@ -10,7 +10,7 @@ body.easy #toast{inset-block-end:calc(20px + env(safe-area-inset-bottom,0px));fo
 .ezbar button:disabled,.ezmon button:disabled{opacity:.35}
 .ez svg{width:1.5rem;height:1.5rem;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .ezmon button:last-child svg{transform:scaleX(-1)}[dir=ltr] .ezbar button:first-child svg,[dir=ltr] .ezmon button:first-child svg{transform:scaleX(-1)}[dir=ltr] .ezmon button:last-child svg{transform:none}
-.ezq{padding:8px 2px 4px}.ezq h1{font-size:1.625rem;line-height:1.35;outline:0}.ezq p{color:var(--soft);font-size:1.0625rem;font-weight:500}
+.ezq{padding:8px 2px 4px}.ezq h1{font-size:1.625rem;line-height:1.35;outline:0}.ezq p{color:var(--soft);font-size:1.0625rem;font-weight:500}.ezq h1 small{color:var(--soft);font-size:.7em;font-weight:500;margin-inline-start:8px}
 .ezb{display:flex;align-items:center;gap:16px;width:100%;min-height:84px;padding:12px 20px;border-radius:18px;background:var(--shelf);border:2px solid var(--line);color:var(--ink);text-align:start;text-decoration:none;cursor:pointer;touch-action:manipulation;font-size:1rem}
 .ezb>span{display:grid;gap:2px;flex:1}.ezb b{font-size:1.25rem;font-weight:700;line-height:1.35}.ezb small{color:var(--soft);font-size:1rem;line-height:1.4}.ezb>svg{width:2.125rem;height:2.125rem}
 .ezb:not(:has(svg))>span{text-align:center}
@@ -21,7 +21,7 @@ input#ezfile:focus-visible+*,label.ezb:has(+input:focus-visible){outline:3px sol
 .ezg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.ezg .ezb{padding:10px;min-height:76px}.ezg b{font-size:1.125rem;overflow-wrap:anywhere}
 .ezamt{display:block;text-align:center;font-weight:800;font-size:2.375rem;line-height:1.2;padding:10px;border-radius:18px;border:3px solid var(--ink);background:var(--paper)}
 .ezpad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.ezpad button{height:clamp(54px,8.4svh,84px);border-radius:14px;background:var(--shelf);border:2px solid var(--line);font-size:1.75rem;font-weight:700;touch-action:manipulation;user-select:none;-webkit-user-select:none}.ezpad button:active{background:var(--tag);color:var(--tag-ink)}
+.ezpad button{height:clamp(54px,8.4svh,84px);border-radius:14px;background:var(--shelf);border:2px solid var(--line);font-size:1.75rem;font-weight:700;line-height:1;padding:0;touch-action:manipulation;user-select:none;-webkit-user-select:none}.ezpad button:active{background:var(--tag);color:var(--tag-ink)}
 .num.ez{gap:10px}.num .ezb{min-height:64px}.num .ezq{padding-block:2px 0}.num .ezq h1{font-size:1.4375rem}
 .ez #ezerr{font-weight:600;font-size:1.0625rem;text-align:center}
 .ezmsg{background:var(--shelf);border-radius:14px;padding:14px 16px;font-weight:600;font-size:1.0625rem}

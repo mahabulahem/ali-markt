@@ -42,7 +42,7 @@ const rblank = () => ({ id: '', dir: 'out', who: '', cat: '', g7: '', g19: '', g
 let st = { view: 'home', fg: 'all', up: [], upg: 'auto', twin: false, x: xblank(), rule: rblank(), unit: 'month', at: today(), pu: 'month', pat: today(), pa: '', pb: '', q: '', f: 'all', show: 60, draft: blank() };
 let photo = '', attach = null, attSrc = null, incoming = [], later = new Set(), keyAt, newKey = '', as = '', adm = null, pay = null, logs = null, reading = null, toastT, bk = null, depth = 0, shown = 0;
 // VERSION رقم داخلي للمقارنة فقط. ما يراه المستخدم: 1.01 ثم 1.02 وهكذا
-const VERSION = 48, SHOWN = '1.' + String(VERSION - 14).padStart(2, '0');
+const VERSION = 49, SHOWN = '1.' + String(VERSION - 14).padStart(2, '0');
 
 const ICON = {
   home: '<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/>', entries: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>', add: '<path d="M12 5v14M5 12h14"/>',
@@ -266,7 +266,7 @@ ${all.length > st.show ? `<div><button class="btn alt" data-more>${t('عرض ا�
 const ADD = { sale: t('إدخال مبيعات'), purchase: t('إدخال مشتريات'), expense: t('إدخال المصاريف') };
 // المبيعات اليومية بجدول تقرير الصندوق: نقداً وبالبطاقة، كل نسبة على حدة
 const PK = ['b7', 'b19', 'c7', 'c19', 'b0', 'c0'];
-const plainNote = s => String(s || '').replace(/(^| \| )(Bar|EC) (7|19|0) % \d+,\d\d/g, '').replace(/^ \| /, '');
+const plainNote = C.plainNote;
 const payVals = d => Object.fromEntries(PK.map(k => [k, parse(d[k])]));
 // من الجدول إلى مبالغ الحركة، وبالعكس عند فتح حركة محفوظة أو بعد القراءة
 function fromPay(d) { const p = payVals(d); if (Object.values(p).some(Number.isNaN)) return p; const s = C.paySum(p); for (const k of [7, 19, 0]) d['g' + k] = back(s.g[k]); d.card = back(s.card); d.note = [plainNote(d.note), C.payNote(p)].filter(Boolean).join(' | '); return p; }

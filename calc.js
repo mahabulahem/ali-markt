@@ -16,6 +16,7 @@
   // مبيعات اليوم حسب طريقة الدفع والضريبة، كما في تقرير الصندوق. التفصيل نص مقروء في ملاحظة الحركة، ولا يُعتمد إلا إذا طابق مبالغها
   const PKEY = [['b7', 'Bar', 7], ['b19', 'Bar', 19], ['c7', 'EC', 7], ['c19', 'EC', 19], ['b0', 'Bar', 0], ['c0', 'EC', 0]], PLINE = /(Bar|EC) (7|19|0) % (\d+),(\d\d)/g;
   const payNote = p => PKEY.filter(([k]) => p[k] > 0).map(([k, n, r]) => `${n} ${r} % ${(p[k] / 100).toFixed(2).replace('.', ',')}`).join(' | ');
+  const plainNote = s => String(s || '').replace(/(^| \| )(Bar|EC) (7|19|0) % \d+,\d\d/g, '').replace(/^ \| /, '');
   const paySum = p => ({ g: { 7: p.b7 + p.c7, 19: p.b19 + p.c19, 0: p.b0 + p.c0 }, card: p.c7 + p.c19 + p.c0 });
   function payParts(e) {
     const p = { b7: 0, b19: 0, b0: 0, c7: 0, c19: 0, c0: 0 }, card = e.card || 0, all = gross(e);
@@ -173,5 +174,5 @@
     if (sets[0]) return sets[0].amount - between(l, acc, addDays(d, 1), addDays(sets[0].date, -1));
     return between(l, acc, '', d);
   }
-  root.Calc = { payNote, paySum, payParts, days, isMonthly, split, daily, AFA, euer, expand, flow, money, between, balance, pad, iso, day, addDays, addMonths, dim, vatOf, gross, tax, net, sum, range, shift, months, pick, counted, avgRatio, profit, vat, dueDate };
+  root.Calc = { plainNote, payNote, paySum, payParts, days, isMonthly, split, daily, AFA, euer, expand, flow, money, between, balance, pad, iso, day, addDays, addMonths, dim, vatOf, gross, tax, net, sum, range, shift, months, pick, counted, avgRatio, profit, vat, dueDate };
 })(typeof window === 'undefined' ? module.exports : window);

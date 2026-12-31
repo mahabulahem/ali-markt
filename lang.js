@@ -1973,7 +1973,8 @@ const D = {
   "طريقة الدفع والضريبة": ["Zahlart / MwSt.","Payment method / VAT"],
   "الإجمالي": ["Brutto","Gross"],
   "توزيع مبلغ البطاقة بين 7 % و19 % تقديري. يُرجى مراجعته.": ["Die Aufteilung der Kartenzahlung auf 7 % und 19 % ist geschätzt. Bitte prüfen.","The split of the card amount between 7 % and 19 % is an estimate. Please check it."],
-  "إضافة مبيعات دون ضريبة": ["Umsatz ohne Steuer hinzufügen","Add sales without tax"]
+  "إضافة مبيعات دون ضريبة": ["Umsatz ohne Steuer hinzufügen","Add sales without tax"],
+  "تاريخ التقرير:": ["Datum des Berichts:","Report date:"]
 };
 const at = { de: 0, en: 1 }[Prefs.lang];
 window.t = s => { if (at == null) return s; const k = s.trim(), r = D[k]?.[at]; return r ? s.replace(k, () => r) : s; };
