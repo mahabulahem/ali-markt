@@ -511,3 +511,12 @@ html:not([data-motion=off]) .yb button:enabled:active>span{transform:scaleY(.96)
 .chips a[data-lk]{display:inline-flex;align-items:center;gap:8px}.chips a[data-lk]::after{width:14px;height:14px}
 .trgrid input{font-size:1rem;padding-inline:3px;letter-spacing:0}.tier .btn{font-size:.9375rem;padding-inline:8px}.trf li>span{display:grid;grid-template-columns:22px minmax(0,1fr);justify-items:start}.trf li small{grid-column:2}
 .g2>*,main input,main select{min-width:0;max-width:100%}.g2 label{overflow-wrap:anywhere}#view b{overflow-wrap:break-word}[lang=de] main{hyphens:auto}
+
+/* جدول المبيعات اليومية كتقرير الصندوق */
+.ptw{container:ptw/inline-size}@media(min-width:1000px){.two.sale{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr)}}
+.pt{border:1px solid var(--line);border-radius:12px;overflow:hidden;font-variant-numeric:tabular-nums}
+.ptr{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,.9fr) minmax(130px,1.2fr) minmax(84px,.8fr);gap:0 10px;align-items:center;padding:8px 14px;border-top:1px solid var(--line)}
+.ptr>*{text-align:right}.ptr>:first-child{text-align:start;font-size:1rem;font-weight:600;display:block;margin:0}.ptr:nth-child(odd){background:var(--shelf)}
+.pth{border-top:0;font-size:.875rem;font-weight:600}.pth>*{font-weight:600!important;font-size:.875rem!important}.pth>:nth-child(4){padding-inline-end:14px}.ptf{border-top:3px solid var(--ink);background:none!important;font-weight:600}.ptf>:nth-child(4){padding-inline-end:14px}
+@container ptw (max-width:580px){.ptr>*{text-align:start}.ptr>:nth-child(5),.ptr>:nth-child(4){text-align:end}.ptr{grid-template-columns:auto auto minmax(0,1fr) 140px;gap:4px 12px;padding:10px 12px}.pth{display:none}.ptr:nth-child(2){border-top:0}
+.ptr>:first-child{grid-column:1/4}.ptr>:nth-child(4){grid-column:4;grid-row:1;padding:0}.ptr>:nth-child(2),.ptr>:nth-child(3){grid-row:2;font-size:.8125rem;color:var(--soft);font-weight:400}.ptr>:nth-child(5){grid-row:2;grid-column:4;font-size:.8125rem;color:var(--soft);font-weight:400}.ptr>:nth-child(2)::before,.ptr>:nth-child(3)::before{content:attr(data-l) " "}}

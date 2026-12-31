@@ -255,8 +255,6 @@ const D = {
   "تفعيل على هذا الجهاز": ["Auf diesem Gerät einschalten","Turn on for this device"],
   "تغيير كلمة المرور": ["Passwort ändern","Change password"],
   "كلمة المرور الحالية": ["Aktuelles Passwort","Current password"],
-  "نسيت الحالية: تأكيد بالبصمة أو الوجه": ["Aktuelles vergessen: mit Face ID oder Fingerabdruck bestätigen","Forgot current one: confirm with face or fingerprint"],
-  "هذه البصمة تخص حساباً آخر. لم تتغيّر كلمة المرور.": ["Dieser Schlüssel gehört zu einem anderen Konto. Das Passwort wurde nicht geändert.","This passkey belongs to another account. The password was not changed."],
   "كلمة المرور الجديدة": ["Neues Passwort","New password"],
   "حرفاً على الأقل": ["Zeichen oder mehr","characters or more"],
   "تغيير": ["Ändern","Change"],
@@ -1628,8 +1626,6 @@ const D = {
   "، الفترة جارية": [", Zeitraum läuft",", period running"],
   "إظهار البنود الفارغة": ["Leere Positionen anzeigen","Show empty items"],
   "البند": ["Position","Item"],
-  "مبلغ دون ضريبة": ["Betrag ohne Steuer","Amount without tax"],
-  "مبلغ مع الضريبة": ["Betrag mit Steuer","Amount with tax"],
   "المبلغ دون ضريبة": ["Bemessungsgrundlage","Net amount"],
   "المشتريات والمصاريف": ["Einkäufe und Kosten","Purchases and costs"],
   "المبلغ المسترد": ["Erstattung","Refund"],
@@ -1967,7 +1963,17 @@ const D = {
   "نسبة الربح": ["Gewinnaufschlag","Profit margin"],
   "أدخل عدد الأوراق أو القطع أولاً.": ["Bitte zuerst Scheine oder Münzen eingeben.","Enter notes or coins first."],
   "اكتب الاسم.": ["Bitte den Namen eingeben.","Enter the name."],
-  "تشغيل": ["Einschalten","Turn on"]
+  "تشغيل": ["Einschalten","Turn on"],
+  "مبلغ دون ضريبة": ["Betrag ohne Steuer","Amount without tax"],
+  "مبلغ مع الضريبة": ["Betrag mit Steuer","Amount with tax"],
+  "نسيت الحالية: تأكيد بالبصمة أو الوجه": ["Aktuelles vergessen: mit Face ID oder Fingerabdruck bestätigen","Forgot current one: confirm with face or fingerprint"],
+  "هذه البصمة تخص حساباً آخر. لم تتغيّر كلمة المرور.": ["Dieser Schlüssel gehört zu einem anderen Konto. Das Passwort wurde nicht geändert.","This passkey belongs to another account. The password was not changed."],
+  "بطاقة": ["EC-Zahlung","Card"],
+  "المبيعات حسب طريقة الدفع والضريبة": ["Umsätze nach Zahlart und Steuersatz","Sales by payment method and tax rate"],
+  "طريقة الدفع والضريبة": ["Zahlart / MwSt.","Payment method / VAT"],
+  "الإجمالي": ["Brutto","Gross"],
+  "توزيع مبلغ البطاقة بين 7 % و19 % تقديري. يُرجى مراجعته.": ["Die Aufteilung der Kartenzahlung auf 7 % und 19 % ist geschätzt. Bitte prüfen.","The split of the card amount between 7 % and 19 % is an estimate. Please check it."],
+  "إضافة مبيعات دون ضريبة": ["Umsatz ohne Steuer hinzufügen","Add sales without tax"]
 };
 const at = { de: 0, en: 1 }[Prefs.lang];
 window.t = s => { if (at == null) return s; const k = s.trim(), r = D[k]?.[at]; return r ? s.replace(k, () => r) : s; };

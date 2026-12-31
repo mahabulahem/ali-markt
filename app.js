@@ -35,14 +35,14 @@ const TCATS = /*raw*/ { out: ['مصاريف شخصية', 'سكن', 'سحب ال�
 const KNOWN = new Set([...CATS, ...TCATS.out, ...TCATS.in, GOODS, SALES]), L = c => KNOWN.has(c) ? t(c) : c;
 const remember = v => { try { localStorage.setItem('ali-markt-shop', v); } catch {} };
 const recall = () => { try { return localStorage.getItem('ali-markt-shop'); } catch { return null; } };
-const blank = (kind = 'sale') => ({ id: '', kind, date: today(), who: '', no: '', cat: '', note: '', fixed: false, monthly: false, later: false, due: C.addDays(today(), 14), card: '', pay: '', g7: '', g19: '', g0: '', msg: '' });
+const blank = (kind = 'sale') => ({ id: '', kind, date: today(), who: '', no: '', cat: '', note: '', fixed: false, monthly: false, later: false, due: C.addDays(today(), 14), card: '', pay: '', g7: '', g19: '', g0: '', b7: '', b19: '', b0: '', c7: '', c19: '', c0: '', msg: '' });
 const XCAT = { sale: SALES, purchase: GOODS }, xkind = x => x.dir === 'in' ? x.cat === SALES ? 'sale' : 'income' : x.cat === GOODS ? 'purchase' : 'expense';
 const xblank = (kind = 'expense') => ({ id: '', kind, dir: /sale|income/.test(kind) ? 'in' : 'out', date: today(), who: '', cat: XCAT[kind] || '', amount: '', monthly: false, msg: '' });
 const rblank = () => ({ id: '', dir: 'out', who: '', cat: '', g7: '', g19: '', g0: '', pay: 'bank', day: '1', from: today().slice(0, 7), to: '' });
 let st = { view: 'home', fg: 'all', up: [], upg: 'auto', twin: false, x: xblank(), rule: rblank(), unit: 'month', at: today(), pu: 'month', pat: today(), pa: '', pb: '', q: '', f: 'all', show: 60, draft: blank() };
 let photo = '', attach = null, attSrc = null, incoming = [], later = new Set(), keyAt, newKey = '', as = '', adm = null, pay = null, logs = null, reading = null, toastT, bk = null, depth = 0, shown = 0;
 // VERSION رقم داخلي للمقارنة فقط. ما يراه المستخدم: 1.01 ثم 1.02 وهكذا
-const VERSION = 47, SHOWN = '1.' + String(VERSION - 14).padStart(2, '0');
+const VERSION = 48, SHOWN = '1.' + String(VERSION - 14).padStart(2, '0');
 
 const ICON = {
   home: '<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/>', entries: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>', add: '<path d="M12 5v14M5 12h14"/>',
@@ -264,19 +264,36 @@ ${all.length > st.show ? `<div><button class="btn alt" data-more>${t('عرض ا�
 };
 
 const ADD = { sale: t('إدخال مبيعات'), purchase: t('إدخال مشتريات'), expense: t('إدخال المصاريف') };
+// المبيعات اليومية بجدول تقرير الصندوق: نقداً وبالبطاقة، كل نسبة على حدة
+const PK = ['b7', 'b19', 'c7', 'c19', 'b0', 'c0'];
+const plainNote = s => String(s || '').replace(/(^| \| )(Bar|EC) (7|19|0) % \d+,\d\d/g, '').replace(/^ \| /, '');
+const payVals = d => Object.fromEntries(PK.map(k => [k, parse(d[k])]));
+// من الجدول إلى مبالغ الحركة، وبالعكس عند فتح حركة محفوظة أو بعد القراءة
+function fromPay(d) { const p = payVals(d); if (Object.values(p).some(Number.isNaN)) return p; const s = C.paySum(p); for (const k of [7, 19, 0]) d['g' + k] = back(s.g[k]); d.card = back(s.card); d.note = [plainNote(d.note), C.payNote(p)].filter(Boolean).join(' | '); return p; }
+function toPay(d) {
+  const p = payVals(d); if (Object.values(p).some(Number.isNaN)) return; const e = { g: { 7: parse(d.g7), 19: parse(d.g19), 0: parse(d.g0) }, card: parse(d.card), note: d.note }, s = C.paySum(p);
+  if ([...Object.values(e.g), e.card].some(Number.isNaN) || s.card === e.card && [7, 19, 0].every(k => s.g[k] === e.g[k]) && (d.note.endsWith(C.payNote(p)) || !C.gross(e))) return;
+  if (e.card > C.gross(e)) e.card = 0; const n = C.payParts(e); for (const k of PK) d[k] = back(n[k]); d.guess = !n.sure; if (n.b0 || n.c0) d.zero = true;
+}
+const payTable = d => {
+  const rows = [['b7', t('نقداً'), 7], ['b19', t('نقداً'), 19], ['c7', t('بطاقة'), 7], ['c19', t('بطاقة'), 19], ...(d.zero ? [['b0', t('نقداً'), 0], ['c0', t('بطاقة'), 0]] : [])];
+  return `<div class="ptw"><div class="pt" role="table" aria-label="${t('المبيعات حسب طريقة الدفع والضريبة')}"><div class="ptr pth" role="row"><span role="columnheader">${t('طريقة الدفع والضريبة')}</span><span role="columnheader">${t('الصافي')}</span><span role="columnheader">${t('الضريبة')}</span><span role="columnheader">${t('الإجمالي')}</span><span role="columnheader">%</span></div>
+${rows.map(([k, n, r]) => `<div class="ptr" role="row"><label for="${k}" role="rowheader">${n} <bdi>${r} %</bdi></label><span role="cell" data-l="${t('الصافي')}" id="n-${k}"></span><span role="cell" data-l="${t('الضريبة')}" id="t-${k}"></span><span role="cell" class="pti"><input id="${k}" inputmode="decimal" autocomplete="off" placeholder="0,00" value="${esc(d[k])}"></span><span role="cell" id="q-${k}"></span></div>`).join('')}
+<div class="ptr ptf" role="row"><b role="rowheader">${t('المجموع')}</b><span role="cell" data-l="${t('الصافي')}" id="n-all"></span><span role="cell" data-l="${t('الضريبة')}" id="t-all"></span><span role="cell" id="b-all"></span><span role="cell" id="q-all"></span></div></div></div>
+${d.guess ? `<p class="note">${t('توزيع مبلغ البطاقة بين 7 % و19 % تقديري. يُرجى مراجعته.')}</p>` : ''}${d.zero ? '' : `<p><button type="button" class="btn alt" data-zero>${t('إضافة مبيعات دون ضريبة')}</button></p>`}`;
+};
 V.add = () => {
-  const d = st.draft, sale = d.kind === 'sale'; if (!sale) d.pay ||= payOf(d.kind, d.who); const linked = d.id ? P().files.filter(f => f.entry === d.id) : [], names = [...new Set(P().entries.filter(e => e.kind === d.kind).map(e => e.who).filter(Boolean))];
+  const d = st.draft, sale = d.kind === 'sale'; if (sale) toPay(d); if (!sale) d.pay ||= payOf(d.kind, d.who); const linked = d.id ? P().files.filter(f => f.entry === d.id) : [], names = [...new Set(P().entries.filter(e => e.kind === d.kind).map(e => e.who).filter(Boolean))];
   const fl = (id, ti, sm) => `<label for="${id}"><span>${ti}<br><small>${sm}</small></span><input id="${id}" inputmode="decimal" autocomplete="off" placeholder="0,00" value="${esc(d[id])}"></label>`;
   return `<div class="top"><h1>${d.id ? t('تعديل حركة') : ADD[d.kind]}</h1>${d.id ? `<button class="btn alt" data-new>${t('إلغاء التعديل')}</button>` : ''}</div>
-<div class="two"><form id="form" novalidate>
+<div class="two ${sale ? 'sale' : ''}"><form id="form" novalidate>
 ${d.id ? `<div class="seg full" role="group" aria-label="${t('نوع الحركة')}">${[['sale', t('مبيعات')], ['purchase', t('مشتريات')], ['expense', t('مصروف')]].map(([k, x]) => `<button type="button" data-kind="${k}" aria-pressed="${d.kind === k}">${x}</button>`).join('')}</div>` : ''}
 ${sale && !d.id ? `<p><a class="btn alt tofiles" href="#invoices">${svg('invoices')}${t('إنشاء فاتورة لعميل')}</a></p>` : ''}${d.msg ? `<p class="note">${esc(d.msg)}</p>` : ''}${d.hint && d.hint !== d.kind ? `<p class="note">${d.hint === 'expense' ? t('تبدو هذه الفاتورة مصروفاً، وليست بضاعة للمتجر.') : t('تبدو هذه الفاتورة تقرير صندوق أو مبيعات.')} <button type="button" class="btn alt" data-kind="${d.hint}">${d.hint === 'expense' ? t('التسجيل ضمن المصاريف') : t('التسجيل ضمن المبيعات')}</button></p>` : ''}
 <fieldset><legend>${sale ? t('معلومات التقرير') : t('معلومات الفاتورة')}</legend><div class="g2"><label for="date">${t('التاريخ')}<input id="date" type="date" value="${d.date}" max="${today()}"></label><label for="no">${sale ? t('رقم Z-Bon') : t('رقم الفاتورة')}<input id="no" dir="auto" autocomplete="off" value="${esc(d.no)}"></label></div>
 ${sale ? '' : `<label for="who">${d.kind === 'purchase' ? t('المورّد') : t('الجهة المدفوع لها')}<input id="who" dir="auto" list="names" autocomplete="off" value="${esc(d.who)}"></label><datalist id="names">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist>`}
 ${d.kind === 'expense' ? `<label for="cat">${t('نوع المصروف')}${catSel('id="cat"', d.cat)}</label>` : ''}
 </fieldset><fieldset><legend>${sale ? t('المبيعات من تقرير الصندوق') : t('مجموع الفاتورة')}${t('، شاملاً الضريبة')}</legend>
-<div class="g3">${fl('g7', '<bdi>7 %</bdi>', sale ? t('معظم الأغذية') : t('شامل الضريبة'))}${fl('g19', '<bdi>19 %</bdi>', sale ? t('المشروبات والتبغ') : t('شامل الضريبة'))}${fl('g0', t('دون ضريبة'), sale ? t('إن وُجد') : t('رواتب، تأمين'))}</div>
-${sale ? fl('card', t('منها مدفوع بالبطاقة'), t('اختياري، والباقي نقداً')) : ''}
+${sale ? payTable(d) : `<div class="g3">${fl('g7', '<bdi>7 %</bdi>', t('شامل الضريبة'))}${fl('g19', '<bdi>19 %</bdi>', t('شامل الضريبة'))}${fl('g0', t('دون ضريبة'), t('رواتب، تأمين'))}</div>`}
 <div class="sumup" id="sumup"></div></fieldset>
 ${d.kind === 'expense' && !d.id ? `<fieldset><legend>${t('التكرار')}</legend><label class="check" for="monthly"><input id="monthly" type="checkbox" ${d.monthly ? 'checked' : ''}><span>${t('يتكرر كل شهر')}</span></label><p><a class="btn alt" href="#fixed">${t('عرض المصاريف الثابتة')}</a></p></fieldset>` : ''}
 ${sale ? '' : `<fieldset class="later"><legend>${t('الدفع')}</legend>${paySeg('d', d.pay)}${d.id ? '</fieldset>' : ''}`}
@@ -289,6 +306,12 @@ ${attach ? `<div class="picked"><span><b dir="auto">${esc(attach.name)}</b></spa
 };
 function sumup() {
   if (!$('sumup')) return;
+  if (st.draft.kind === 'sale') {
+    const p = fromPay(st.draft), v = PK.map(k => p[k] || 0), all = v.reduce((a, b) => a + b, 0), wrong = Object.values(p).some(Number.isNaN), q = x => `<bdi>${all ? nf.format(x / all * 100) : '0,00'} %</bdi>`, s = C.paySum({ b7: 0, b19: 0, b0: 0, c7: 0, c19: 0, c0: 0, ...Object.fromEntries(PK.map((k, i) => [k, v[i]])) }), put = (id, x) => { if ($(id)) $(id).innerHTML = x; };
+    PK.forEach((k, i) => { const x = C.vatOf(v[i], +k.slice(1)); put('n-' + k, eur(v[i] - x)); put('t-' + k, eur(x)); put('q-' + k, q(v[i])); if (!Number.isNaN(p[k])) $(k)?.removeAttribute('aria-invalid'); });
+    put('n-all', eur(C.net(s))); put('t-all', eur(C.tax(s))); put('b-all', `<b>${eur(all)}</b>`); put('q-all', q(all));
+    if (!wrong && $('err')) $('err').hidden = true; $('sumup').innerHTML = wrong ? `<p class="soft" style="grid-column:1/-1">${t('اكتب المبالغ بهذا الشكل: 1234,56')}</p>` : `<div><span>${t('نقداً')}</span><b>${eur(all - s.card)}</b></div><div><span>${t('بالبطاقة')}</span><b>${eur(s.card)}</b></div><div><span>${t('المجموع')}</span><b>${eur(all)}</b></div>`; return;
+  }
   const d = st.draft, g = { 7: parse(d.g7), 19: parse(d.g19), 0: parse(d.g0) }, e = { g }, bad = Object.values(g).some(Number.isNaN);
   $('sumup').innerHTML = bad ? `<p class="soft" style="grid-column:1/-1">${t('اكتب المبالغ بهذا الشكل: 1234,56')}</p>` : `<div><span>${t('المجموع')}</span><b>${eur(C.gross(e))}</b></div><div><span>${d.kind === 'sale' ? t('ضريبة مستحقة عليك') : t('ضريبة تُسترد')}</span><b>${eur(C.tax(e))}</b></div><div><span>${t('الصافي')}</span><b>${eur(C.net(e))}</b></div>`;
 }
@@ -541,7 +564,7 @@ const canon = (c, dir = '') => { c = String(c || '').trim().replace(/\s+/g, ' ')
 // أكثر نوع استُعمل مع هذه الجهة
 const catOf = who => { if (!who) return ''; const n = {}; for (const e of P().entries) if (e.kind === 'expense' && e.cat && e.who.toLowerCase() === who.toLowerCase()) n[e.cat] = (n[e.cat] || 0) + 1; return Object.keys(n).sort((a, b) => n[b] - n[a])[0] || ''; };
 const upG = x => ({ g: { 7: parse(x.g7), 19: parse(x.g19), 0: parse(x.g0) } });
-const upEntry = x => ({ id: x.eid ||= uid(), kind: x.grp, date: x.date, who: x.grp === 'sale' ? '' : x.who.trim(), no: x.no.trim(), cat: x.grp === 'expense' ? canon(x.cat) : '', note: '', fixed: false, card: x.grp === 'sale' ? Math.min(x.card || 0, ['g7', 'g19', 'g0'].reduce((s, k) => s + (parse(x[k]) || 0), 0)) : 0, pay: x.grp === 'sale' ? 'cash' : x.pay || payOf(x.grp, x.who), ...upG(x) });
+const upEntry = x => ({ id: x.eid ||= uid(), kind: x.grp, date: x.date, who: x.grp === 'sale' ? '' : x.who.trim(), no: x.no.trim(), cat: x.grp === 'expense' ? canon(x.cat) : '', note: x.grp === 'sale' && x.split || '', fixed: false, card: x.grp === 'sale' ? Math.min(x.card || 0, ['g7', 'g19', 'g0'].reduce((s, k) => s + (parse(x[k]) || 0), 0)) : 0, pay: x.grp === 'sale' ? 'cash' : x.pay || payOf(x.grp, x.who), ...upG(x) });
 const upMeta = x => ({ id: x.id, grp: x.grp, date: x.date || today(), who: x.who.trim(), no: x.no.trim(), cat: x.grp === 'expense' ? canon(x.cat) : '', amount: x.grp === 'doc' ? 0 : x.file ? C.gross(upG(x)) || 0 : parse(x.amount) || 0, ext: x.ext });
 const upName = x => { const m = upMeta(x), old = P().files.some(f => f.id !== x.id && m.amount && f.amount === m.amount && f.date === m.date && f.no === m.no && f.who === m.who); return `<bdi dir="ltr">${esc(fname(m))}</bdi>${old ? `<br><b class="red">${t('هذا الملف محفوظ سابقاً.')}</b>` : ''}`; };
 // a(k) يعطي سمات الحقل: واحدة لقائمة الرفع وأخرى لنافذة التعديل
@@ -610,7 +633,7 @@ async function queue(files, src) {
   for (let x; cur?.id === shop && (x = st.up.find(u => u.wait));) {
     const auto = x.grp === 'auto';
     const doc = x.grp === 'doc'; if (doc) Object.assign(x, { no: x.file.name.replace(/\.\w+$/, '').slice(0, 100), who: '', cat: '', g7: '', g19: '', g0: '' });
-    else if (!Tr.can('read')) { if (auto) x.grp = 'purchase'; x.nr = true; } else try { const r = await Reader.read(x.file); if (x.grp === 'doc') continue; if (auto) x.grp = sort(x, r); Object.assign(x, { date: r.date && r.date <= today() ? r.date : x.date, who: x.grp === 'sale' ? '' : r.who, no: r.no, g7: back(r.g[7]), g19: back(r.g[19]), g0: back(r.g[0]), card: r.card || 0 }); if (x.grp === 'doc') Object.assign(x, { no: x.file.name.replace(/\.\w+$/, '').slice(0, 100), g7: '', g19: '', g0: '' }); if (x.grp === 'expense') x.cat = catOf(x.who) || r.cat || ''; } catch (e) { console.warn(e); if (auto) x.grp = 'purchase'; }
+    else if (!Tr.can('read')) { if (auto) x.grp = 'purchase'; x.nr = true; } else try { const r = await Reader.read(x.file); if (x.grp === 'doc') continue; if (auto) x.grp = sort(x, r); Object.assign(x, { date: r.date && r.date <= today() ? r.date : x.date, who: x.grp === 'sale' ? '' : r.who, no: r.no, g7: back(r.g[7]), g19: back(r.g[19]), g0: back(r.g[0]), card: r.card || 0, split: r.split ? C.payNote(r.split) : '' }); if (x.grp === 'doc') Object.assign(x, { no: x.file.name.replace(/\.\w+$/, '').slice(0, 100), g7: '', g19: '', g0: '' }); if (x.grp === 'expense') x.cat = catOf(x.who) || r.cat || ''; } catch (e) { console.warn(e); if (auto) x.grp = 'purchase'; }
     x.wait = false; if (/^(files|doc)$/.test(st.view) && cur?.id === shop) redraw();
   }
   qBusy = false; if (st.up.some(u => u.wait)) queue([]);
@@ -1007,7 +1030,7 @@ async function readFile(file) {
     const r = await Reader.read(file, p => { job.p = p; if (reading === job) status(); });
     if (reading !== job || cur?.id !== shop) return;
     reading = null; const d = st.draft;
-    Object.assign(d, { kind: d.kind === 'sale' ? kind : d.kind, who: d.kind === 'sale' ? '' : r.who, no: r.no, date: r.date && r.date <= today() ? r.date : d.date, g7: back(r.g[7]), g19: back(r.g[19]), g0: back(r.g[0]) }); if (d.kind === 'sale' && r.card) d.card = back(r.card);
+    Object.assign(d, { kind: d.kind === 'sale' ? kind : d.kind, who: d.kind === 'sale' ? '' : r.who, no: r.no, date: r.date && r.date <= today() ? r.date : d.date, g7: back(r.g[7]), g19: back(r.g[19]), g0: back(r.g[0]) }); if (d.kind === 'sale') { d.card = back(r.card || 0); d.note = r.split ? C.payNote(r.split) : ''; for (const k of PK) d[k] = ''; d.zero = false; }
     const old = r.no && P().entries.find(e => e.id !== d.id && e.kind === d.kind && e.no === r.no && e.who === d.who);
     d.pay = ''; d.hint = d.kind === 'purchase' && (r.kind === 'expense' || r.kind === 'sale') ? r.kind : ''; d.hcat = catOf(r.who) || r.cat || '';
     if (!d.cat && d.kind === 'expense') d.cat = d.hcat;
@@ -1039,14 +1062,13 @@ const xcatOf = who => who && P().extras.filter(x => x.dir === 'out' && x.cat && 
 const same = e => (e.no || e.who) && P().raw.find(x => x.id !== e.id && x.kind === e.kind && x.date === e.date && x.no === e.no && x.who === e.who && C.gross(x) === C.gross(e));
 const seeIt = { label: t('عرض'), run: () => { $('toast').hidden = true; st.f = 'all'; st.q = ''; go('entries'); } };
 function submitEntry() {
-  const d = st.draft; d.cat = canon(d.cat); const g = { 7: parse(d.g7), 19: parse(d.g19), 0: parse(d.g0) }, card = d.kind === 'sale' ? parse(d.card) : 0, er = [];
+  const d = st.draft, pv = d.kind === 'sale' ? fromPay(d) : {}; d.cat = canon(d.cat); if (d.kind !== 'sale') d.note = plainNote(d.note); const g = { 7: parse(d.g7), 19: parse(d.g19), 0: parse(d.g0) }, card = d.kind === 'sale' ? parse(d.card) : 0, er = [];
   document.querySelectorAll('#form [aria-invalid]').forEach(i => i.removeAttribute('aria-invalid'));
   const bad = (id, x) => { $(id)?.setAttribute('aria-invalid', 'true'); er.push([id, x]); };
+  for (const k in pv) if (Number.isNaN(pv[k])) bad(k, t('يوجد مبلغ غير صحيح. اكتبه بهذا الشكل: 1234,56'));
   for (const k of [7, 19, 0]) if (Number.isNaN(g[k])) bad('g' + k, t('يوجد مبلغ غير صحيح. اكتبه بهذا الشكل: 1234,56'));
-  if (Number.isNaN(card)) bad('card', t('مبلغ البطاقة غير صحيح.'));
   if (!d.date || d.date > today()) bad('date', t('اختر تاريخاً صحيحاً ليس في المستقبل.'));
-  if (!er.length && !(g[7] + g[19] + g[0])) bad('g7', t('أدخل مبلغاً واحداً على الأقل.'));
-  if (!er.length && card > g[7] + g[19] + g[0]) bad('card', t('المدفوع بالبطاقة أكبر من مجموع المبيعات.'));
+  if (!er.length && !(g[7] + g[19] + g[0])) bad(d.kind === 'sale' ? 'b7' : 'g7', t('أدخل مبلغاً واحداً على الأقل.'));
   if (d.kind !== 'sale' && !d.id && d.later && !d.due) bad('due', t('اختر التاريخ.'));
   if (d.kind === 'expense' && !d.cat) bad('cat', t('اختر نوع المصروف.'));
   if (er.length) { $('err').textContent = er[0][1]; $('err').hidden = false; $(er[0][0])?.focus(); return; }
@@ -1139,6 +1161,7 @@ document.addEventListener('click', ev => {
   else if (s.f) { st.f = s.f; st.show = 60; render(); }
   else if ('more' in s) { st.show += 60; render(); }
   else if (s.pay) { const [k, v] = s.pay.split(':'); if (k === 'd') { st.draft.pay = v; st.draft.payset = true; } else if (k === 'r') st.rule.pay = v; else { const x = st.up.find(u => 'u-' + u.id === k); if (x) x.pay = v; } showPay(k, v); }
+  else if ('zero' in s) { st.draft.zero = true; render(); $('b0')?.focus(); }
   else if (s.kind) { const d = st.draft; d.kind = s.kind; if (!d.id && !d.payset) d.pay = ''; if (s.kind === 'expense' && !d.cat) d.cat = d.hcat || ''; if (s.kind === 'sale') d.who = ''; render(); }
   else if (s.fill) { st.draft = { ...blank('sale'), date: s.fill }; go('add'); }
   else if (s.edit && Inv.has(s.edit)) Inv.open(s.edit);

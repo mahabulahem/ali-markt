@@ -43,7 +43,7 @@ async function read() {
     try {
       const b = await x.file.arrayBuffer(); x.hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map(v => v.toString(16).padStart(2, '0')).join('');
       const r = await Reader.read(x.file, p => { f.p = p; bar(); }); x.grp = kindOf(x, r); x.sure = !!(r.sure && r.total);
-      Object.assign(x, { date: r.date && r.date <= today() ? r.date : '', late: r.date > today(), who: x.grp === 'sale' ? '' : r.who, no: r.no, g7: back(r.g[7]), g19: back(r.g[19]), g0: back(r.g[0]), rcat: r.cat || '', ...(r.card ? { card: back(r.card) } : {}) }); fit(x);
+      Object.assign(x, { date: r.date && r.date <= today() ? r.date : '', late: r.date > today(), who: x.grp === 'sale' ? '' : r.who, no: r.no, g7: back(r.g[7]), g19: back(r.g[19]), g0: back(r.g[0]), rcat: r.cat || '', ...(r.card ? { card: back(r.card) } : {}), split: r.split ? C.payNote(r.split) : '' }); fit(x);
     } catch (e) { console.warn(e); x.err = true; }
     x.wait = false; if (F !== f) break; if (!f.at || !one(f.at) || one(f.at).wait) { f.at = x.id; tick(true); } else tick();
   }
@@ -81,7 +81,7 @@ function bad(x) {
   if (x.grp === 'sale' && c > sum(x)) return ['card', t('المدفوع بالبطاقة أكبر من مجموع المبيعات.')];
   return x.grp === 'expense' && !x.cat ? ['cat', t('اختر نوع المصروف.')] : null;
 }
-const entry = x => ({ id: x.eid ||= uid(), kind: x.grp, date: x.date, who: x.grp === 'sale' ? '' : x.who.trim(), no: x.no.trim(), cat: x.grp === 'expense' ? canon(x.cat) : '', note: '', fixed: false, card: x.grp === 'sale' ? parse(x.card || '') : 0, pay: x.grp === 'sale' ? 'cash' : x.pay || payOf(x.grp, x.who), g: g(x) });
+const entry = x => ({ id: x.eid ||= uid(), kind: x.grp, date: x.date, who: x.grp === 'sale' ? '' : x.who.trim(), no: x.no.trim(), cat: x.grp === 'expense' ? canon(x.cat) : '', note: x.grp === 'sale' && x.split || '', fixed: false, card: x.grp === 'sale' ? parse(x.card || '') : 0, pay: x.grp === 'sale' ? 'cash' : x.pay || payOf(x.grp, x.who), g: g(x) });
 const meta = x => ({ grp: x.grp, date: x.date, who: x.grp === 'sale' ? '' : x.who.trim(), no: x.no.trim(), cat: x.grp === 'expense' ? canon(x.cat) : '', amount: sum(x) });
 
 // العرض

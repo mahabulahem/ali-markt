@@ -13,6 +13,21 @@
   const net = e => gross(e) - tax(e);
   const sum = (a, f) => a.reduce((s, x) => s + f(x), 0);
 
+  // مبيعات اليوم حسب طريقة الدفع والضريبة، كما في تقرير الصندوق. التفصيل نص مقروء في ملاحظة الحركة، ولا يُعتمد إلا إذا طابق مبالغها
+  const PKEY = [['b7', 'Bar', 7], ['b19', 'Bar', 19], ['c7', 'EC', 7], ['c19', 'EC', 19], ['b0', 'Bar', 0], ['c0', 'EC', 0]], PLINE = /(Bar|EC) (7|19|0) % (\d+),(\d\d)/g;
+  const payNote = p => PKEY.filter(([k]) => p[k] > 0).map(([k, n, r]) => `${n} ${r} % ${(p[k] / 100).toFixed(2).replace('.', ',')}`).join(' | ');
+  const paySum = p => ({ g: { 7: p.b7 + p.c7, 19: p.b19 + p.c19, 0: p.b0 + p.c0 }, card: p.c7 + p.c19 + p.c0 });
+  function payParts(e) {
+    const p = { b7: 0, b19: 0, b0: 0, c7: 0, c19: 0, c0: 0 }, card = e.card || 0, all = gross(e);
+    for (const m of String(e.note || '').matchAll(PLINE)) p[(m[1] === 'Bar' ? 'b' : 'c') + m[2]] = +m[3] * 100 + +m[4];
+    const s = paySum(p); if (all && s.card === card && [7, 19, 0].every(k => s.g[k] === e.g[k])) return { ...p, sure: true };
+    // حركة قديمة بلا تفصيل: البطاقة تُوزع على النسب بحصتها، وهذا تقدير ما لم تكن نسبة واحدة أو طريقة دفع واحدة
+    let left = card; const l = [19, 0, 7].filter(k => e.g[k] > 0).sort((a, b) => e.g[a] - e.g[b]);
+    for (const k of [7, 19, 0]) { p['b' + k] = e.g[k]; p['c' + k] = 0; }
+    l.forEach((k, i) => { const v = i === l.length - 1 ? left : Math.min(e.g[k], Math.round(card * e.g[k] / all)); p['c' + k] = v; p['b' + k] = e.g[k] - v; left -= v; });
+    return { ...p, sure: !card || card === all || l.length < 2 };
+  }
+
   function range(unit, d) {
     const y = d.slice(0, 4), ym = d.slice(0, 7);
     if (unit === 'day') return [d, d];
@@ -158,5 +173,5 @@
     if (sets[0]) return sets[0].amount - between(l, acc, addDays(d, 1), addDays(sets[0].date, -1));
     return between(l, acc, '', d);
   }
-  root.Calc = { days, isMonthly, split, daily, AFA, euer, expand, flow, money, between, balance, pad, iso, day, addDays, addMonths, dim, vatOf, gross, tax, net, sum, range, shift, months, pick, counted, avgRatio, profit, vat, dueDate };
+  root.Calc = { payNote, paySum, payParts, days, isMonthly, split, daily, AFA, euer, expand, flow, money, between, balance, pad, iso, day, addDays, addMonths, dim, vatOf, gross, tax, net, sum, range, shift, months, pick, counted, avgRatio, profit, vat, dueDate };
 })(typeof window === 'undefined' ? module.exports : window);

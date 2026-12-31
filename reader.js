@@ -58,7 +58,7 @@
       }
       r.g[k] = best;
     }
-    const s = r.g[7] + r.g[19];
+    const s = r.g[7] + r.g[19], printed = r.total;
     if (!s && r.total) {
       const has = k => lines.some(l => new RegExp('(^|[^\\d.,])' + k + '(?:[.,]0+)? ?%').test(l));
       if (has(7) !== has(19)) r.g[has(7) ? 7 : 19] = r.total;
@@ -68,14 +68,24 @@
       else if (r.total - s > 5) r.g[0] = r.total - s; // جزء بلا ضريبة
       r.sure = s > 0 && r.total - s >= -5 && r.g[0] === 0;
     }
+    // جدول «Steuersätze für jede Zahlart»: طريقة الدفع مع نسبة الضريبة، ثم الصافي والضريبة والإجمالي
+    const sp = {};
+    for (const l of lines) {
+      const m = l.match(/^\W*(bar(?:geld|zahlung)?|ec|(?:ec|karten?|giro|girocard|kredit)[- ]?(?:karten?)?[- ]?(?:zahlung|umsatz)?)\s+(\d{1,2})(?:[.,]\d{1,2})? ?%/i); if (!m || !['0', '7', '19'].includes(m[2])) continue;
+      const a = amounts(l), k = (/^bar/i.test(m[1]) ? 'b' : 'c') + m[2]; if (a.length < 3 || k in sp || !near(a[0] + a[1], a[2]) || !near(a[1], a[0] * m[2] / 100, 3 + a[0] * .0005)) continue; sp[k] = a[2];
+    }
+    if (Object.keys(sp).length) {
+      const p = { b7: 0, b19: 0, b0: 0, c7: 0, c19: 0, c0: 0, ...sp }, all = Object.values(p).reduce((a, b) => a + b, 0);
+      r.sure = !printed || near(printed, all); Object.assign(r, { split: p, total: all, g: { 7: p.b7 + p.c7, 19: p.b19 + p.c19, 0: p.b0 + p.c0 }, card: p.c7 + p.c19 + p.c0 });
+    }
     // تقرير الصندوق عن شهر كامل: تاريخه آخر الشهر، ورقمه موحّد فيُكتشف التكرار
     const mo = month(text);
     if (mo && /finanzbericht|kassenbericht|monatsabschluss|monatsbericht/i.test(text)) {
-      r.date = mo.end; r.no = 'KASSE-' + mo.ym; const ec = lines.find(l => /^(ec|karte|girocard)[- ]?(zahlung|umsatz)?\b/i.test(l) && amounts(l).length); if (ec) r.card = amounts(ec).at(-1);
+      r.date = mo.end; r.no = 'KASSE-' + mo.ym; const ec = lines.find(l => /^(ec|karte|girocard)[- ]?(zahlung|umsatz)?\b/i.test(l) && amounts(l).length); if (ec && !r.split) r.card = amounts(ec).at(-1);
     }
     // نوع الملف، للرفع الكامل
     const has = re => lines.some(l => re.test(l));
-    if (has(/\bz[- ]?(bon|bericht|abschlag|abschluss)|kassenbericht|tagesabschluss|tagesbericht|finanzbericht/i)) r.kind = 'sale';
+    if (has(/\bz[- ]?(bon|bericht|abschlag|abschluss)|kassenbericht|tagesabschluss|tagesbericht|finanzbericht/i) || r.split) r.kind = 'sale';
     else if (has(/mietvertrag|arbeitsvertrag|versicherungsschein|vertragsbestätigung|kündigung|bescheid\b|vollmacht/i) && !has(/rechnungs?[- ]?(nummer|nr)|rechnungsbetrag/i)) r.kind = 'doc';
     else for (const [c, re] of COST) if (has(re)) { r.kind = 'expense'; r.cat = c; break; }
     return r;
