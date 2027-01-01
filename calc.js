@@ -179,5 +179,12 @@
     if (sets[0]) return sets[0].amount - between(l, acc, addDays(d, 1), addDays(sets[0].date, -1));
     return between(l, acc, '', d);
   }
-  root.Calc = { plainNote, payNote, paySum, payParts, days, isMonthly, split, daily, AFA, CONFIRM, euer, expand, flow, money, between, balance, pad, iso, day, addDays, addMonths, dim, vatOf, gross, tax, net, sum, range, shift, months, pick, counted, avgRatio, profit, vat, dueDate };
+  // حركة حساب واحد من يوم a إلى يوم b بالترتيب، مع الرصيد بعد كل حركة. fix = ما غيّره تصحيح الرصيد، فيبقى: open + in - out + fix = close
+  function moves(p, acc, a, b, today) {
+    const sets = (p.cash || []).filter(m => m.kind === 'set' && m.acc === acc && m.date >= a && m.date <= b).map(m => ({ acc, at: m.date, amount: 0, set: 1, m }));
+    const l = [...sets, ...money(p, today).filter(x => x.acc === acc && x.at >= a && x.at <= b)].sort((x, y) => x.at.localeCompare(y.at)), open = balance(p, acc, addDays(a, -1), today), r = { open, in: 0, out: 0, fix: 0 };
+    let run = open; r.list = l.map(x => { if (x.set) { const fix = x.m.amount - run; r.fix += fix; run = x.m.amount; return { ...x, fix, bal: run }; } r[x.amount > 0 ? 'in' : 'out'] += Math.abs(x.amount); run += x.amount; return { ...x, bal: run }; });
+    r.close = run; return r;
+  }
+  root.Calc = { moves, plainNote, payNote, paySum, payParts, days, isMonthly, split, daily, AFA, CONFIRM, euer, expand, flow, money, between, balance, pad, iso, day, addDays, addMonths, dim, vatOf, gross, tax, net, sum, range, shift, months, pick, counted, avgRatio, profit, vat, dueDate };
 })(typeof window === 'undefined' ? module.exports : window);

@@ -1895,7 +1895,7 @@ const D = {
   "ربحت": ["Gewinn","Profit"],
   "البضاعة": ["Ware","Goods"],
   "دون ضريبة المبيعات": ["Ohne Umsatzsteuer","Without VAT"],
-  "دخل": ["Eingenommen","Received"],
+  "دخل": ["Eingang","In"],
   "دُفع": ["Bezahlt","Paid"],
   "تصحيح": ["Korrigieren","Correct"],
   "تراجع عن الحفظ": ["Speichern rückgängig machen","Undo saving"],
@@ -1992,7 +1992,17 @@ const D = {
   "عاد المصروف إلى قائمة الانتظار": ["Der Betrag wartet wieder auf Bestätigung","This cost is waiting for confirmation again"],
   "تم الحفظ، ويظهر المبلغ كل شهر بانتظار التأكيد": ["Gespeichert. Der Betrag erscheint jeden Monat zur Bestätigung","Saved. The amount appears every month for confirmation"],
   "هل خُصمت هذه المصاريف؟": ["Wurden diese Kosten abgebucht?","Were these costs paid?"],
-  "لا توجد مصاريف بانتظار التأكيد.": ["Keine Kosten zu bestätigen.","No costs to confirm."]
+  "لا توجد مصاريف بانتظار التأكيد.": ["Keine Kosten zu bestätigen.","No costs to confirm."],
+  "حركة الصندوق": ["Kassenbewegungen","Till movements"],
+  "حركة البنك": ["Bankbewegungen","Bank movements"],
+  "دخل إلى الصندوق": ["In die Kasse","Into the till"],
+  "دخل إلى البنك": ["Auf die Bank","Into the bank"],
+  "خرج من الصندوق": ["Aus der Kasse","Out of the till"],
+  "خرج من البنك": ["Von der Bank","Out of the bank"],
+  "الرصيد في البداية": ["Anfangsbestand","Opening balance"],
+  "الرصيد في النهاية": ["Endbestand","Closing balance"],
+  "ما دخل وما خرج": ["Was reinkam und was rausging","What came in and went out"],
+  "خرج": ["Ausgang","Out"]
 };
 const at = { de: 0, en: 1 }[Prefs.lang];
 window.t = s => { if (at == null) return s; const k = s.trim(), r = D[k]?.[at]; return r ? s.replace(k, () => r) : s; };
