@@ -1974,7 +1974,25 @@ const D = {
   "الإجمالي": ["Brutto","Gross"],
   "توزيع مبلغ البطاقة بين 7 % و19 % تقديري. يُرجى مراجعته.": ["Die Aufteilung der Kartenzahlung auf 7 % und 19 % ist geschätzt. Bitte prüfen.","The split of the card amount between 7 % and 19 % is an estimate. Please check it."],
   "إضافة مبيعات دون ضريبة": ["Umsatz ohne Steuer hinzufügen","Add sales without tax"],
-  "تاريخ التقرير:": ["Datum des Berichts:","Report date:"]
+  "تاريخ التقرير:": ["Datum des Berichts:","Report date:"],
+  "تم الخصم": ["Abgebucht","Paid"],
+  "لم يُخصم هذا الشهر": ["Diesen Monat nicht","Not this month"],
+  "متوقع في": ["Erwartet am","Expected on"],
+  "مصاريف ثابتة بانتظار التأكيد": ["Fixkosten zu bestätigen","Fixed costs to confirm"],
+  "العدد:": ["Anzahl:","Count:"],
+  "الخصم حسب الأشهر": ["Abbuchungen nach Monat","Payments by month"],
+  "خُصم في": ["Abgebucht am","Paid on"],
+  "بانتظار التأكيد": ["Zu bestätigen","To confirm"],
+  "تأكيد الخصم": ["Abbuchung bestätigen","Confirm payment"],
+  "تاريخ الخصم": ["Datum der Abbuchung","Payment date"],
+  "إعادة إلى الانتظار": ["Wieder offen","Back to waiting"],
+  "اختر تاريخاً صحيحاً.": ["Wähle ein gültiges Datum.","Choose a valid date."],
+  "ويُحتسب في": ["zählt ab","counts from"],
+  "لن يُحتسب المصروف في هذا الشهر": ["Der Betrag zählt diesen Monat nicht","This cost will not count this month"],
+  "عاد المصروف إلى قائمة الانتظار": ["Der Betrag wartet wieder auf Bestätigung","This cost is waiting for confirmation again"],
+  "تم الحفظ، ويظهر المبلغ كل شهر بانتظار التأكيد": ["Gespeichert. Der Betrag erscheint jeden Monat zur Bestätigung","Saved. The amount appears every month for confirmation"],
+  "هل خُصمت هذه المصاريف؟": ["Wurden diese Kosten abgebucht?","Were these costs paid?"],
+  "لا توجد مصاريف بانتظار التأكيد.": ["Keine Kosten zu bestätigen.","No costs to confirm."]
 };
 const at = { de: 0, en: 1 }[Prefs.lang];
 window.t = s => { if (at == null) return s; const k = s.trim(), r = D[k]?.[at]; return r ? s.replace(k, () => r) : s; };

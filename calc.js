@@ -138,11 +138,16 @@
     while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1);
     return iso(d);
   }
-  // يحوّل كل مبلغ شهري ثابت إلى حركة في كل شهر من بدايته حتى الشهر الحالي
+  // يحوّل كل مبلغ شهري ثابت إلى حركة في كل شهر من بدايته حتى الشهر الحالي.
+  // منذ CONFIRM ينتظر كل شهر تأكيد الخصم (open)، ثم تأخذ الحركة يوم الخصم ومبلغه الفعليين. الإهلاك والحساب التوأم بلا تأكيد
+  const CONFIRM = '2027-01';
   function expand(rules, today) {
     const r = [], now = today.slice(0, 7);
-    for (const m of rules) for (let ym = m.from; ym <= now && (!m.to || ym <= m.to); ym = addMonths(ym, 1))
-      r.push({ id: 'm:' + m.id + ':' + ym, rule: m.id, kind: 'expense', dir: m.dir, date: ym + '-' + pad(Math.min(m.day, dim(ym))), who: m.who, no: '', cat: m.cat, note: '', fixed: true, card: 0, pay: m.pay || 'bank', g: m.g });
+    for (const m of rules) for (let ym = m.from; ym <= now && (!m.to || ym <= m.to); ym = addMonths(ym, 1)) {
+      const e = { id: 'm:' + m.id + ':' + ym, rule: m.id, ym, kind: 'expense', dir: m.dir, date: ym + '-' + pad(Math.min(m.day, dim(ym))), who: m.who, no: '', cat: m.cat, note: '', fixed: true, card: 0, pay: m.pay || 'bank', g: m.g };
+      if (!m.twin && m.cat !== AFA && ym >= CONFIRM) { const c = m.paid?.[ym]; if (c?.skip) continue; if (c?.at) Object.assign(e, { conf: true, fixed: false, date: c.at, g: c.g, pay: c.pay || e.pay }); else e.open = true; }
+      r.push(e);
+    }
     return r;
   }
   // الحساب التوأم: الداخل والخارج بأرقام إجمالية. x = الحركات الإضافية بعد إدراج الشهرية منها
@@ -174,5 +179,5 @@
     if (sets[0]) return sets[0].amount - between(l, acc, addDays(d, 1), addDays(sets[0].date, -1));
     return between(l, acc, '', d);
   }
-  root.Calc = { plainNote, payNote, paySum, payParts, days, isMonthly, split, daily, AFA, euer, expand, flow, money, between, balance, pad, iso, day, addDays, addMonths, dim, vatOf, gross, tax, net, sum, range, shift, months, pick, counted, avgRatio, profit, vat, dueDate };
+  root.Calc = { plainNote, payNote, paySum, payParts, days, isMonthly, split, daily, AFA, CONFIRM, euer, expand, flow, money, between, balance, pad, iso, day, addDays, addMonths, dim, vatOf, gross, tax, net, sum, range, shift, months, pick, counted, avgRatio, profit, vat, dueDate };
 })(typeof window === 'undefined' ? module.exports : window);

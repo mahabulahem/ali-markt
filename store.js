@@ -14,8 +14,8 @@ const Cloud = () => {
   async function all(make) { const r = []; for (let i = 0; ; i += 1000) { const d = ok(await make().range(i, i + 999)); r.push(...d); if (d.length < 1000) return r; } }
   const inRow = (b, e) => ({ id: e.id, business_id: b, kind: e.kind, date: e.date, who: e.who, no: e.no, cat: e.cat, note: e.note, fixed: e.fixed, card: e.card, pay: e.pay || 'cash', g7: e.g[7], g19: e.g[19], g0: e.g[0] });
   const outRow = r => ({ id: r.id, kind: r.kind, date: r.date, who: r.who, no: r.no, cat: r.cat, note: r.note, fixed: r.fixed, card: r.card, pay: r.pay, g: { 7: r.g7, 19: r.g19, 0: r.g0 } });
-  const inRule = (b, m) => ({ id: m.id, business_id: b, twin: m.twin, dir: m.dir, who: m.who, cat: m.cat, g7: m.g[7], g19: m.g[19], g0: m.g[0], pay: m.pay || 'bank', day: m.day, from_month: m.from, to_month: m.to });
-  const outRule = r => ({ id: r.id, twin: r.twin, dir: r.dir, who: r.who, cat: r.cat, g: { 7: r.g7, 19: r.g19, 0: r.g0 }, pay: r.pay, day: r.day, from: r.from_month, to: r.to_month });
+  const inRule = (b, m) => ({ id: m.id, business_id: b, twin: m.twin, dir: m.dir, who: m.who, cat: m.cat, g7: m.g[7], g19: m.g[19], g0: m.g[0], pay: m.pay || 'bank', day: m.day, from_month: m.from, to_month: m.to, ...(m.paid ? { paid: m.paid } : {}) });
+  const outRule = r => ({ id: r.id, twin: r.twin, dir: r.dir, who: r.who, cat: r.cat, g: { 7: r.g7, 19: r.g19, 0: r.g0 }, pay: r.pay, day: r.day, from: r.from_month, to: r.to_month, paid: r.paid || {} });
   const enter = async () => { const s = ok(await sb.auth.getSession()).session; user = s?.user || null; await sync(); return user; };
   const sync = async () => { if (!user) { access = {}; admin = false; return; } const [a, x] = await Promise.all([sb.rpc('my_access'), sb.rpc('my_plan')]); access = { ...ok(a), abo: ok(x) }; admin = !!access.admin; };
   // الملفات القديمة في الأرشيف: لا يصل إليها المتصفح مباشرة، بل عبر دالة تتحقق من الصلاحية
@@ -51,6 +51,8 @@ const Cloud = () => {
     async del(b, id) { ok(await sb.from('entries').delete().eq('business_id', b).eq('id', id)); },
     // تُحفظ القواعد معاً في طلب واحد: إمّا كلها أو لا شيء
     async putRules(b, l) { if (l.length) ok(await sb.from('monthly').upsert(l.map(m => inRule(b, m)))); },
+    // تأكيد شهر واحد لقاعدة واحدة، ويعيد كل تأكيداتها
+    async confirmFixed(b, id, ym, v) { return ok(await sb.rpc('confirm_fixed', { p_rule: id, p_month: ym, p_data: v })); },
     async delRule(b, id) { ok(await sb.from('monthly').delete().eq('business_id', b).eq('id', id)); },
     async putExtras(b, l) { for (let i = 0; i < l.length; i += 500) ok(await sb.from('extras').upsert(l.slice(i, i + 500).map(x => ({ ...x, business_id: b })))); },
     async delExtra(b, id) { ok(await sb.from('extras').delete().eq('business_id', b).eq('id', id)); },
@@ -133,7 +135,7 @@ const Cloud = () => {
     async removeMember(b, u) { ok(await sb.rpc('remove_member', { p_business: b, p_user: u })); }
   };
   // القاعدة ترفض الكتابة بلا اشتراك سارٍ، لكن الحذف والتعديل يمران فيها بصمت. لذلك يُمنع هنا أيضاً ليظهر السبب
-  for (const k of ['put', 'putMany', 'del', 'putRules', 'delRule', 'putExtras', 'delExtra', 'putCash', 'delCash', 'setTwin', 'setStock', 'makeBackup', 'restoreBackup', 'restoreFile', 'addShop', 'putFile', 'setFile', 'delFile', 'setAdvisor', 'putProfile', 'putCustomer', 'delCustomer', 'putArticle', 'delArticle', 'moveStock', 'putInvoice', 'delInvoice', 'issueInvoice', 'cancelInvoice', 'markInvoice', 'putPost', 'delPost', 'putWa', 'putDate', 'delDate', 'setCard', 'setCardSlug', 'setCardLook']) { const f = api[k]; api[k] = async (...a) => { if (!access.active) throw Object.assign(new Error('subscription'), { code: 'sub' }); return f(...a); }; }
+  for (const k of ['put', 'putMany', 'del', 'putRules', 'confirmFixed', 'delRule', 'putExtras', 'delExtra', 'putCash', 'delCash', 'setTwin', 'setStock', 'makeBackup', 'restoreBackup', 'restoreFile', 'addShop', 'putFile', 'setFile', 'delFile', 'setAdvisor', 'putProfile', 'putCustomer', 'delCustomer', 'putArticle', 'delArticle', 'moveStock', 'putInvoice', 'delInvoice', 'issueInvoice', 'cancelInvoice', 'markInvoice', 'putPost', 'delPost', 'putWa', 'putDate', 'delDate', 'setCard', 'setCardSlug', 'setCardLook']) { const f = api[k]; api[k] = async (...a) => { if (!access.active) throw Object.assign(new Error('subscription'), { code: 'sub' }); return f(...a); }; }
   return api;
 };
 
@@ -161,7 +163,7 @@ const Demo = () => {
     async put(b, e) { const l = S(b).entries, i = l.findIndex(x => x.id === e.id); i < 0 ? l.push(copy(e)) : l[i] = copy(e); save(); },
     async putMany(b, es) { S(b).entries.push(...copy(es)); save(); },
     async del(b, id) { S(b).entries = S(b).entries.filter(e => e.id !== id); save(); },
-    async putRules(b, l) { up(S(b).rules, l); }, async delRule(b, id) { S(b).rules = S(b).rules.filter(x => x.id !== id); save(); },
+    async putRules(b, l) { up(S(b).rules, l.map(m => ({ ...m, paid: m.paid || S(b).rules.find(x => x.id === m.id)?.paid || {} }))); }, async confirmFixed(b, id, ym, v) { const m = S(b).rules.find(x => x.id === id); m.paid = { ...m.paid, [ym]: copy(v) }; if (!v) delete m.paid[ym]; save(); return copy(m.paid); }, async delRule(b, id) { S(b).rules = S(b).rules.filter(x => x.id !== id); save(); },
     async putExtras(b, l) { up(S(b).extras, l); }, async delExtra(b, id) { S(b).extras = S(b).extras.filter(x => x.id !== id); save(); },
     async setTwin(b, v) { S(b).twin = v; save(); }, async putCash(b, m) { up(S(b).cash ||= [], [m]); }, async delCash(b, id) { S(b).cash = S(b).cash.filter(x => x.id !== id); save(); },
     async setStock(b, m, v) { if (v == null) delete S(b).stock[m]; else S(b).stock[m] = v; save(); },

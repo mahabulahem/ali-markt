@@ -49,3 +49,4 @@ body.easy dialog{font-size:1.0625rem}body.easy dialog h2{font-size:1.375rem}body
 .ezcard{border-radius:16px;background:var(--shelf);padding:14px 16px;display:grid;gap:4px;align-content:start}.ezcard h2{margin:0;font-size:1.125rem}.ezcard strong{font-size:1.5rem;font-weight:800}.ezcard.late{outline:3px solid var(--red);outline-offset:-3px}.ezcard mark{background:var(--tag);color:var(--tag-ink);border-radius:6px;padding:2px 8px;font-weight:600}.ezcard .ezl li{padding:6px 0;border:0}
 .ezform{gap:16px}.ezform label{font-size:1.125rem}.ezform input{min-height:64px;font-size:1.25rem}
 #ezout .ezl li{grid-template-columns:1fr auto}#ezout>.ezl b{grid-row:auto}
+.ezcard .fxb{display:grid;gap:8px}.ezcard .fxb .btn{justify-self:stretch;min-height:56px;padding:0 18px;border-radius:14px;margin:0;font-size:1.125rem}

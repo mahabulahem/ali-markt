@@ -50,7 +50,7 @@ const shot = label => `<label class="ezb main" for="ezfile" tabindex="0" role="b
 
 function home() {
   const s = till(T()), y = C.addDays(T(), -1), sales = P().raw.filter(e => e.kind === 'sale' && !X.Inv().has(e.id)), monthly = sales.some(e => C.isMonthly(e) && e.date >= C.addDays(T(), -62)), miss = !monthly && C.day(y).getDay() && !till(y) && sales.some(e => e.date < y);
-  return page(auto(P().name), `${X.sub()}${big('sale', 'profit', t('إدخال المبيعات'), s ? `${t('اليوم')} ${eur(C.gross(s))}` : miss ? t('لم تُدخل مبيعات أمس') : t('لم تُدخل مبيعات اليوم'), 'main')}${big('pay-new', 'card', t('إدخال مدفوعات'))}<div class="ezg ezt">${big('go:cash', 'cash', t('الصندوق'))}${big('win', 'profit2', t('كم ربحت؟'))}${big('list', 'entries', t('ما سجّلته'))}${big('go:tools', 'tools', t('الأدوات'))}</div>${big('help', 'business', t('الإعدادات والمساعدة'))}`, { home: 1, sub: dfull(T()) });
+  return page(auto(P().name), `${X.sub()}${big('sale', 'profit', t('إدخال المبيعات'), s ? `${t('اليوم')} ${eur(C.gross(s))}` : miss ? t('لم تُدخل مبيعات أمس') : t('لم تُدخل مبيعات اليوم'), 'main')}${big('pay-new', 'card', t('إدخال مدفوعات'))}${P().open.length ? big('fix', 'entries', t('مصاريف ثابتة بانتظار التأكيد'), `${t('العدد:')} <bdi>${P().open.length}</bdi>${t('،')} ${eur(X.Fx.sum())}`) : ''}<div class="ezg ezt">${big('go:cash', 'cash', t('الصندوق'))}${big('win', 'profit2', t('كم ربحت؟'))}${big('list', 'entries', t('ما سجّلته'))}${big('go:tools', 'tools', t('الأدوات'))}</div>${big('help', 'business', t('الإعدادات والمساعدة'))}`, { home: 1, sub: dfull(T()) });
 }
 // اختيار المدة: شهر أو ربع أو سنة، ثم السابق والتالي
 const PE = { win: { u: 'month', at: T() }, send: { u: 'month', at: T() }, tax: { u: 'quarter', at: T() } }, UN = { month: t('شهر'), quarter: t('ربع سنة'), year: t('سنة') };
@@ -70,7 +70,8 @@ const done = () => page(t('تم الحفظ'), `<div class="eztick"><svg viewBox=
 const tel = s => String(s || '').replace(/[^\d+]/g, '');
 const help = () => page(t('الإعدادات والمساعدة'), `${tel(helper.tel) ? `<a class="ezb main" href="tel:${tel(helper.tel)}">${svg('phone')}<span><b>${t('اتصال بـ')} ${esc(helper.name || helper.tel)}</b><small><bdi>${esc(helper.tel)}</bdi></small></span></a>` : ''}${big('font', 'look', Prefs.size === 'xl' ? t('خط أصغر') : t('خط أكبر'))}${big('who', 'users', tel(helper.tel) ? t('تغيير رقم المساعد') : t('إضافة رقم للمساعدة'))}${X.many() ? `<button type="button" class="ezb" data-switch>${svg('projects')}<span><b>${t('تبديل المشروع')}</b></span></button>` : ''}${Store.demo || Store.admin ? '' : big('chat', 'users', t('خدمة العملاء'))}${big('off', 'business', t('الوضع المتطور'))}`);
 const who = () => page(t('من يساعدك؟'), `<form id="ezwho" class="ezform"><label for="ezn">${t('الاسم')}<input id="ezn" autocomplete="off" maxlength="40" value="${esc(helper.name)}"></label><label for="ezt">${t('رقم الهاتف')}<input id="ezt" type="tel" dir="ltr" autocomplete="off" maxlength="30" value="${esc(helper.tel)}"></label><button class="ezb main"><span><b>${t('حفظ')}</b></span></button></form>`);
-const PAGES = { win, list, one, help, who };
+const fix = () => page(t('هل خُصمت هذه المصاريف؟'), X.Fx.easy() || `<p class="ezmsg">${t('لا توجد مصاريف بانتظار التأكيد.')}</p>${big('home', 'home', t('الرئيسية'), '', 'main')}`);
+const PAGES = { fix, win, list, one, help, who };
 
 // الصفحة تتبع العنوان بعد #، فيعمل زر الرجوع في الهاتف كما هو متوقع
 function html() {
@@ -118,7 +119,7 @@ const slot = () => { const v = view().slice(2), k = S[v]?.k; return k ? w && { o
 const key = c => { const s = slot(); if (!s) return; const { o, k } = s; let v = o[k] || ''; if (c === 'x') v = v.slice(0, -1); else if (c === ',') { if (!v.includes(',')) v = (v || '0') + ','; } else if (/,\d\d$/.test(v) || v.replace(/\D/g, '').length >= 8) return; else v = (v === '0' ? '' : v) + c; o[k] = v; $('ezamt').innerHTML = amt(v); if ($('ezerr')) $('ezerr').hidden = true; s.after?.(); };
 
 const A = {
-  back: () => X.prev(), home: () => { dropPic(); w = null; Tl.reset(); go('home'); }, sale: () => { start('sale'); to('s-day'); }, 'pay-new': () => { start('expense'); to('p-what'); }, win: () => { PE.win = { u: PE.win.u, at: T() }; to('win'); }, list: () => { shown = PER; to('list'); }, help: () => to('help'), who: () => to('who'),
+  back: () => X.prev(), home: () => { dropPic(); w = null; Tl.reset(); go('home'); }, sale: () => { start('sale'); to('s-day'); }, 'pay-new': () => { start('expense'); to('p-what'); }, win: () => { PE.win = { u: PE.win.u, at: T() }; to('win'); }, list: () => { shown = PER; to('list'); }, help: () => to('help'), fix: () => to('fix'), who: () => to('who'),
   more: () => { shown += PER; X.render(); }, open: id => { pick = id; to('one'); }, edit: () => load(P().raw.find(e => e.id === pick)),
   del: () => { const p = P(), e = p.raw.find(x => x.id === pick); X.ask(t('حذف هذه الحركة؟'), `${auto(nameOf(e))}${t('،')} ${dayName(e.date)}${t('،')} ${eur(C.gross(e))}`, t('حذف'), () => act(() => X.delEntry(p, e.id), () => { swap('list'); toast(t('تم حذف الحركة'), () => X.putEntry(p, e)); }), true, t('إلغاء')); },
   per: v => { const [k, u] = v.split(':'); PE[k] = { u, at: T() }; X.render(); }, pmv: v => { const [k, n] = v.split(':'), p = PE[k], d = C.shift(p.u, p.at, +n); p.at = C.range(p.u, d)[1] >= T() ? T() : d; X.render(); }, day: d => { w.date = d; if (!w.id && till(d)) to('s-old'); else step('s-how'); }, 'fix-old': () => load(till(w.date)), type: () => to(w.kind === 'sale' ? 's-b7' : 'p-amt'),

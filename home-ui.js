@@ -22,6 +22,7 @@ const daySums = (l, real) => Object.fromEntries(Object.entries(daily(l)).filter(
 const W = {
   report: { get n() { return X.resName(); }, f: () => X.report() },
   accounts: { main: 1, n: t('الحسابات'), f: () => X.accounts() },
+  fixed: { wide: 1, main: 1, n: t('مصاريف ثابتة بانتظار التأكيد'), f: () => X.Fx.box() },
   chart: { wide: 1, main: 1, get n() { return `${t('السنة')} <bdi>${st.at.slice(0, 4)}</bdi>`; }, f: () => X.Stat.year() },
   tasks: { main: 1, n: t('المهام'), f: () => X.tasks() },
   profit: { wide: 1, n: t('تفاصيل الربح'), f: () => `<div class="stackv"><h2 class="wt">${t('تفاصيل الربح')}</h2>${X.hero()}</div>` },
@@ -72,10 +73,11 @@ const W = {
   stock: { main: 1, n: t('المستودع'), f: () => { const { low, value, count } = Inv.stock(); return box(t('المستودع'), count ? `${t('عدد المواد')} <bdi>${count}</bdi>${value ? `${t('،')} ${t('قيمتها بسعر الشراء')} ${eur(value)}` : ''}` : '', !count ? none(t('لا توجد مواد.')) : low.length ? `<ul class="list">${low.slice(0, 5).map(a => `<li><span><b dir="auto">${esc(a.name)}</b></span><span class="amt"><span class="pill s-late">${t('بقي')} <bdi>${a.left}</bdi></span></span></li>`).join('')}</ul>` : none(t('جميع المواد متوفرة.'))); } },
   last: { n: t('آخر الحركات'), f: () => X.lastBox() }
 };
-const DEF = { m: ['report', 'accounts', 'chart', 'days', 'links', 'tasks', 'dates', 'goal', 'cats', 'kpis', 'week', 'last', 'months'], t: ['report', 'days', 'cats', 'inout', 'last', 'months'] }, KEY = 'sandook-home';
+const DEF = { m: ['report', 'accounts', 'fixed', 'chart', 'days', 'links', 'tasks', 'dates', 'goal', 'cats', 'kpis', 'week', 'last', 'months'], t: ['report', 'days', 'cats', 'inout', 'last', 'months'] }, KEY = 'sandook-home';
 const mode = () => st.twin ? 't' : 'm', can = k => W[k] && !(st.twin && W[k].main);
-// منذ 1.16 التقرير أول نافذة، ومنذ 1.22 كل جزء من النظرة العامة نافذة مستقلة. الترتيب المحفوظ قبلهما ينتقل مرة واحدة
-const read = () => { const d = raw(); if (d.v === 3) return d; const n = { ...d, v: 3 }; for (const k of ['m', 't']) if (Array.isArray(d[k])) { const l = d.v === 2 ? d[k] : ['report', ...d[k].filter(x => x !== 'profit' && x !== 'report')]; n[k] = k === 'm' ? l.flatMap(x => x === 'report' ? ['report', 'accounts', 'chart', 'tasks'] : [x]) : l; } return n; };
+// منذ 1.16 التقرير أول نافذة، ومنذ 1.22 كل جزء من النظرة العامة نافذة مستقلة. ومنذ 1.36 نافذة التأكيد. الترتيب المحفوظ قبلها ينتقل مرة واحدة
+const read = () => { const d = old(); if (d.v === 4) return d; const n = { ...d, v: 4 }; if (Array.isArray(d.m) && !d.m.includes('fixed')) { const i = Math.max(d.m.indexOf('report'), d.m.indexOf('accounts')) + 1; n.m = [...d.m.slice(0, i), 'fixed', ...d.m.slice(i)]; } return n; };
+const old = () => { const d = raw(); if (d.v >= 3) return d; const n = { ...d, v: 3 }; for (const k of ['m', 't']) if (Array.isArray(d[k])) { const l = d.v === 2 ? d[k] : ['report', ...d[k].filter(x => x !== 'profit' && x !== 'report')]; n[k] = k === 'm' ? l.flatMap(x => x === 'report' ? ['report', 'accounts', 'chart', 'tasks'] : [x]) : l; } return n; };
 const raw = () => { if (!Store.demo) return Store.access.home || {}; try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
 const list = () => { const l = read()[mode()]; return [...new Set(Array.isArray(l) ? l : DEF[mode()])].filter(can); };
 const save = l => { const d = { ...read() }; if (l) d[mode()] = l; else delete d[mode()]; act(async () => { if (Store.demo) localStorage.setItem(KEY, JSON.stringify(d)); else await Store.setHome(d); }, () => render()); };
